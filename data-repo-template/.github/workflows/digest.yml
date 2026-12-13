@@ -45,7 +45,7 @@ jobs:
         run: |
           git config user.name "repo-digest-bot"
           git config user.email "repo-digest-bot@users.noreply.github.com"
-          git add digests snapshots meta 2>/dev/null || true
+          git add -A digests snapshots meta 2>/dev/null || git add -A
           if git diff --cached --quiet; then echo "Nothing to commit"; exit 0; fi
           git commit -m "digest: $(TZ=Asia/Singapore date +%F)"
           for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
