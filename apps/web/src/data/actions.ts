@@ -36,6 +36,17 @@ export function addTags(names: readonly string[]): void {
   commitLocal({ profile: { version: 1, tags } });
 }
 
+/** Removal is a tombstone (like undo), so it syncs and merges the same way. */
+export function removeTag(name: string): void {
+  const existing = getState().profile.tags[name];
+  if (!existing || existing.removed.value) return;
+  const tags = {
+    ...getState().profile.tags,
+    [name]: { ...existing, removed: { value: true, updatedAt: nowIso() } },
+  };
+  commitLocal({ profile: { version: 1, tags } });
+}
+
 export type SwipeChoice = 'save' | 'skip';
 
 /** FR-014 / T037: a save writes a swipe and a saved entry; a skip records gainAtSkip. */

@@ -31,6 +31,11 @@ export interface FileWrite {
   content: string;
 }
 
+export interface TopicHit {
+  name: string;
+  description: string | null;
+}
+
 export const DATA_REPO = import.meta.env.VITE_DATA_REPO;
 
 export class DataRepoClient {
@@ -42,6 +47,28 @@ export class DataRepoClient {
   /** Throws AccessError for a bad token, GitHubError(404) when the token can't see the repo. */
   async checkAccess(): Promise<void> {
     await this.json<unknown>(`/repos/${this.repo}`);
+  }
+
+  /** GitHub topics matching a query, most relevant first. GitHub has no "list all topics" endpoint. */
+  async searchTopics(query: string, signal?: AbortSignal): Promise<TopicHit[]> {
+    const q = encodeURIComponent(query.trim());
+    const body = await this.json<{
+      items: { name: string; short_description: string | null }[];
+    }>(`/search/topics?q=${q}&per_page=15`, { signal });
+    return body.items.map((t) => ({
+      name: t.name,
+      description: t.short_description,
+    }));
+  }
+
+  /** True when at least one public repo carries this exact topic (so the tag can ever match). */
+  async topicExists(topic: string, signal?: AbortSignal): Promise<boolean> {
+    const q = encodeURIComponent(`topic:${topic}`);
+    const body = await this.json<{ total_count: number }>(
+      `/search/repositories?q=${q}&per_page=1`,
+      { signal },
+    );
+    return body.total_count > 0;
   }
 
   /** Raw file text, or null when the file doesn't exist yet. */

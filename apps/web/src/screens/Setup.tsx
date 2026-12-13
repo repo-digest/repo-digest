@@ -1,7 +1,7 @@
 // T019 (token) + T035 (tags) / FR-030, FR-030a
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
-import { addTags } from '../data/actions';
+import { TagEditor, useActiveTags } from '../components/TagEditor';
 import {
   AccessError,
   DATA_REPO,
@@ -76,44 +76,17 @@ function TokenStep() {
 }
 
 function TagStep() {
-  const tags = useAppState((s) => s.profile.tags);
   const navigate = useNavigate();
-  const [value, setValue] = useState('');
-  const active = Object.entries(tags)
-    .filter(([, t]) => !t.removed.value)
-    .map(([name]) => name);
-
-  const add = (event: FormEvent) => {
-    event.preventDefault();
-    addTags(value.split(','));
-    setValue('');
-  };
+  const active = useActiveTags();
 
   return (
     <div className="setup">
       <h1>Your interests</h1>
       <p>
-        Add the tags you care about, e.g. react, nestjs, typescript, ai-agents.
-        Cards show which ones match.
+        Search and pick the GitHub topics you care about, e.g. react, nestjs,
+        typescript. Cards show which ones match.
       </p>
-      <form onSubmit={add} className="row">
-        <input
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          placeholder="react, nestjs"
-          aria-label="Tags"
-        />
-        <button type="submit" className="btn" disabled={!value.trim()}>
-          Add
-        </button>
-      </form>
-      <ul className="chips">
-        {active.map((name) => (
-          <li key={name} className="chip tag">
-            {name}
-          </li>
-        ))}
-      </ul>
+      <TagEditor />
       <button
         type="button"
         className="btn save"

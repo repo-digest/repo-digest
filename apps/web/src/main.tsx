@@ -13,6 +13,7 @@ import { startSyncTriggers } from './data/sync';
 import { NotYet } from './screens/NotYet';
 import { Saved } from './screens/Saved';
 import { Setup } from './screens/Setup';
+import { Tags } from './screens/Tags';
 import { Today } from './screens/Today';
 import './styles.css';
 
@@ -28,6 +29,7 @@ function Layout() {
           Today
         </NavLink>
         <NavLink to="/saved">Saved</NavLink>
+        <NavLink to="/tags">Tags</NavLink>
         <span className={`sync ${syncStatus}`} aria-live="polite">
           {syncStatus === 'syncing'
             ? 'Syncing…'
@@ -59,6 +61,7 @@ const router = createHashRouter([
     children: [
       { path: '/', element: <Today /> },
       { path: '/saved', element: <Saved /> },
+      { path: '/tags', element: <Tags /> },
       { path: '/briefs', element: <NotYet name="Project briefs" /> },
       { path: '/settings', element: <NotYet name="Settings" /> },
     ],
