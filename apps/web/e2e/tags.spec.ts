@@ -207,3 +207,38 @@ test('a rate limit is explained, and tag checks are cached across visits', async
   await page.waitForTimeout(800);
   expect(topicChecks).toBe(0);
 });
+
+test('the topic list closes on an outside click or Escape and reopens on typing', async ({
+  page,
+}) => {
+  await page.route('https://api.github.com/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/search/topics') {
+      return route.fulfill({
+        json: { items: [{ name: 'react', short_description: null }] },
+      });
+    }
+    if (url.pathname.startsWith('/repos/')) return route.fulfill({ json: {} });
+    return route.abort();
+  });
+  await page.goto('/#/setup');
+  await page.getByLabel('Token').fill('test-token');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  const search = page.getByRole('combobox', { name: 'Search topics' });
+  const list = page.getByRole('listbox', { name: 'Matching topics' });
+  await search.fill('rea');
+  await expect(list).toBeVisible();
+
+  await page.getByRole('heading', { name: 'Your interests' }).click();
+  await expect(list).toBeHidden();
+  await expect(search).toHaveValue('rea');
+
+  await search.focus();
+  await expect(list).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(list).toBeHidden();
+
+  await search.pressSequentially('c');
+  await expect(list).toBeVisible();
+});

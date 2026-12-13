@@ -1,7 +1,7 @@
 // Tag picker with GitHub topic typeahead, plus the chosen tags as removable chips.
 // Only real GitHub topics can be added, so a typo can't silently produce a tag that never matches.
 import { isValidWildcard, isWildcard, normalise } from '@repo-digest/domain';
-import { useEffect, useId, useState } from 'react';
+import { useEffect, useId, useRef, useState } from 'react';
 import { addTags, removeTag } from '../data/actions';
 import {
   DataRepoClient,
@@ -72,6 +72,9 @@ export function TagEditor() {
   const active = useActiveTags();
   const unknown = useUnknownTags(active);
   const [query, setQuery] = useState('');
+  // The list closes on an outside click or Escape and reopens when the user types or refocuses.
+  const [open, setOpen] = useState(true);
+  const searchRef = useRef<HTMLDivElement>(null);
   // Results are keyed by the query that produced them, so stale ones never show for a newer query.
   const [result, setResult] = useState<{
     q: string;
@@ -114,6 +117,15 @@ export function TagEditor() {
   const patternOption =
     isValidWildcard(pattern) && !active.includes(pattern) ? pattern : null;
   const first = patternOption ?? choices[0]?.name;
+  useEffect(() => {
+    const close = (event: PointerEvent) => {
+      if (!searchRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, []);
+
+  const showList = open && trimmed !== '';
   const pick = (name: string) => {
     if (!isWildcard(normalise(name))) setTopicExists(normalise(name), true);
     addTags([name]);
@@ -122,13 +134,18 @@ export function TagEditor() {
 
   return (
     <div className="tag-editor">
-      <div className="tag-search">
+      <div className="tag-search" ref={searchRef}>
         <input
           type="search"
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            setOpen(true);
+          }}
+          onFocus={() => setOpen(true)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && first) {
+            if (e.key === 'Escape') setOpen(false);
+            if (e.key === 'Enter' && first && showList) {
               e.preventDefault();
               pick(first);
             }
@@ -136,11 +153,11 @@ export function TagEditor() {
           placeholder="Search topics, e.g. react or nest*"
           aria-label="Search topics"
           role="combobox"
-          aria-expanded={query.trim() !== ''}
+          aria-expanded={showList}
           aria-controls={listId}
           autoComplete="off"
         />
-        {query.trim() !== '' && (
+        {showList && (
           <ul
             id={listId}
             className="tag-options"
