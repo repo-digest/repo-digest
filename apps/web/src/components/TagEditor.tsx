@@ -1,12 +1,18 @@
 // Tag picker with GitHub topic typeahead, plus the chosen tags as removable chips.
 // Only real GitHub topics can be added, so a typo can't silently produce a tag that never matches.
-import { isValidWildcard, normalise } from '@repo-digest/domain';
+import { isValidWildcard, isWildcard, normalise } from '@repo-digest/domain';
 import { useEffect, useId, useState } from 'react';
 import { addTags, removeTag } from '../data/actions';
-import { DataRepoClient, type TopicHit } from '../data/github-client';
+import {
+  DataRepoClient,
+  GitHubError,
+  type TopicHit,
+} from '../data/github-client';
+import { getTopicExists, setTopicExists } from '../data/topic-cache';
 import { useAppState } from '../data/store';
 
-const DEBOUNCE_MS = 250;
+const DEBOUNCE_MS = 400;
+const MIN_QUERY_LENGTH = 2;
 
 export function useActiveTags(): string[] {
   const tags = useAppState((s) => s.profile.tags);
@@ -16,29 +22,49 @@ export function useActiveTags(): string[] {
     .sort();
 }
 
-/** Tags with no matching GitHub topic (typos, or tags added before the topic picker existed). */
+/**
+ * Tags with no matching GitHub topic (typos, or tags added before the topic picker existed).
+ * Checks run one at a time, are cached, and stop at the first failure (e.g. a rate limit), so
+ * a tag we could not check is never flagged.
+ */
 function useUnknownTags(tags: readonly string[]): ReadonlySet<string> {
   const token = useAppState((s) => s.token);
-  const [exists, setExists] = useState<Record<string, boolean>>({});
-  const pending = tags.filter((t) => !(t in exists)).join(',');
+  const [version, setVersion] = useState(0);
+  const pending = tags.filter((t) => getTopicExists(t) === undefined).join(',');
 
   useEffect(() => {
     if (!token || !pending) return;
     const controller = new AbortController();
     const client = new DataRepoClient(token);
-    for (const tag of pending.split(',')) {
-      client
-        .topicExists(tag, controller.signal)
-        .then((found) => setExists((prev) => ({ ...prev, [tag]: found })))
-        .catch((error: unknown) => {
+    void (async () => {
+      for (const tag of pending.split(',')) {
+        try {
+          setTopicExists(tag, await client.topicExists(tag, controller.signal));
+          setVersion((v) => v + 1);
+        } catch (error) {
           if (!controller.signal.aborted)
-            console.warn('topic check failed', tag, error); // unknown stays unflagged
-        });
-    }
+            console.warn('topic check failed', tag, error);
+          return;
+        }
+      }
+    })();
     return () => controller.abort();
   }, [pending, token]);
 
-  return new Set(tags.filter((t) => exists[t] === false));
+  void version; // re-read the cache after each check lands
+  return new Set(tags.filter((t) => getTopicExists(t) === false));
+}
+
+const searchCache = new Map<string, TopicHit[]>();
+
+function describeFailure(error: unknown): string {
+  if (
+    error instanceof GitHubError &&
+    (error.status === 403 || error.status === 429)
+  ) {
+    return 'GitHub search rate limit reached. Try again in a minute.';
+  }
+  return 'Could not search GitHub topics.';
 }
 
 export function TagEditor() {
@@ -49,22 +75,26 @@ export function TagEditor() {
   // Results are keyed by the query that produced them, so stale ones never show for a newer query.
   const [result, setResult] = useState<{
     q: string;
-    hits: TopicHit[] | 'error';
+    hits: TopicHit[] | { error: string };
   } | null>(null);
   const listId = useId();
 
   useEffect(() => {
     const q = query.trim();
-    if (!q || !token) return;
+    if (q.length < MIN_QUERY_LENGTH || !token) return;
+    if (searchCache.has(q)) return;
     const controller = new AbortController();
     const timer = setTimeout(() => {
       new DataRepoClient(token)
         .searchTopics(q, controller.signal)
-        .then((hits) => setResult({ q, hits }))
+        .then((hits) => {
+          searchCache.set(q, hits);
+          setResult({ q, hits });
+        })
         .catch((error: unknown) => {
           if (controller.signal.aborted) return;
           console.warn('topic search failed', error);
-          setResult({ q, hits: 'error' });
+          setResult({ q, hits: { error: describeFailure(error) } });
         });
     }, DEBOUNCE_MS);
     return () => {
@@ -73,7 +103,9 @@ export function TagEditor() {
     };
   }, [query, token]);
 
-  const current = result?.q === query.trim() ? result.hits : null;
+  const trimmed = query.trim();
+  const current =
+    searchCache.get(trimmed) ?? (result?.q === trimmed ? result.hits : null);
   const choices = (Array.isArray(current) ? current : []).filter(
     (h) => !active.includes(normalise(h.name)),
   );
@@ -83,6 +115,7 @@ export function TagEditor() {
     isValidWildcard(pattern) && !active.includes(pattern) ? pattern : null;
   const first = patternOption ?? choices[0]?.name;
   const pick = (name: string) => {
+    if (!isWildcard(normalise(name))) setTopicExists(normalise(name), true);
     addTags([name]);
     setQuery('');
   };
@@ -134,11 +167,13 @@ export function TagEditor() {
             ))}
             {choices.length === 0 && !patternOption && (
               <li className="tag-empty" role="presentation">
-                {current === null
-                  ? 'Searching…'
-                  : current === 'error'
-                    ? 'Could not search GitHub topics.'
-                    : 'No matching topics.'}
+                {trimmed.length < MIN_QUERY_LENGTH
+                  ? 'Keep typing…'
+                  : current === null
+                    ? 'Searching…'
+                    : 'error' in current
+                      ? current.error
+                      : 'No matching topics.'}
               </li>
             )}
           </ul>
