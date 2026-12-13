@@ -1,6 +1,11 @@
 // T016: a tiny external store read with useSyncExternalStore. No state library (R17).
 import { useSyncExternalStore } from 'react';
-import { emptyProfile, emptySaved, emptySwipes, type Iso } from '@repo-digest/domain';
+import {
+  emptyProfile,
+  emptySaved,
+  emptySwipes,
+  type Iso,
+} from '@repo-digest/domain';
 import { loadPersisted, savePersisted, type PersistedState } from './outbox';
 
 export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'error';

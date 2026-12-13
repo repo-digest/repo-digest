@@ -9,7 +9,10 @@ const DISTANCE = 110;
 const VELOCITY = 600;
 
 export function CardStack({ cards }: { cards: readonly Card[] }) {
-  const [last, setLast] = useState<{ repoId: number; choice: SwipeChoice } | null>(null);
+  const [last, setLast] = useState<{
+    repoId: number;
+    choice: SwipeChoice;
+  } | null>(null);
   const top = cards[0];
 
   const choose = (card: Card, choice: SwipeChoice) => {
@@ -18,8 +21,10 @@ export function CardStack({ cards }: { cards: readonly Card[] }) {
   };
 
   const onDragEnd = (card: Card, info: PanInfo) => {
-    if (info.offset.x > DISTANCE || info.velocity.x > VELOCITY) choose(card, 'save');
-    else if (info.offset.x < -DISTANCE || info.velocity.x < -VELOCITY) choose(card, 'skip');
+    if (info.offset.x > DISTANCE || info.velocity.x > VELOCITY)
+      choose(card, 'save');
+    else if (info.offset.x < -DISTANCE || info.velocity.x < -VELOCITY)
+      choose(card, 'skip');
   };
 
   return (
@@ -40,10 +45,18 @@ export function CardStack({ cards }: { cards: readonly Card[] }) {
             <SwipeCard card={top} />
           </motion.div>
           <div className="actions">
-            <button type="button" className="btn skip" onClick={() => choose(top, 'skip')}>
+            <button
+              type="button"
+              className="btn skip"
+              onClick={() => choose(top, 'skip')}
+            >
               Skip
             </button>
-            <button type="button" className="btn save" onClick={() => choose(top, 'save')}>
+            <button
+              type="button"
+              className="btn save"
+              onClick={() => choose(top, 'save')}
+            >
               Save
             </button>
           </div>

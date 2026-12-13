@@ -23,7 +23,10 @@ function signalText(s: Sighting): string {
 }
 
 /** R10 display rule: gain over 7 d, scaled gain with its basis, or the first source signal when unknown. */
-export function gainLabel(gain: StarGain, sightings: readonly Sighting[]): string {
+export function gainLabel(
+  gain: StarGain,
+  sightings: readonly Sighting[],
+): string {
   if (gain === null) return sightings[0] ? signalText(sightings[0]) : 'New';
   const sign = gain.value >= 0 ? '+' : '';
   const base = `${sign}${gain.value.toLocaleString()} stars / 7 d`;
@@ -54,7 +57,12 @@ export function SwipeCard({ card }: { card: Card }) {
           ))}
         </ul>
       )}
-      <a className="card-link" href={`https://github.com/${repo.nameWithOwner}`} target="_blank" rel="noreferrer noopener">
+      <a
+        className="card-link"
+        href={`https://github.com/${repo.nameWithOwner}`}
+        target="_blank"
+        rel="noreferrer noopener"
+      >
         Open on GitHub ↗
       </a>
     </article>

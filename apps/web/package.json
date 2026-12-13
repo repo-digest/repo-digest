@@ -14,7 +14,15 @@
   "nx": {
     "name": "web",
     "targets": {
-      "e2e": { "command": "playwright test", "options": { "cwd": "apps/web" }, "dependsOn": ["build"] }
+      "e2e": {
+        "command": "playwright test",
+        "options": {
+          "cwd": "apps/web"
+        },
+        "dependsOn": [
+          "build"
+        ]
+      }
     }
   }
 }

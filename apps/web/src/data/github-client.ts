@@ -46,50 +46,88 @@ export class DataRepoClient {
 
   /** Raw file text, or null when the file doesn't exist yet. */
   async readFile(path: string): Promise<string | null> {
-    const res = await this.request(`/repos/${this.repo}/contents/${path}?ref=${BRANCH}`, {
-      headers: { accept: 'application/vnd.github.raw+json' },
-    });
+    const res = await this.request(
+      `/repos/${this.repo}/contents/${path}?ref=${BRANCH}`,
+      {
+        headers: { accept: 'application/vnd.github.raw+json' },
+      },
+    );
     if (res.status === 404) return null;
     await assertOk(res);
     return res.text();
   }
 
   /** One commit containing every file (Git Data API). Throws RefMovedError if main moved meanwhile. */
-  async commitFiles(files: readonly FileWrite[], message: string): Promise<void> {
+  async commitFiles(
+    files: readonly FileWrite[],
+    message: string,
+  ): Promise<void> {
     if (files.length === 0) return;
-    const ref = await this.json<{ object: { sha: string } }>(`/repos/${this.repo}/git/ref/heads/${BRANCH}`).catch(
-      (error: unknown) => {
-        if (error instanceof GitHubError && (error.status === 404 || error.status === 409)) {
-          throw new GitHubError(error.status, 'The data repo has no main branch yet. Add a README to it first.');
-        }
-        throw error;
+    const ref = await this.json<{ object: { sha: string } }>(
+      `/repos/${this.repo}/git/ref/heads/${BRANCH}`,
+    ).catch((error: unknown) => {
+      if (
+        error instanceof GitHubError &&
+        (error.status === 404 || error.status === 409)
+      ) {
+        throw new GitHubError(
+          error.status,
+          'The data repo has no main branch yet. Add a README to it first.',
+        );
+      }
+      throw error;
+    });
+    const parent = await this.json<{ tree: { sha: string } }>(
+      `/repos/${this.repo}/git/commits/${ref.object.sha}`,
+    );
+    const tree = await this.json<{ sha: string }>(
+      `/repos/${this.repo}/git/trees`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          base_tree: parent.tree.sha,
+          tree: files.map((f) => ({
+            path: f.path,
+            mode: '100644',
+            type: 'blob',
+            content: f.content,
+          })),
+        }),
       },
     );
-    const parent = await this.json<{ tree: { sha: string } }>(`/repos/${this.repo}/git/commits/${ref.object.sha}`);
-    const tree = await this.json<{ sha: string }>(`/repos/${this.repo}/git/trees`, {
-      method: 'POST',
-      body: JSON.stringify({
-        base_tree: parent.tree.sha,
-        tree: files.map((f) => ({ path: f.path, mode: '100644', type: 'blob', content: f.content })),
-      }),
-    });
-    const commit = await this.json<{ sha: string }>(`/repos/${this.repo}/git/commits`, {
-      method: 'POST',
-      body: JSON.stringify({ message, tree: tree.sha, parents: [ref.object.sha] }),
-    });
-    const res = await this.request(`/repos/${this.repo}/git/refs/heads/${BRANCH}`, {
-      method: 'PATCH',
-      body: JSON.stringify({ sha: commit.sha, force: false }),
-    });
+    const commit = await this.json<{ sha: string }>(
+      `/repos/${this.repo}/git/commits`,
+      {
+        method: 'POST',
+        body: JSON.stringify({
+          message,
+          tree: tree.sha,
+          parents: [ref.object.sha],
+        }),
+      },
+    );
+    const res = await this.request(
+      `/repos/${this.repo}/git/refs/heads/${BRANCH}`,
+      {
+        method: 'PATCH',
+        body: JSON.stringify({ sha: commit.sha, force: false }),
+      },
+    );
     if (res.status === 422) throw new RefMovedError();
     await assertOk(res);
   }
 
-  async dispatchWorkflow(workflow: string, inputs: Record<string, string> = {}): Promise<void> {
-    const res = await this.request(`/repos/${this.repo}/actions/workflows/${workflow}/dispatches`, {
-      method: 'POST',
-      body: JSON.stringify({ ref: BRANCH, inputs }),
-    });
+  async dispatchWorkflow(
+    workflow: string,
+    inputs: Record<string, string> = {},
+  ): Promise<void> {
+    const res = await this.request(
+      `/repos/${this.repo}/actions/workflows/${workflow}/dispatches`,
+      {
+        method: 'POST',
+        body: JSON.stringify({ ref: BRANCH, inputs }),
+      },
+    );
     await assertOk(res);
   }
 
@@ -128,7 +166,11 @@ export class DataRepoClient {
 async function assertOk(res: Response): Promise<void> {
   if (res.ok) return;
   if (res.status === 401) throw new AccessError();
-  if (res.status === 403 && res.headers.get('x-ratelimit-remaining') !== '0') throw new AccessError('Token lacks permission');
+  if (res.status === 403 && res.headers.get('x-ratelimit-remaining') !== '0')
+    throw new AccessError('Token lacks permission');
   const detail = await res.text().catch(() => '');
-  throw new GitHubError(res.status, `GitHub HTTP ${res.status}: ${detail.slice(0, 160)}`);
+  throw new GitHubError(
+    res.status,
+    `GitHub HTTP ${res.status}: ${detail.slice(0, 160)}`,
+  );
 }

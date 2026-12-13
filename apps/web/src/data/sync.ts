@@ -14,7 +14,12 @@ import {
   type DigestFile,
 } from '@repo-digest/domain';
 import { maybeDispatchDigest } from './digest-fallback';
-import { AccessError, DataRepoClient, RefMovedError, type FileWrite } from './github-client';
+import {
+  AccessError,
+  DataRepoClient,
+  RefMovedError,
+  type FileWrite,
+} from './github-client';
 import { getState, nowIso, setState } from './store';
 
 const DEBOUNCE_MS = 5_000;
@@ -34,7 +39,8 @@ export function startSyncTriggers(): void {
   window.addEventListener('online', () => void syncNow());
   window.addEventListener('offline', () => setState({ syncStatus: 'offline' }));
   document.addEventListener('visibilitychange', () => {
-    if (document.visibilityState === 'hidden' && getState().dirty) void syncNow(); // best effort
+    if (document.visibilityState === 'hidden' && getState().dirty)
+      void syncNow(); // best effort
   });
 }
 
@@ -70,10 +76,18 @@ async function run(): Promise<void> {
   } catch (error) {
     if (error instanceof AccessError) {
       // FR-030a: keep unsynced changes, send the user back to Setup.
-      setState({ token: null, accessExpired: true, syncStatus: 'error', syncError: error.message });
+      setState({
+        token: null,
+        accessExpired: true,
+        syncStatus: 'error',
+        syncError: error.message,
+      });
       return;
     }
-    setState({ syncStatus: navigator.onLine ? 'error' : 'offline', syncError: error instanceof Error ? error.message : String(error) });
+    setState({
+      syncStatus: navigator.onLine ? 'error' : 'offline',
+      syncError: error instanceof Error ? error.message : String(error),
+    });
   }
 }
 
@@ -86,20 +100,53 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
       client.readFile(PATHS.saved),
     ]);
     const merged = {
-      profile: mergeProfile(start.profile, parseFile(PATHS.profile, profileText, emptyProfile)),
-      swipes: mergeSwipes(start.swipes, parseFile(PATHS.swipes, swipesText, emptySwipes)),
-      saved: mergeSaved(start.saved, parseFile(PATHS.saved, savedText, emptySaved)),
+      profile: mergeProfile(
+        start.profile,
+        parseFile(PATHS.profile, profileText, emptyProfile),
+      ),
+      swipes: mergeSwipes(
+        start.swipes,
+        parseFile(PATHS.swipes, swipesText, emptySwipes),
+      ),
+      saved: mergeSaved(
+        start.saved,
+        parseFile(PATHS.saved, savedText, emptySaved),
+      ),
     };
     const writes: FileWrite[] = [];
-    const queue = (path: string, remote: string | null, value: unknown, isEmpty: boolean) => {
+    const queue = (
+      path: string,
+      remote: string | null,
+      value: unknown,
+      isEmpty: boolean,
+    ) => {
       const content = stableStringify(value);
-      if (content !== remote && !(remote === null && isEmpty)) writes.push({ path, content });
+      if (content !== remote && !(remote === null && isEmpty))
+        writes.push({ path, content });
     };
-    queue(PATHS.profile, profileText, merged.profile, Object.keys(merged.profile.tags).length === 0);
-    queue(PATHS.swipes, swipesText, merged.swipes, Object.keys(merged.swipes.swipes).length === 0);
-    queue(PATHS.saved, savedText, merged.saved, Object.keys(merged.saved.saved).length === 0);
+    queue(
+      PATHS.profile,
+      profileText,
+      merged.profile,
+      Object.keys(merged.profile.tags).length === 0,
+    );
+    queue(
+      PATHS.swipes,
+      swipesText,
+      merged.swipes,
+      Object.keys(merged.swipes.swipes).length === 0,
+    );
+    queue(
+      PATHS.saved,
+      savedText,
+      merged.saved,
+      Object.keys(merged.saved.saved).length === 0,
+    );
     try {
-      await client.commitFiles(writes, `sync: ${writes.map((w) => w.path).join(', ')}`);
+      await client.commitFiles(
+        writes,
+        `sync: ${writes.map((w) => w.path).join(', ')}`,
+      );
     } catch (error) {
       if (error instanceof RefMovedError && attempt < MAX_ATTEMPTS) continue; // re-read, re-merge, retry
       throw error;
@@ -108,9 +155,15 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
     const current = getState();
     const changedMeanwhile = current.localVersion !== start.localVersion;
     setState({
-      profile: changedMeanwhile ? mergeProfile(current.profile, merged.profile) : merged.profile,
-      swipes: changedMeanwhile ? mergeSwipes(current.swipes, merged.swipes) : merged.swipes,
-      saved: changedMeanwhile ? mergeSaved(current.saved, merged.saved) : merged.saved,
+      profile: changedMeanwhile
+        ? mergeProfile(current.profile, merged.profile)
+        : merged.profile,
+      swipes: changedMeanwhile
+        ? mergeSwipes(current.swipes, merged.swipes)
+        : merged.swipes,
+      saved: changedMeanwhile
+        ? mergeSaved(current.saved, merged.saved)
+        : merged.saved,
       dirty: changedMeanwhile,
     });
     if (changedMeanwhile) rerun = true;

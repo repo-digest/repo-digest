@@ -7,7 +7,12 @@ export function Saved() {
     .filter((e) => !e.removed.value)
     .sort((a, b) => b.savedAt.localeCompare(a.savedAt));
 
-  if (entries.length === 0) return <p className="empty">Nothing saved yet. Swipe right on a card to save it.</p>;
+  if (entries.length === 0)
+    return (
+      <p className="empty">
+        Nothing saved yet. Swipe right on a card to save it.
+      </p>
+    );
   return (
     <>
       <header className="screen-header">
@@ -16,7 +21,11 @@ export function Saved() {
       <ul className="saved-list">
         {entries.map(({ repo }) => (
           <li key={repo.id} className="saved-item">
-            <a href={`https://github.com/${repo.nameWithOwner}`} target="_blank" rel="noreferrer noopener">
+            <a
+              href={`https://github.com/${repo.nameWithOwner}`}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
               {repo.nameWithOwner}
             </a>
             <p>{repo.description ?? 'No description'}</p>

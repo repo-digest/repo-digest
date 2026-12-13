@@ -1,7 +1,13 @@
 // T016: persistence. The "outbox" is the device's copy of every PWA-owned file plus a dirty flag;
 // sync merges it with the remote copy (LWW), so undo and edits behave the same before and after a flush.
 import { get, set } from 'idb-keyval';
-import type { DigestDate, DigestFile, ProfileFile, SavedFile, SwipesFile } from '@repo-digest/domain';
+import type {
+  DigestDate,
+  DigestFile,
+  ProfileFile,
+  SavedFile,
+  SwipesFile,
+} from '@repo-digest/domain';
 
 export interface PersistedState {
   token: string | null;

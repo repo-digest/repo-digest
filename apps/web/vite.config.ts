@@ -5,7 +5,7 @@ import { VitePWA } from 'vite-plugin-pwa';
 // R14: Pages can't send headers, so the CSP is a <meta> tag. Build only: Vite's dev server needs inline scripts.
 const CSP = [
   "default-src 'self'",
-  "connect-src https://api.github.com",
+  'connect-src https://api.github.com',
   "script-src 'self'",
   "style-src 'self'",
   "img-src 'self' data:",
@@ -19,7 +19,13 @@ const CSP = [
 const cspMeta = (): Plugin => ({
   name: 'csp-meta',
   apply: 'build',
-  transformIndexHtml: () => [{ tag: 'meta', attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP }, injectTo: 'head-prepend' }],
+  transformIndexHtml: () => [
+    {
+      tag: 'meta',
+      attrs: { 'http-equiv': 'Content-Security-Policy', content: CSP },
+      injectTo: 'head-prepend',
+    },
+  ],
 });
 
 export default defineConfig({

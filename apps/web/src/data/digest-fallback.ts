@@ -5,7 +5,10 @@ import { getState, setState } from './store';
 
 const FALLBACK_AFTER_MINUTES = 7 * 60 + 30;
 
-export async function maybeDispatchDigest(client: DataRepoClient, now: Date = new Date()): Promise<void> {
+export async function maybeDispatchDigest(
+  client: DataRepoClient,
+  now: Date = new Date(),
+): Promise<void> {
   const today = sgDate(now);
   const { digest, lastDispatchDate } = getState();
   if (digest?.date === today) return;

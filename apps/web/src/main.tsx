@@ -1,7 +1,13 @@
 // T018: app shell. Hash routing so GitHub Pages deep links work without a 404 fallback.
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { createHashRouter, Navigate, NavLink, Outlet, RouterProvider } from 'react-router';
+import {
+  createHashRouter,
+  Navigate,
+  NavLink,
+  Outlet,
+  RouterProvider,
+} from 'react-router';
 import { hydrate, useAppState } from './data/store';
 import { startSyncTriggers } from './data/sync';
 import { NotYet } from './screens/NotYet';
@@ -23,7 +29,13 @@ function Layout() {
         </NavLink>
         <NavLink to="/saved">Saved</NavLink>
         <span className={`sync ${syncStatus}`} aria-live="polite">
-          {syncStatus === 'syncing' ? 'Syncing…' : syncStatus === 'offline' ? 'Offline' : syncStatus === 'error' ? 'Sync failed' : ''}
+          {syncStatus === 'syncing'
+            ? 'Syncing…'
+            : syncStatus === 'offline'
+              ? 'Offline'
+              : syncStatus === 'error'
+                ? 'Sync failed'
+                : ''}
         </span>
       </nav>
     </div>
@@ -33,7 +45,9 @@ function Layout() {
 /** Setup first: a token, then at least one tag. */
 function RequireSetup() {
   const token = useAppState((s) => s.token);
-  const hasTags = useAppState((s) => Object.values(s.profile.tags).some((t) => !t.removed.value));
+  const hasTags = useAppState((s) =>
+    Object.values(s.profile.tags).some((t) => !t.removed.value),
+  );
   if (!token || !hasTags) return <Navigate to="/setup" replace />;
   return <Layout />;
 }

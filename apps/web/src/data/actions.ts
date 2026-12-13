@@ -11,7 +11,11 @@ import { getState, nowIso, setState } from './store';
 import { scheduleSync } from './sync';
 
 function commitLocal(patch: Parameters<typeof setState>[0]): void {
-  setState({ ...patch, dirty: true, localVersion: getState().localVersion + 1 });
+  setState({
+    ...patch,
+    dirty: true,
+    localVersion: getState().localVersion + 1,
+  });
   scheduleSync();
 }
 
@@ -24,7 +28,10 @@ export function addTags(names: readonly string[]): void {
     if (!name) continue;
     const existing = tags[name];
     if (existing && !existing.removed.value) continue;
-    tags[name] = { base: { value: DEFAULT_WEIGHT, setAt: now }, removed: { value: false, updatedAt: now } };
+    tags[name] = {
+      base: { value: DEFAULT_WEIGHT, setAt: now },
+      removed: { value: false, updatedAt: now },
+    };
   }
   commitLocal({ profile: { version: 1, tags } });
 }
@@ -60,7 +67,10 @@ export function recordSwipe(card: Card, choice: SwipeChoice): void {
         };
     nextSaved[key] = entry;
   }
-  commitLocal({ swipes: { version: 1, swipes: nextSwipes }, saved: { version: 1, saved: nextSaved } });
+  commitLocal({
+    swipes: { version: 1, swipes: nextSwipes },
+    saved: { version: 1, saved: nextSaved },
+  });
 }
 
 /** FR-015: undo writes a tombstone, so it works the same before and after a sync. */
@@ -70,9 +80,16 @@ export function undoSwipe(repoId: number, choice: SwipeChoice): void {
   const { swipes, saved } = getState();
   const nextSaved = { ...saved.saved };
   const existing = nextSaved[key];
-  if (choice === 'save' && existing) nextSaved[key] = { ...existing, removed: { value: true, updatedAt: now } };
+  if (choice === 'save' && existing)
+    nextSaved[key] = { ...existing, removed: { value: true, updatedAt: now } };
   commitLocal({
-    swipes: { version: 1, swipes: { ...swipes.swipes, [key]: { action: 'none', at: now, matchedTags: [], gainAtSkip: null } } },
+    swipes: {
+      version: 1,
+      swipes: {
+        ...swipes.swipes,
+        [key]: { action: 'none', at: now, matchedTags: [], gainAtSkip: null },
+      },
+    },
     saved: { version: 1, saved: nextSaved },
   });
 }

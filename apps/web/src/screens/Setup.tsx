@@ -2,7 +2,12 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
 import { addTags } from '../data/actions';
-import { AccessError, DATA_REPO, DataRepoClient, GitHubError } from '../data/github-client';
+import {
+  AccessError,
+  DATA_REPO,
+  DataRepoClient,
+  GitHubError,
+} from '../data/github-client';
 import { getState, setState, useAppState } from '../data/store';
 import { syncNow } from '../data/sync';
 
@@ -26,8 +31,10 @@ function TokenStep() {
       setState({ token: value.trim(), accessExpired: false });
       void syncNow(); // pushes anything kept while access was expired
     } catch (e) {
-      if (e instanceof AccessError) setError('That token was rejected. Check it and try again.');
-      else if (e instanceof GitHubError && e.status === 404) setError(`That token can't see ${DATA_REPO}.`);
+      if (e instanceof AccessError)
+        setError('That token was rejected. Check it and try again.');
+      else if (e instanceof GitHubError && e.status === 404)
+        setError(`That token can't see ${DATA_REPO}.`);
       else setError('Could not reach GitHub. Check your connection.');
     } finally {
       setBusy(false);
@@ -37,16 +44,31 @@ function TokenStep() {
   return (
     <form className="setup" onSubmit={submit}>
       <h1>{accessExpired ? 'Access expired' : 'Set up this device'}</h1>
-      {accessExpired && <p className="note">Paste a new token. Changes made meanwhile are kept and will sync.</p>}
+      {accessExpired && (
+        <p className="note">
+          Paste a new token. Changes made meanwhile are kept and will sync.
+        </p>
+      )}
       <p>
-        Paste a fine-grained token limited to <strong>{DATA_REPO}</strong>, with Contents and Actions set to read and write.
+        Paste a fine-grained token limited to <strong>{DATA_REPO}</strong>, with
+        Contents and Actions set to read and write.
       </p>
       <label>
         Token
-        <input type="password" autoComplete="off" value={value} onChange={(e) => setValue(e.target.value)} required />
+        <input
+          type="password"
+          autoComplete="off"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          required
+        />
       </label>
       {error && <p className="error">{error}</p>}
-      <button type="submit" className="btn save" disabled={busy || !value.trim()}>
+      <button
+        type="submit"
+        className="btn save"
+        disabled={busy || !value.trim()}
+      >
         {busy ? 'Checking…' : 'Continue'}
       </button>
     </form>
@@ -70,9 +92,17 @@ function TagStep() {
   return (
     <div className="setup">
       <h1>Your interests</h1>
-      <p>Add the tags you care about, e.g. react, nestjs, typescript, ai-agents. Cards show which ones match.</p>
+      <p>
+        Add the tags you care about, e.g. react, nestjs, typescript, ai-agents.
+        Cards show which ones match.
+      </p>
       <form onSubmit={add} className="row">
-        <input value={value} onChange={(e) => setValue(e.target.value)} placeholder="react, nestjs" aria-label="Tags" />
+        <input
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          placeholder="react, nestjs"
+          aria-label="Tags"
+        />
         <button type="submit" className="btn" disabled={!value.trim()}>
           Add
         </button>
