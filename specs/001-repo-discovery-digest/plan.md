@@ -14,6 +14,7 @@ There is no LLM, no server and no database. Running cost is $0.
 **Language/Version**: TypeScript 5.x, strict (`noImplicitAny`, `strictNullChecks`, `noUncheckedIndexedAccess`). Node 24 LTS for the pipeline.
 
 **Primary Dependencies**:
+
 - Web: React, Vite, `vite-plugin-pwa`, `react-router`, Motion (swipe drag), `idb-keyval`
 - Pipeline: `node-html-parser`, native `fetch`, esbuild (bundle)
 - Workspace: Nx
@@ -38,13 +39,13 @@ There is no LLM, no server and no database. Running cost is $0.
 
 No `memory/constitution.md` exists. Gates taken from your stated principles:
 
-| Gate | Status | Evidence |
-|---|---|---|
-| KISS: simplest thing that works | ✅ | No server, no DB, no LLM, no state library. 2 apps + 1 lib. Pipeline shipped as one bundled file |
-| No speculative abstraction | ✅ | One shared lib, used by both apps. No alias tables or plugin system for sources |
-| SOLID: single responsibility | ✅ | One writer per file. One source of truth per fact (`saved.json` for saves). One pure function per rule (gain, score, weight, match, merge) |
-| Strict TS: no `any`, no unexplained `!` | ✅ | Shared typed file contracts. Parsers return `Result` types |
-| $0 constraint (FR-032) | ✅ | Actions ~60 min/2,000. Pages free. Free GitHub org for hosting |
+| Gate                                    | Status | Evidence                                                                                                                                   |
+| --------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| KISS: simplest thing that works         | ✅     | No server, no DB, no LLM, no state library. 2 apps + 1 lib. Pipeline shipped as one bundled file                                           |
+| No speculative abstraction              | ✅     | One shared lib, used by both apps. No alias tables or plugin system for sources                                                            |
+| SOLID: single responsibility            | ✅     | One writer per file. One source of truth per fact (`saved.json` for saves). One pure function per rule (gain, score, weight, match, merge) |
+| Strict TS: no `any`, no unexplained `!` | ✅     | Shared typed file contracts. Parsers return `Result` types                                                                                 |
+| $0 constraint (FR-032)                  | ✅     | Actions ~60 min/2,000. Pages free. Free GitHub org for hosting                                                                             |
 
 **Post-design re-check**: ✅ Passes. Complexity Tracking is empty.
 
@@ -136,14 +137,14 @@ PWA ─ open / online / 5 s after change / hidden ─► pull files → merge LW
 
 ## Risks
 
-| Risk | Impact | Mitigation |
-|---|---|---|
-| Scraped markup changes (Trending, Trendshift) | That source drops out | Fixture tests. FR-009 note. The other 3 sources carry the day |
-| Schedule delay or drop | Late digest (SC-004) | Off-hour cron + one PWA fallback per day (R2) |
-| Token theft | Data repo exposed | Dedicated origin, meta CSP, no third-party scripts, plain-text rendering (R14) |
-| Terms of service for scraping | Source must be removed | **Verify** before launch (R4, R5) |
-| GraphQL doesn't resolve renamed `owner/name` | Sighting lost | REST redirect fallback (R3). **Verify** |
-| Brief match queue delay | Over 5 min | "Still searching" state. The spec target is 8 of 10 requests within 5 min |
+| Risk                                          | Impact                 | Mitigation                                                                     |
+| --------------------------------------------- | ---------------------- | ------------------------------------------------------------------------------ |
+| Scraped markup changes (Trending, Trendshift) | That source drops out  | Fixture tests. FR-009 note. The other 3 sources carry the day                  |
+| Schedule delay or drop                        | Late digest (SC-004)   | Off-hour cron + one PWA fallback per day (R2)                                  |
+| Token theft                                   | Data repo exposed      | Dedicated origin, meta CSP, no third-party scripts, plain-text rendering (R14) |
+| Terms of service for scraping                 | Source must be removed | **Verify** before launch (R4, R5)                                              |
+| GraphQL doesn't resolve renamed `owner/name`  | Sighting lost          | REST redirect fallback (R3). **Verify**                                        |
+| Brief match queue delay                       | Over 5 min             | "Still searching" state. The spec target is 8 of 10 requests within 5 min      |
 
 ## Complexity Tracking
 

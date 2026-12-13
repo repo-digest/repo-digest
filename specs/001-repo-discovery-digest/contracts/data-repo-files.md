@@ -28,14 +28,18 @@ repo-digest-data/                    writer
 
 ```ts
 // libs/domain/src/files.ts
-export type Iso = string;          // ISO 8601 UTC
-export type DigestDate = string;   // YYYY-MM-DD, Asia/Singapore
-export type RepoId = number;       // GitHub databaseId
+export type Iso = string; // ISO 8601 UTC
+export type DigestDate = string; // YYYY-MM-DD, Asia/Singapore
+export type RepoId = number; // GitHub databaseId
 
-export type Source = 'github-trending' | 'trendshift' | 'topic-search' | 'hacker-news';
+export type Source =
+  'github-trending' | 'trendshift' | 'topic-search' | 'hacker-news';
 export type Status = 'to-try' | 'tried' | 'using' | 'dropped';
 
-export interface Lww<T> { value: T; updatedAt: Iso; }
+export interface Lww<T> {
+  value: T;
+  updatedAt: Iso;
+}
 
 export interface Repository {
   id: RepoId;
@@ -51,11 +55,17 @@ export interface Repository {
 
 export interface Sighting {
   source: Source;
-  signal: { kind: 'stars-today' | 'rank' | 'points' | 'tag'; value: number | string };  // display only
+  signal: {
+    kind: 'stars-today' | 'rank' | 'points' | 'tag';
+    value: number | string;
+  }; // display only
 }
 
 /** null = unknown (no snapshot 1–7 days old). See R10. */
-export type StarGain = { value: number; basisDays: 1 | 2 | 3 | 4 | 5 | 6 | 7 } | null;
+export type StarGain = {
+  value: number;
+  basisDays: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+} | null;
 
 export interface Card {
   repo: Repository;
@@ -72,55 +82,67 @@ export interface DigestFile {
   version: 1;
   date: DigestDate;
   generatedAt: Iso;
-  cards: Card[];               // 0..10, at most one isWildcard
-  extraCards?: Card[];         // FR-005b: every other candidate, later batches laid out like `cards`
+  cards: Card[]; // 0..10, at most one isWildcard
+  extraCards?: Card[]; // FR-005b: every other candidate, later batches laid out like `cards`
   failedSources: Source[];
 }
 
 /** profile.json — tags keyed by normalised name */
 export interface ProfileFile {
   version: 1;
-  tags: Record<string, {
-    base: { value: number; setAt: Iso };
-    removed: Lww<boolean>;
-  }>;
+  tags: Record<
+    string,
+    {
+      base: { value: number; setAt: Iso };
+      removed: Lww<boolean>;
+    }
+  >;
 }
 
 /** state/swipes.json — keyed by RepoId. Drives weights and skips only. */
 export interface SwipesFile {
   version: 1;
-  swipes: Record<string, {
-    action: 'save' | 'skip' | 'none';   // 'none' = undo tombstone
-    at: Iso;
-    matchedTags: string[];
-    gainAtSkip: number | null;
-  }>;
+  swipes: Record<
+    string,
+    {
+      action: 'save' | 'skip' | 'none'; // 'none' = undo tombstone
+      at: Iso;
+      matchedTags: string[];
+      gainAtSkip: number | null;
+    }
+  >;
 }
 
 /** state/saved.json — keyed by RepoId. The only answer to "is it saved?". */
 export interface SavedFile {
   version: 1;
-  saved: Record<string, {
-    repo: Repository;
-    savedAt: Iso;
-    origin: 'digest' | 'brief';
-    note: Lww<string>;
-    status: Lww<Status>;
-    removed: Lww<boolean>;
-  }>;
+  saved: Record<
+    string,
+    {
+      repo: Repository;
+      savedAt: Iso;
+      origin: 'digest' | 'brief';
+      note: Lww<string>;
+      status: Lww<Status>;
+      removed: Lww<boolean>;
+    }
+  >;
 }
 
 /** briefs/briefs.json */
 export interface BriefsFile {
   version: 1;
-  briefs: Record<string, {
-    name: string;
-    keywords: string[];
-    language: string | null;
-    minStars: number | null;
-    updatedAt: Iso;
-    deleted: boolean;
-  }>;
+  briefs: Record<
+    string,
+    {
+      name: string;
+      keywords: string[];
+      language: string | null;
+      minStars: number | null;
+      updatedAt: Iso;
+      deleted: boolean;
+    }
+  >;
 }
 
 /** briefs/results/<briefId>.json */
@@ -135,7 +157,10 @@ export interface MatchResultFile {
 /** snapshots/stars.json — dates within the last 8 calendar days (R19) */
 export interface StarsFile {
   version: 1;
-  repos: Record<string, { nodeId: string; history: { date: DigestDate; stars: number }[] }>;
+  repos: Record<
+    string,
+    { nodeId: string; history: { date: DigestDate; stars: number }[] }
+  >;
 }
 
 /** meta/repo-status.json — keyed by RepoId, for saved repos */

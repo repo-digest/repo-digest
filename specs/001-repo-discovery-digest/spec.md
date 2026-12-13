@@ -18,7 +18,7 @@
 - Q: Which Hacker News posts count as a sighting of a repo? → A: Any story linking to a GitHub repo, posted in the last 24 hours, with at least 50 points.
 - Q: When may a skipped repo return to the digest? → A: When its star gain reaches at least 2× the gain recorded at the time of the skip, with a minimum of 20 stars (floor added during planning).
 
-## User Scenarios & Testing *(mandatory)*
+## User Scenarios & Testing _(mandatory)_
 
 ### User Story 1 - Daily swipe digest (Priority: P1)
 
@@ -117,7 +117,7 @@ Each match can be saved like a digest card.
 - **New device**: Before setup, the app shows only the setup screen.
 - **Access expired or revoked**: The app returns to the setup screen and keeps any changes not yet synced.
 
-## Requirements *(mandatory)*
+## Requirements _(mandatory)_
 
 ### Functional Requirements
 
@@ -196,7 +196,7 @@ Each match can be saved like a digest card.
 - **Project brief**: A name, keywords and filters. Has zero or more match results.
 - **Match result**: A repository returned for a brief, with the time of the search.
 
-## Success Criteria *(mandatory)*
+## Success Criteria _(mandatory)_
 
 ### Measurable Outcomes
 

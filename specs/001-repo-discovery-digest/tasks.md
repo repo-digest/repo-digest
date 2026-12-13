@@ -1,5 +1,5 @@
 ---
-description: "Task list for Personal Repo Discovery Digest"
+description: 'Task list for Personal Repo Discovery Digest'
 ---
 
 # Tasks: Personal Repo Discovery Digest
@@ -29,12 +29,12 @@ description: "Task list for Personal Repo Discovery Digest"
 **Purpose**: Accounts, repos, workspace and CI
 
 - [ ] T001 **(manual — you)** Create the free GitHub org, the public `repo-digest` repo (Pages source: Actions, Actions variable `VITE_DATA_REPO`) and the private `repo-digest-data` repo, per quickstart.md "One-time setup" steps 1, 2 and 4
-- [X] T002 Initialise the Nx workspace with `apps/web` (React + Vite), `apps/pipeline` (Node) and `libs/domain` in `nx.json` and `package.json`
-- [X] T003 [P] Configure strict TypeScript (`strict`, `noUncheckedIndexedAccess`, no implicit `any`) in `tsconfig.base.json`
-- [X] T004 [P] Configure ESLint and Prettier, including `@typescript-eslint/no-explicit-any` and a raw-HTML ban as errors (`no-restricted-syntax` on `dangerouslySetInnerHTML`, since `eslint-plugin-react` doesn't support ESLint 10), in `eslint.config.mjs`
-- [X] T005 [P] Add CI (`nx affected -t lint typecheck test`) in `.github/workflows/ci.yml`
-- [X] T006 [P] Add the Pages deploy workflow, which passes `VITE_DATA_REPO` to the build, and set the Vite `base` path, in `.github/workflows/pages.yml` and `apps/web/vite.config.ts`
-- [X] T007 [P] Add an esbuild `bundle` target that outputs a single `pipeline.mjs`, plus a release workflow on `pipeline-v*` tags, in `apps/pipeline/project.json` and `.github/workflows/release-pipeline.yml` (R1)
+- [x] T002 Initialise the Nx workspace with `apps/web` (React + Vite), `apps/pipeline` (Node) and `libs/domain` in `nx.json` and `package.json`
+- [x] T003 [P] Configure strict TypeScript (`strict`, `noUncheckedIndexedAccess`, no implicit `any`) in `tsconfig.base.json`
+- [x] T004 [P] Configure ESLint and Prettier, including `@typescript-eslint/no-explicit-any` and a raw-HTML ban as errors (`no-restricted-syntax` on `dangerouslySetInnerHTML`, since `eslint-plugin-react` doesn't support ESLint 10), in `eslint.config.mjs`
+- [x] T005 [P] Add CI (`nx affected -t lint typecheck test`) in `.github/workflows/ci.yml`
+- [x] T006 [P] Add the Pages deploy workflow, which passes `VITE_DATA_REPO` to the build, and set the Vite `base` path, in `.github/workflows/pages.yml` and `apps/web/vite.config.ts`
+- [x] T007 [P] Add an esbuild `bundle` target that outputs a single `pipeline.mjs`, plus a release workflow on `pipeline-v*` tags, in `apps/pipeline/project.json` and `.github/workflows/release-pipeline.yml` (R1)
 
 ---
 
@@ -44,18 +44,18 @@ description: "Task list for Personal Repo Discovery Digest"
 
 **⚠️ CRITICAL**: No story work can start until this phase is complete.
 
-- [X] T008 [P] Define the file contract types from contracts/data-repo-files.md in `libs/domain/src/files.ts`. Field types follow the data-model.md entity tables, and the field-level citations are in the implementing tasks below
-- [X] T009 [P] Define the constants table from data-model.md "Constants" in `libs/domain/src/constants.ts`
-- [X] T010 [P] Implement normalisation of tags, topics and dependency names, with scoped packages mapping to their scope (R9), in `libs/domain/src/normalise.ts`
-- [X] T011 [P] Implement the per-field LWW merge for `Lww` fields, swipes (by data-model.md `Swipe.at`), briefs (by `ProjectBrief.updatedAt`) and tombstones (data-model.md `Swipe.action` `"none"`, `SavedRepo.removed`, `InterestTag.removed`, `ProjectBrief.deleted`) in `libs/domain/src/merge.ts`
-- [X] T012 [P] Implement pipeline file I/O: read with version check, treat missing files as empty, write stable pretty JSON. In `apps/pipeline/src/data-files.ts`
-- [X] T013 [P] Implement the pipeline GitHub client: GraphQL `repository(owner,name)` alias batching (~40), `nodes(ids)` (≤100) keyed by data-model.md `Repository.nodeId`, REST README, and REST rename fallback (R3, R8). In `apps/pipeline/src/github.ts`
-- [X] T014 Implement the CLI entry (`digest` and `match` commands, `--data`, `--date`, `--dry-run`) in `apps/pipeline/src/main.ts` (depends on T012)
-- [X] T015 [P] Implement the web GitHub client for the repo in `import.meta.env.VITE_DATA_REPO`: contents read, one-commit write through the Git Data API with retry ×3 when the ref moved, workflow dispatch, and 401/403 → `AccessError`. In `apps/web/src/data/github-client.ts`
-- [X] T016 [P] Implement the IndexedDB store (token, file cache, outbox, last-dispatch date) with `idb-keyval` and `useSyncExternalStore` hooks in `apps/web/src/data/store.ts` and `apps/web/src/data/outbox.ts`
-- [X] T017 Implement the sync engine (FR-017, FR-017a, FR-017b): it runs on open, on `online`, 5 s after the last change, and on `visibilitychange` to hidden. It pulls, merges (T011), commits once (T015), clears the outbox, and on `AccessError` keeps the outbox and routes to Setup (FR-030a). In `apps/web/src/data/sync.ts` (depends on T011, T015, T016)
-- [X] T018 Build the app shell: router (Setup, Today, Saved, Briefs, Settings), `vite-plugin-pwa` precache, manifest, and the CSP `<meta>` from R14. In `apps/web/src/main.tsx`, `apps/web/index.html` and `apps/web/vite.config.ts`
-- [X] T019 Build the Setup screen token step. Prerequisite: a token created per quickstart.md step 6. Show which repo the token must grant (`VITE_DATA_REPO`), validate it with `GET /repos/{VITE_DATA_REPO}`, store it, and show "Access expired" when routed from T017 (FR-030, FR-030a). In `apps/web/src/screens/Setup.tsx` (depends on T015, T016)
+- [x] T008 [P] Define the file contract types from contracts/data-repo-files.md in `libs/domain/src/files.ts`. Field types follow the data-model.md entity tables, and the field-level citations are in the implementing tasks below
+- [x] T009 [P] Define the constants table from data-model.md "Constants" in `libs/domain/src/constants.ts`
+- [x] T010 [P] Implement normalisation of tags, topics and dependency names, with scoped packages mapping to their scope (R9), in `libs/domain/src/normalise.ts`
+- [x] T011 [P] Implement the per-field LWW merge for `Lww` fields, swipes (by data-model.md `Swipe.at`), briefs (by `ProjectBrief.updatedAt`) and tombstones (data-model.md `Swipe.action` `"none"`, `SavedRepo.removed`, `InterestTag.removed`, `ProjectBrief.deleted`) in `libs/domain/src/merge.ts`
+- [x] T012 [P] Implement pipeline file I/O: read with version check, treat missing files as empty, write stable pretty JSON. In `apps/pipeline/src/data-files.ts`
+- [x] T013 [P] Implement the pipeline GitHub client: GraphQL `repository(owner,name)` alias batching (~40), `nodes(ids)` (≤100) keyed by data-model.md `Repository.nodeId`, REST README, and REST rename fallback (R3, R8). In `apps/pipeline/src/github.ts`
+- [x] T014 Implement the CLI entry (`digest` and `match` commands, `--data`, `--date`, `--dry-run`) in `apps/pipeline/src/main.ts` (depends on T012)
+- [x] T015 [P] Implement the web GitHub client for the repo in `import.meta.env.VITE_DATA_REPO`: contents read, one-commit write through the Git Data API with retry ×3 when the ref moved, workflow dispatch, and 401/403 → `AccessError`. In `apps/web/src/data/github-client.ts`
+- [x] T016 [P] Implement the IndexedDB store (token, file cache, outbox, last-dispatch date) with `idb-keyval` and `useSyncExternalStore` hooks in `apps/web/src/data/store.ts` and `apps/web/src/data/outbox.ts`
+- [x] T017 Implement the sync engine (FR-017, FR-017a, FR-017b): it runs on open, on `online`, 5 s after the last change, and on `visibilitychange` to hidden. It pulls, merges (T011), commits once (T015), clears the outbox, and on `AccessError` keeps the outbox and routes to Setup (FR-030a). In `apps/web/src/data/sync.ts` (depends on T011, T015, T016)
+- [x] T018 Build the app shell: router (Setup, Today, Saved, Briefs, Settings), `vite-plugin-pwa` precache, manifest, and the CSP `<meta>` from R14. In `apps/web/src/main.tsx`, `apps/web/index.html` and `apps/web/vite.config.ts`
+- [x] T019 Build the Setup screen token step. Prerequisite: a token created per quickstart.md step 6. Show which repo the token must grant (`VITE_DATA_REPO`), validate it with `GET /repos/{VITE_DATA_REPO}`, store it, and show "Access expired" when routed from T017 (FR-030, FR-030a). In `apps/web/src/screens/Setup.tsx` (depends on T015, T016)
 
 **Checkpoint**: The app installs, accepts a token, and round-trips a file through the data repo.
 
@@ -69,22 +69,22 @@ description: "Task list for Personal Repo Discovery Digest"
 
 ### Tests for User Story 1
 
-- [X] T020 [P] [US1] (fixture is synthetic until replaced with a real capture in T052) Fixture test for the GitHub Trending parser against saved HTML, covering `owner/name` and the `stars-today` signal, plus a parse failure reported as a failed source. In `apps/pipeline/test/github-trending.spec.ts` with `apps/pipeline/test/fixtures/github-trending.html`
-- [X] T021 [P] [US1] (fixture is synthetic until replaced with a real capture in T052) Fixture test for the Trendshift parser against saved HTML, covering `owner/name` and the `rank` signal, plus a parse failure reported as a failed source. In `apps/pipeline/test/trendshift.spec.ts` with `apps/pipeline/test/fixtures/trendshift.html`
+- [x] T020 [P] [US1] (fixture is synthetic until replaced with a real capture in T052) Fixture test for the GitHub Trending parser against saved HTML, covering `owner/name` and the `stars-today` signal, plus a parse failure reported as a failed source. In `apps/pipeline/test/github-trending.spec.ts` with `apps/pipeline/test/fixtures/github-trending.html`
+- [x] T021 [P] [US1] (fixture is synthetic until replaced with a real capture in T052) Fixture test for the Trendshift parser against saved HTML, covering `owner/name` and the `rank` signal, plus a parse failure reported as a failed source. In `apps/pipeline/test/trendshift.spec.ts` with `apps/pipeline/test/fixtures/trendshift.html`
 
 ### Pipeline
 
-- [X] T022 [P] [US1] Implement the GitHub Trending source, returning `owner/name` and a `stars-today` signal (data-model.md `Sighting.signal`), in `apps/pipeline/src/sources/github-trending.ts` (R4)
-- [X] T023 [P] [US1] Implement the Trendshift source, returning `owner/name` and a `rank` signal (data-model.md `Sighting.signal`), in `apps/pipeline/src/sources/trendshift.ts` (R5)
-- [X] T024 [P] [US1] Implement the topic search source, one query per tag with data-model.md `InterestTag.base` value > 0, skipping tags where `InterestTag.removed.value = true`, in `apps/pipeline/src/sources/topic-search.ts` (R6)
-- [X] T025 [P] [US1] Implement the Hacker News source per FR-002a, returning a `points` signal (data-model.md `Sighting.signal`), in `apps/pipeline/src/sources/hacker-news.ts` (R7)
-- [X] T026 [P] [US1] Implement tag matching against data-model.md `Repository.topics`, `Repository.primaryLanguage` and `Repository.dependencies` (FR-012) in `libs/domain/src/match-tags.ts`
-- [X] T027 [P] [US1] Implement `starGain()` returning data-model.md `StarGain` (`basisDays` 1–7 or `null`) per R10 in `libs/domain/src/star-gain.ts`
-- [X] T028 [P] [US1] Implement the resurfacing rule `gain ≥ max(2 × gainAtSkip, 20)` using data-model.md `Swipe.gainAtSkip` (FR-007) in `libs/domain/src/resurface.ts`
-- [X] T029 [P] [US1] Implement summary extraction for data-model.md `Card.summary` from `Repository.description` (nullable, so fall back to the first real README sentence, then "No description") (FR-010) in `libs/domain/src/summary.ts`
-- [X] T030 [US1] Implement scoring, the top 9 relevant picks, and the wildcard by highest gain with ties broken by sources then stars. Set data-model.md `Card.isWildcard`. Skip tags where `InterestTag.removed.value = true`. Zero-weight tags add 0 and never veto (FR-004, FR-005, FR-005a, FR-024a). Tag weight here = `InterestTag.base.value`, which T046 replaces. In `libs/domain/src/score.ts` (depends on T026, T027)
-- [X] T031 [US1] Implement snapshots: record repos seen today plus saved and skipped repos, and prune to the 8-calendar-day window (data-model.md `StarSnapshot`, R19, FR-008). In `apps/pipeline/src/snapshots.ts`
-- [X] T032 [US1] Implement the digest orchestrator in `apps/pipeline/src/digest.ts` (depends on T013, T014, T022–T031):
+- [x] T022 [P] [US1] Implement the GitHub Trending source, returning `owner/name` and a `stars-today` signal (data-model.md `Sighting.signal`), in `apps/pipeline/src/sources/github-trending.ts` (R4)
+- [x] T023 [P] [US1] Implement the Trendshift source, returning `owner/name` and a `rank` signal (data-model.md `Sighting.signal`), in `apps/pipeline/src/sources/trendshift.ts` (R5)
+- [x] T024 [P] [US1] Implement the topic search source, one query per tag with data-model.md `InterestTag.base` value > 0, skipping tags where `InterestTag.removed.value = true`, in `apps/pipeline/src/sources/topic-search.ts` (R6)
+- [x] T025 [P] [US1] Implement the Hacker News source per FR-002a, returning a `points` signal (data-model.md `Sighting.signal`), in `apps/pipeline/src/sources/hacker-news.ts` (R7)
+- [x] T026 [P] [US1] Implement tag matching against data-model.md `Repository.topics`, `Repository.primaryLanguage` and `Repository.dependencies` (FR-012) in `libs/domain/src/match-tags.ts`
+- [x] T027 [P] [US1] Implement `starGain()` returning data-model.md `StarGain` (`basisDays` 1–7 or `null`) per R10 in `libs/domain/src/star-gain.ts`
+- [x] T028 [P] [US1] Implement the resurfacing rule `gain ≥ max(2 × gainAtSkip, 20)` using data-model.md `Swipe.gainAtSkip` (FR-007) in `libs/domain/src/resurface.ts`
+- [x] T029 [P] [US1] Implement summary extraction for data-model.md `Card.summary` from `Repository.description` (nullable, so fall back to the first real README sentence, then "No description") (FR-010) in `libs/domain/src/summary.ts`
+- [x] T030 [US1] Implement scoring, the top 9 relevant picks, and the wildcard by highest gain with ties broken by sources then stars. Set data-model.md `Card.isWildcard`. Skip tags where `InterestTag.removed.value = true`. Zero-weight tags add 0 and never veto (FR-004, FR-005, FR-005a, FR-024a). Tag weight here = `InterestTag.base.value`, which T046 replaces. In `libs/domain/src/score.ts` (depends on T026, T027)
+- [x] T031 [US1] Implement snapshots: record repos seen today plus saved and skipped repos, and prune to the 8-calendar-day window (data-model.md `StarSnapshot`, R19, FR-008). In `apps/pipeline/src/snapshots.ts`
+- [x] T032 [US1] Implement the digest orchestrator in `apps/pipeline/src/digest.ts` (depends on T013, T014, T022–T031):
   - collect (30 s timeout per source, failures to `failedSources`), with data-model.md `Sighting.source` per sighting
   - enrich, then merge by `Repository.id`
   - refresh saved and skipped repos with `nodes(ids)`, then snapshot
@@ -92,19 +92,19 @@ description: "Task list for Personal Repo Discovery Digest"
   - score, then summaries, keeping `Card.sightings` (≥1) and `Card.matchedTags`
   - write exactly one `digests/<Digest.date>.json`, always, even if empty (`Digest.cards`, `Digest.failedSources`, FR-009, FR-009a)
 - [ ] T033 [US1] **(manual — you; `nx run pipeline:bundle` verified)** Bundle the pipeline, tag `pipeline-v1`, and confirm the release has `pipeline.mjs` and the data repo variable `PIPELINE_REF=pipeline-v1` is set (quickstart.md step 3) (depends on T007, T032)
-- [X] T034 [US1] Add `digest.yml` (written to `data-repo-template/.github/workflows/digest.yml`; copy it into the data repo): cron `37 20 * * *`, `workflow_dispatch` with `date`, download `pipeline.mjs` at `PIPELINE_REF`, run, then pull --rebase and push with retry ×3. Per contracts/workflows.md, in `data:.github/workflows/digest.yml` (depends on T033)
+- [x] T034 [US1] Add `digest.yml` (written to `data-repo-template/.github/workflows/digest.yml`; copy it into the data repo): cron `37 20 * * *`, `workflow_dispatch` with `date`, download `pipeline.mjs` at `PIPELINE_REF`, run, then pull --rebase and push with retry ×3. Per contracts/workflows.md, in `data:.github/workflows/digest.yml` (depends on T033)
 
 ### Web
 
-- [X] T035 [US1] Add the Setup tag step that writes data-model.md `InterestTag.base` (default weight) and `InterestTag.removed` to `profile.json` through the outbox, in `apps/web/src/screens/Setup.tsx`
-- [X] T036 [P] [US1] Build the SwipeCard: summary, source badges, gain label per R10 (data-model.md `Card.gain`; source signal when `null`), matched tags, "Wildcard" label, GitHub link (FR-010–FR-013). In `apps/web/src/components/SwipeCard.tsx`
-- [X] T037 [US1] Build the CardStack in `apps/web/src/components/CardStack.tsx`: Motion drag to save or skip.
+- [x] T035 [US1] Add the Setup tag step that writes data-model.md `InterestTag.base` (default weight) and `InterestTag.removed` to `profile.json` through the outbox, in `apps/web/src/screens/Setup.tsx`
+- [x] T036 [P] [US1] Build the SwipeCard: summary, source badges, gain label per R10 (data-model.md `Card.gain`; source signal when `null`), matched tags, "Wildcard" label, GitHub link (FR-010–FR-013). In `apps/web/src/components/SwipeCard.tsx`
+- [x] T037 [US1] Build the CardStack in `apps/web/src/components/CardStack.tsx`: Motion drag to save or skip.
   - A save writes a data-model.md `Swipe` (`action`, `matchedTags`, `Swipe.at`) and a `SavedRepo` (`origin: "digest"`, `SavedRepo.savedAt`).
   - A skip writes `Swipe.gainAtSkip` from `Card.gain`.
   - One-level undo writes `Swipe.action = "none"` and, for a save, `SavedRepo.removed = true` (FR-014, FR-015).
-- [X] T038 [US1] Build the Today screen: load the latest fetched digest from cache, refresh when online, hide swiped cards, expire older digests once a newer one is fetched (FR-018), show a "Digest from <date>" label when it isn't today (FR-016), a failed-sources note (FR-009), and an empty state. In `apps/web/src/screens/Today.tsx`
-- [X] T039 [US1] Implement the digest fallback (R2): after 07:30 SGT with no digest for today, no `queued` or `in_progress` run, and no dispatch yet today, dispatch `digest.yml` once. In `apps/web/src/data/digest-fallback.ts`
-- [X] T040 [P] [US1] Build a read-only saved list (name, summary, GitHub link) of entries where data-model.md `SavedRepo.removed.value = false`, newest `SavedRepo.savedAt` first, in `apps/web/src/screens/Saved.tsx`
+- [x] T038 [US1] Build the Today screen: load the latest fetched digest from cache, refresh when online, hide swiped cards, expire older digests once a newer one is fetched (FR-018), show a "Digest from <date>" label when it isn't today (FR-016), a failed-sources note (FR-009), and an empty state. In `apps/web/src/screens/Today.tsx`
+- [x] T039 [US1] Implement the digest fallback (R2): after 07:30 SGT with no digest for today, no `queued` or `in_progress` run, and no dispatch yet today, dispatch `digest.yml` once. In `apps/web/src/data/digest-fallback.ts`
+- [x] T040 [P] [US1] Build a read-only saved list (name, summary, GitHub link) of entries where data-model.md `SavedRepo.removed.value = false`, newest `SavedRepo.savedAt` first, in `apps/web/src/screens/Saved.tsx`
 
 **Checkpoint**: The MVP is usable day to day. Validate with quickstart V1–V5, V14–V16 and V18.
 

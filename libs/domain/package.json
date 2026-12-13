@@ -12,5 +12,7 @@
     }
   },
   "types": "./dist/index.d.ts",
-  "nx": { "name": "domain" }
+  "nx": {
+    "name": "domain"
+  }
 }
