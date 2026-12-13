@@ -28,6 +28,7 @@ let state: AppState = {
   saved: emptySaved(),
   dirty: false,
   digest: null,
+  digestEtag: null,
   revealedExtra: null,
   lastDispatchDate: null,
   accessExpired: false,
@@ -53,6 +54,7 @@ export function setState(patch: Partial<AppState>): void {
     saved: state.saved,
     dirty: state.dirty,
     digest: state.digest,
+    digestEtag: state.digestEtag,
     revealedExtra: state.revealedExtra,
     lastDispatchDate: state.lastDispatchDate,
   });

@@ -42,7 +42,7 @@ export default defineConfig({
       manifest: {
         name: 'Repo Digest',
         short_name: 'Digest',
-        description: 'Ten interesting GitHub repos a day.',
+        description: 'Interesting GitHub repos, every day.',
         display: 'standalone',
         start_url: '.',
         theme_color: '#0f172a',

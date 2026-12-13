@@ -36,8 +36,18 @@ const digest = {
   failedSources: [],
 };
 
-/** A data repo that serves today's digest and accepts sync commits. */
-async function mockDataRepo(page: Page): Promise<void> {
+interface Served {
+  digest: object;
+  etag: string;
+  /** Full digest downloads (not 304s). */
+  downloads: number;
+}
+
+/** A data repo that serves today's digest (honouring If-None-Match) and accepts sync commits. */
+async function mockDataRepo(
+  page: Page,
+  served: Served = { digest, etag: '"v1"', downloads: 0 },
+): Promise<Served> {
   await page.route('https://api.github.com/**', (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
@@ -45,8 +55,18 @@ async function mockDataRepo(page: Page): Promise<void> {
       return route.fulfill({
         json: { items: [{ name: 'react', short_description: null }] },
       });
-    if (path.endsWith(`/contents/digests/${today}.json`))
-      return route.fulfill({ body: JSON.stringify(digest) });
+    if (path.endsWith(`/contents/digests/${today}.json`)) {
+      if (req.headers()['if-none-match'] === served.etag)
+        return route.fulfill({ status: 304, headers: { etag: served.etag } });
+      served.downloads++;
+      return route.fulfill({
+        headers: {
+          etag: served.etag,
+          'access-control-expose-headers': 'ETag',
+        },
+        body: JSON.stringify(served.digest),
+      });
+    }
     if (path.includes('/contents/'))
       return route.fulfill({ status: 404, body: '' });
     if (path.includes('/git/ref/heads/'))
@@ -61,6 +81,16 @@ async function mockDataRepo(page: Page): Promise<void> {
     if (path.startsWith('/repos/')) return route.fulfill({ json: {} }); // token check
     return route.abort();
   });
+  return served;
+}
+
+async function setUp(page: Page): Promise<void> {
+  await page.goto('/#/setup');
+  await page.getByLabel('Token').fill('test-token');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('combobox', { name: 'Search topics' }).fill('rea');
+  await page.getByRole('option', { name: /react/ }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
 }
 
 test('after the daily cards, the user can ask for more, 10 at a time', async ({
@@ -68,12 +98,7 @@ test('after the daily cards, the user can ask for more, 10 at a time', async ({
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await mockDataRepo(page);
-  await page.goto('/#/setup');
-  await page.getByLabel('Token').fill('test-token');
-  await page.getByRole('button', { name: 'Continue' }).click();
-  await page.getByRole('combobox', { name: 'Search topics' }).fill('rea');
-  await page.getByRole('option', { name: /react/ }).click();
-  await page.getByRole('button', { name: 'Done' }).click();
+  await setUp(page);
 
   const left = page.locator('.stack-count');
   const title = page.locator('.card-title');
@@ -141,4 +166,59 @@ test('after the daily cards, the user can ask for more, 10 at a time', async ({
   await skip.click();
   await expect(page.getByText('All done for today.')).toBeVisible();
   await expect(more).toHaveCount(0);
+});
+
+test('a digest rebuilt later the same day replaces the cached one', async ({
+  page,
+}) => {
+  const served = await mockDataRepo(page, {
+    digest: { ...digest, extraCards: undefined }, // this morning's, before extra cards existed
+    etag: '"morning"',
+    downloads: 0,
+  });
+  await setUp(page);
+  const left = page.locator('.stack-count');
+  const skip = page.getByRole('button', { name: 'Skip', exact: true });
+  await expect(left).toHaveText('2 left');
+  await skip.click();
+  await skip.click();
+  await expect(page.getByText('All done for today.')).toBeVisible();
+  await expect(page.getByRole('button', { name: /^Show/ })).toHaveCount(0);
+
+  // Wait until both swipes are stored, so the reload can't race them.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<number>((resolve) => {
+            const open = indexedDB.open('keyval-store');
+            open.onsuccess = () => {
+              const get = open.result
+                .transaction('keyval')
+                .objectStore('keyval')
+                .get('repo-digest/state/v1');
+              get.onsuccess = () =>
+                resolve(Object.keys(get.result?.swipes?.swipes ?? {}).length);
+            };
+          }),
+      ),
+    )
+    .toBe(2);
+
+  // The digest is rebuilt; reopening the app picks it up.
+  served.digest = digest;
+  served.etag = '"rebuilt"';
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'Show 10 more' }),
+  ).toBeVisible();
+
+  // An unchanged digest is not downloaded again.
+  const downloads = served.downloads;
+  await page.reload();
+  await expect(
+    page.getByRole('button', { name: 'Show 10 more' }),
+  ).toBeVisible();
+  await expect(page.locator('.sync')).toHaveText('');
+  expect(served.downloads).toBe(downloads);
 });

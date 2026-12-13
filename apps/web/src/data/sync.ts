@@ -171,23 +171,31 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
   }
 }
 
-/** FR-016 / FR-018: keep the latest fetched digest; a newer one replaces (expires) the older. */
+/**
+ * FR-016 / FR-018: keep the latest fetched digest; a newer one replaces (expires) the older.
+ * Today's digest is re-checked on every sync, since it can be rebuilt during the day.
+ */
 async function refreshDigest(client: DataRepoClient): Promise<void> {
   const today = sgDate();
-  const current = getState().digest;
-  if (current?.date === today) return;
+  const { digest: current, digestEtag } = getState();
   const candidates = current ? [today] : [today, addDays(today, -1)];
   for (const date of candidates) {
-    const text = await client.readFile(PATHS.digest(date));
-    if (text === null) continue;
-    const digest: DigestFile = parseFile(PATHS.digest(date), text, () => ({
+    const path = PATHS.digest(date);
+    const found = await client.readFileIfChanged(
+      path,
+      current?.date === date ? (digestEtag ?? null) : null,
+    );
+    if (found === 'unchanged') return;
+    if (found === null) continue;
+    const digest: DigestFile = parseFile(path, found.text, () => ({
       version: 1,
       date,
       generatedAt: '',
       cards: [],
       failedSources: [],
     }));
-    if (!current || digest.date > current.date) setState({ digest });
+    if (!current || digest.date >= current.date)
+      setState({ digest, digestEtag: found.etag });
     return;
   }
 }

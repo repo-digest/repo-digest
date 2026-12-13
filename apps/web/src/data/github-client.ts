@@ -96,6 +96,29 @@ export class DataRepoClient {
     return res.text();
   }
 
+  /**
+   * Like readFile, but conditional: 'unchanged' when the file still matches `etag`.
+   * A 304 doesn't count against the rate limit, so this is cheap to call on every sync.
+   */
+  async readFileIfChanged(
+    path: string,
+    etag: string | null,
+  ): Promise<{ text: string; etag: string | null } | 'unchanged' | null> {
+    const res = await this.request(
+      `/repos/${this.repo}/contents/${path}?ref=${BRANCH}`,
+      {
+        headers: {
+          accept: 'application/vnd.github.raw+json',
+          ...(etag ? { 'if-none-match': etag } : {}),
+        },
+      },
+    );
+    if (res.status === 304) return 'unchanged';
+    if (res.status === 404) return null;
+    await assertOk(res);
+    return { text: await res.text(), etag: res.headers.get('etag') };
+  }
+
   /** One commit containing every file (Git Data API). Throws RefMovedError if main moved meanwhile. */
   async commitFiles(
     files: readonly FileWrite[],
