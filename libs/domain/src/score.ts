@@ -24,7 +24,10 @@ export function sourceCount(sightings: readonly Sighting[]): number {
 
 export function rank(candidate: Candidate, weights: TagWeights): Ranked {
   const matchedTags = matchTags(candidate.repo, [...weights.keys()]);
-  const tagSum = matchedTags.reduce((sum, tag) => sum + (weights.get(tag) ?? 0), 0);
+  const tagSum = matchedTags.reduce(
+    (sum, tag) => sum + (weights.get(tag) ?? 0),
+    0,
+  );
   const momentum = 1 + Math.log10(1 + Math.max(0, gainValue(candidate.gain)));
   const multiSource = 1 + 0.25 * (sourceCount(candidate.sightings) - 1);
   return { ...candidate, matchedTags, score: tagSum * momentum * multiSource };
@@ -40,11 +43,19 @@ export interface DigestPicks {
   wildcard: Ranked | null;
 }
 
-export function pickDigest(candidates: readonly Candidate[], weights: TagWeights): DigestPicks {
+export function pickDigest(
+  candidates: readonly Candidate[],
+  weights: TagWeights,
+): DigestPicks {
   const ranked = candidates.map((c) => rank(c, weights));
   const picks = ranked
     .filter((r) => isRelevant(r, weights))
-    .sort((a, b) => b.score - a.score || b.repo.stars - a.repo.stars || a.repo.id - b.repo.id)
+    .sort(
+      (a, b) =>
+        b.score - a.score ||
+        b.repo.stars - a.repo.stars ||
+        a.repo.id - b.repo.id,
+    )
     .slice(0, TAG_SLOTS);
   const picked = new Set(picks.map((p) => p.repo.id));
   const wildcard =

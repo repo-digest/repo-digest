@@ -65,12 +65,17 @@ async function main(): Promise<number> {
       now: new Date(),
       log: (m) => console.log(m),
     });
-    console.log(`\nDigest ${digest.date}: ${digest.cards.length} cards${dryRun ? ' (dry run, nothing written)' : ''}`);
+    console.log(
+      `\nDigest ${digest.date}: ${digest.cards.length} cards${dryRun ? ' (dry run, nothing written)' : ''}`,
+    );
     for (const card of digest.cards) {
       const tags = card.isWildcard ? 'WILDCARD' : card.matchedTags.join(', ');
-      console.log(`  ${card.repo.nameWithOwner}  [${tags}]  gain=${card.gain?.value ?? '?'}  ${card.summary}`);
+      console.log(
+        `  ${card.repo.nameWithOwner}  [${tags}]  gain=${card.gain?.value ?? '?'}  ${card.summary}`,
+      );
     }
-    if (digest.failedSources.length) console.log(`Failed sources: ${digest.failedSources.join(', ')}`);
+    if (digest.failedSources.length)
+      console.log(`Failed sources: ${digest.failedSources.join(', ')}`);
     return fatal ? 1 : 0;
   }
   if (command === 'match') {

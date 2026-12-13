@@ -61,7 +61,8 @@ export interface DigestRun {
 /** Active (not removed) tags → base weight. T046 replaces base weight with the derived weight. */
 export function baseTagWeights(profile: ProfileFile): TagWeights {
   const weights = new Map<string, number>();
-  for (const [name, tag] of Object.entries(profile.tags)) if (!tag.removed.value) weights.set(name, tag.base.value);
+  for (const [name, tag] of Object.entries(profile.tags))
+    if (!tag.removed.value) weights.set(name, tag.base.value);
   return weights;
 }
 
@@ -74,12 +75,16 @@ export async function runDigest(opts: DigestOptions): Promise<DigestRun> {
     const fatal = errorMessage(error);
     log(`fatal: ${fatal} — writing an empty digest`);
     const digest = emptyDigest(opts.date, opts.now, [...SOURCES]);
-    if (!opts.dryRun) await writeData(opts.dataDir, PATHS.digest(opts.date), digest);
+    if (!opts.dryRun)
+      await writeData(opts.dataDir, PATHS.digest(opts.date), digest);
     return { digest, fatal };
   }
 }
 
-async function buildDigest(opts: DigestOptions, log: (m: string) => void): Promise<DigestFile> {
+async function buildDigest(
+  opts: DigestOptions,
+  log: (m: string) => void,
+): Promise<DigestFile> {
   const { dataDir, date, github } = opts;
   const [profile, swipes, saved, stars] = await Promise.all([
     readData(dataDir, PATHS.profile, emptyProfile),
@@ -103,7 +108,11 @@ async function buildDigest(opts: DigestOptions, log: (m: string) => void): Promi
   await Promise.all(
     SOURCES.map(async (source) => {
       try {
-        const found = await withTimeout(sources[source](ctx), SOURCE_TIMEOUT_MS, source);
+        const found = await withTimeout(
+          sources[source](ctx),
+          SOURCE_TIMEOUT_MS,
+          source,
+        );
         log(`${source}: ${found.length} sightings`);
         raw.push(...found);
       } catch (error) {
@@ -114,19 +123,25 @@ async function buildDigest(opts: DigestOptions, log: (m: string) => void): Promi
   );
 
   // Enrich by owner/name, then merge by databaseId (FR-003, R3, R8)
-  const byName = await resolveNames(github, raw.map((r) => r.nameWithOwner));
+  const byName = await resolveNames(
+    github,
+    raw.map((r) => r.nameWithOwner),
+  );
   const merged = new Map<number, { repo: Repository; sightings: Sighting[] }>();
   for (const { nameWithOwner, sighting } of raw) {
     const repo = byName.get(nameWithOwner.toLowerCase());
     if (!repo) continue;
     const entry = merged.get(repo.id) ?? { repo, sightings: [] };
-    if (!entry.sightings.some((s) => s.source === sighting.source)) entry.sightings.push(sighting);
+    if (!entry.sightings.some((s) => s.source === sighting.source))
+      entry.sightings.push(sighting);
     merged.set(repo.id, entry);
   }
 
   // Refresh saved + skipped repos so their snapshots stay current (FR-008, R19)
   const savedIds = new Set(
-    Object.entries(saved.saved).filter(([, s]) => !s.removed.value).map(([id]) => Number(id)),
+    Object.entries(saved.saved)
+      .filter(([, s]) => !s.removed.value)
+      .map(([id]) => Number(id)),
   );
   const skips = new Map(
     Object.entries(swipes.swipes)
@@ -135,17 +150,35 @@ async function buildDigest(opts: DigestOptions, log: (m: string) => void): Promi
   );
   const keepIds = new Set([...savedIds, ...skips.keys()]);
   const nodeIds = [...keepIds]
-    .map((id) => saved.saved[String(id)]?.repo.nodeId ?? stars.repos[String(id)]?.nodeId)
+    .map(
+      (id) =>
+        saved.saved[String(id)]?.repo.nodeId ?? stars.repos[String(id)]?.nodeId,
+    )
     .filter((nodeId): nodeId is string => typeof nodeId === 'string');
-  const refreshed = [...(await github.reposByNodeIds(nodeIds)).values()].filter((r): r is Repository => r !== null);
+  const refreshed = [...(await github.reposByNodeIds(nodeIds)).values()].filter(
+    (r): r is Repository => r !== null,
+  );
 
   // Snapshot, then compute gains (the window excludes today, so order doesn't matter)
-  const nextStars = updateSnapshots(stars, date, [...[...merged.values()].map((m) => m.repo), ...refreshed], keepIds);
+  const nextStars = updateSnapshots(
+    stars,
+    date,
+    [...[...merged.values()].map((m) => m.repo), ...refreshed],
+    keepIds,
+  );
   const candidates: Candidate[] = [];
   for (const { repo, sightings } of merged.values()) {
-    const gain = starGain(nextStars.repos[String(repo.id)]?.history ?? [], date, repo.stars);
+    const gain = starGain(
+      nextStars.repos[String(repo.id)]?.history ?? [],
+      date,
+      repo.stars,
+    );
     if (savedIds.has(repo.id)) continue; // FR-006
-    if (skips.has(repo.id) && !shouldResurface(gainValue(gain), skips.get(repo.id) ?? null)) continue; // FR-007
+    if (
+      skips.has(repo.id) &&
+      !shouldResurface(gainValue(gain), skips.get(repo.id) ?? null)
+    )
+      continue; // FR-007
     candidates.push({ repo, sightings, gain });
   }
   log(`candidates after filters: ${candidates.length}`);
@@ -170,7 +203,10 @@ async function buildDigest(opts: DigestOptions, log: (m: string) => void): Promi
 }
 
 /** GraphQL by owner/name; names GraphQL can't find get one REST lookup, which follows renames (R3). */
-async function resolveNames(github: GitHubClient, names: readonly string[]): Promise<Map<string, Repository>> {
+async function resolveNames(
+  github: GitHubClient,
+  names: readonly string[],
+): Promise<Map<string, Repository>> {
   const found = await github.reposByName(names);
   const out = new Map<string, Repository>();
   const retry = new Map<string, string>(); // current name → original key
@@ -178,7 +214,8 @@ async function resolveNames(github: GitHubClient, names: readonly string[]): Pro
     if (repo) out.set(key, repo);
     else {
       const current = await github.currentName(key).catch(() => null);
-      if (current && current.toLowerCase() !== key) retry.set(current.toLowerCase(), key);
+      if (current && current.toLowerCase() !== key)
+        retry.set(current.toLowerCase(), key);
     }
   }
   if (retry.size > 0) {
@@ -190,9 +227,17 @@ async function resolveNames(github: GitHubClient, names: readonly string[]): Pro
   return out;
 }
 
-async function toCard(github: GitHubClient, ranked: Ranked, isWildcard: boolean): Promise<Card> {
-  const description = ranked.repo.description?.trim() ? ranked.repo.description : null;
-  const readme = description ? null : await github.readme(ranked.repo.nameWithOwner).catch(() => null);
+async function toCard(
+  github: GitHubClient,
+  ranked: Ranked,
+  isWildcard: boolean,
+): Promise<Card> {
+  const description = ranked.repo.description?.trim()
+    ? ranked.repo.description
+    : null;
+  const readme = description
+    ? null
+    : await github.readme(ranked.repo.nameWithOwner).catch(() => null);
   return {
     repo: ranked.repo,
     summary: summarise(description, readme),
@@ -204,14 +249,31 @@ async function toCard(github: GitHubClient, ranked: Ranked, isWildcard: boolean)
   };
 }
 
-function emptyDigest(date: DigestDate, now: Date, failedSources: Source[]): DigestFile {
-  return { version: 1, date, generatedAt: now.toISOString(), cards: [], failedSources };
+function emptyDigest(
+  date: DigestDate,
+  now: Date,
+  failedSources: Source[],
+): DigestFile {
+  return {
+    version: 1,
+    date,
+    generatedAt: now.toISOString(),
+    cards: [],
+    failedSources,
+  };
 }
 
-function withTimeout<T>(promise: Promise<T>, ms: number, label: string): Promise<T> {
+function withTimeout<T>(
+  promise: Promise<T>,
+  ms: number,
+  label: string,
+): Promise<T> {
   let timer: ReturnType<typeof setTimeout> | undefined;
   const timeout = new Promise<never>((_, reject) => {
-    timer = setTimeout(() => reject(new Error(`${label} timed out after ${ms} ms`)), ms);
+    timer = setTimeout(
+      () => reject(new Error(`${label} timed out after ${ms} ms`)),
+      ms,
+    );
   });
   return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
 }

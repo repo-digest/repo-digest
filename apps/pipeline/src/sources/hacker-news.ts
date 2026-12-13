@@ -1,5 +1,9 @@
 // T025 / FR-002a / R7: stories linking to a GitHub repo, last 24 h, ≥ 50 points.
-import { repoFromGitHubPath, type RawSighting, type SourceFn } from './types.js';
+import {
+  repoFromGitHubPath,
+  type RawSighting,
+  type SourceFn,
+} from './types.js';
 
 const MIN_POINTS = 50;
 
@@ -24,7 +28,8 @@ export function hackerNewsUrl(now: Date): string {
 export function parseHackerNews(body: { hits?: Hit[] }): RawSighting[] {
   const best = new Map<string, { name: string; points: number }>();
   for (const hit of body.hits ?? []) {
-    if (!hit.url || !/^https?:\/\/(www\.)?github\.com\//i.test(hit.url)) continue;
+    if (!hit.url || !/^https?:\/\/(www\.)?github\.com\//i.test(hit.url))
+      continue;
     const name = repoFromGitHubPath(hit.url);
     const points = hit.points ?? 0;
     if (!name || points < MIN_POINTS) continue;
@@ -34,7 +39,10 @@ export function parseHackerNews(body: { hits?: Hit[] }): RawSighting[] {
   }
   return [...best.values()].map(({ name, points }) => ({
     nameWithOwner: name,
-    sighting: { source: 'hacker-news', signal: { kind: 'points', value: points } },
+    sighting: {
+      source: 'hacker-news',
+      signal: { kind: 'points', value: points },
+    },
   }));
 }
 

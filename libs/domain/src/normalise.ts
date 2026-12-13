@@ -1,6 +1,9 @@
 // R9: lowercase, spaces/underscores → "-".
 export function normalise(text: string): string {
-  return text.trim().toLowerCase().replace(/[\s_]+/g, '-');
+  return text
+    .trim()
+    .toLowerCase()
+    .replace(/[\s_]+/g, '-');
 }
 
 /** Keys a dependency can match: its full name, plus the scope of a scoped package (@nestjs/core → nestjs). */

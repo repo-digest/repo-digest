@@ -3,11 +3,22 @@ export type Iso = string; // ISO 8601 UTC, always produced by Date#toISOString
 export type DigestDate = string; // YYYY-MM-DD, Asia/Singapore
 export type RepoId = number; // GitHub databaseId
 
-export type Source = 'github-trending' | 'trendshift' | 'topic-search' | 'hacker-news';
-export const SOURCES: readonly Source[] = ['github-trending', 'trendshift', 'topic-search', 'hacker-news'];
+export type Source =
+  'github-trending' | 'trendshift' | 'topic-search' | 'hacker-news';
+export const SOURCES: readonly Source[] = [
+  'github-trending',
+  'trendshift',
+  'topic-search',
+  'hacker-news',
+];
 
 export type Status = 'to-try' | 'tried' | 'using' | 'dropped';
-export const STATUSES: readonly Status[] = ['to-try', 'tried', 'using', 'dropped'];
+export const STATUSES: readonly Status[] = [
+  'to-try',
+  'tried',
+  'using',
+  'dropped',
+];
 
 export interface Lww<T> {
   value: T;
@@ -118,7 +129,10 @@ export interface MatchResultFile {
 
 export interface StarsFile {
   version: 1;
-  repos: Record<string, { nodeId: string; history: { date: DigestDate; stars: number }[] }>;
+  repos: Record<
+    string,
+    { nodeId: string; history: { date: DigestDate; stars: number }[] }
+  >;
 }
 
 export interface RepoStatusFile {
@@ -144,20 +158,30 @@ export const emptySwipes = (): SwipesFile => ({ version: 1, swipes: {} });
 export const emptySaved = (): SavedFile => ({ version: 1, saved: {} });
 export const emptyBriefs = (): BriefsFile => ({ version: 1, briefs: {} });
 export const emptyStars = (): StarsFile => ({ version: 1, repos: {} });
-export const emptyRepoStatus = (): RepoStatusFile => ({ version: 1, repos: {} });
+export const emptyRepoStatus = (): RepoStatusFile => ({
+  version: 1,
+  repos: {},
+});
 
 export class UnsupportedVersionError extends Error {
   constructor(path: string, version: unknown) {
-    super(`${path} has version ${String(version)}; this app reads version ${FILE_VERSION}. Update the app.`);
+    super(
+      `${path} has version ${String(version)}; this app reads version ${FILE_VERSION}. Update the app.`,
+    );
     this.name = 'UnsupportedVersionError';
   }
 }
 
 /** Parse a data repo file. Missing → empty; newer version → throw so nothing is overwritten. */
-export function parseFile<T extends { version: number }>(path: string, text: string | null, empty: () => T): T {
+export function parseFile<T extends { version: number }>(
+  path: string,
+  text: string | null,
+  empty: () => T,
+): T {
   if (text === null) return empty();
   const parsed = JSON.parse(text) as T; // trust boundary: our own files, version-checked below
-  if (parsed.version !== FILE_VERSION) throw new UnsupportedVersionError(path, parsed.version);
+  if (parsed.version !== FILE_VERSION)
+    throw new UnsupportedVersionError(path, parsed.version);
   return parsed;
 }
 

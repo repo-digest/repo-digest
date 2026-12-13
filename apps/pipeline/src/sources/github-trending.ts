@@ -1,6 +1,11 @@
 // T022 / R4: github.com/trending has no API; parse the HTML.
 import { parse } from 'node-html-parser';
-import { fetchText, repoFromGitHubPath, type RawSighting, type SourceFn } from './types.js';
+import {
+  fetchText,
+  repoFromGitHubPath,
+  type RawSighting,
+  type SourceFn,
+} from './types.js';
 
 export const GITHUB_TRENDING_URL = 'https://github.com/trending?since=daily';
 
@@ -10,7 +15,9 @@ export function parseGitHubTrending(html: string): RawSighting[] {
     const href = article.querySelector('h2 a')?.getAttribute('href');
     const nameWithOwner = href ? repoFromGitHubPath(href) : null;
     if (!nameWithOwner) continue;
-    const starsToday = /([\d,]+)\s+stars?\s+today/i.exec(article.textContent)?.[1];
+    const starsToday = /([\d,]+)\s+stars?\s+today/i.exec(
+      article.textContent,
+    )?.[1];
     out.push({
       nameWithOwner,
       sighting: {
@@ -21,7 +28,10 @@ export function parseGitHubTrending(html: string): RawSighting[] {
       },
     });
   }
-  if (out.length === 0) throw new Error('GitHub Trending: no repositories parsed (markup changed?)');
+  if (out.length === 0)
+    throw new Error(
+      'GitHub Trending: no repositories parsed (markup changed?)',
+    );
   return out;
 }
 

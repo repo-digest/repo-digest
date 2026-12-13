@@ -22,7 +22,11 @@ export function mergeLww<T>(a: Lww<T>, b: Lww<T>): Lww<T> {
   return later(a, a.updatedAt, b, b.updatedAt);
 }
 
-function mergeRecords<V>(a: Record<string, V>, b: Record<string, V>, merge: (x: V, y: V) => V): Record<string, V> {
+function mergeRecords<V>(
+  a: Record<string, V>,
+  b: Record<string, V>,
+  merge: (x: V, y: V) => V,
+): Record<string, V> {
   const out: Record<string, V> = { ...a };
   for (const [key, bv] of Object.entries(b)) {
     const av = out[key];

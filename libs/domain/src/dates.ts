@@ -33,5 +33,7 @@ export function addDays(date: DigestDate, days: number): DigestDate {
 
 /** Whole days from `from` to `to` (positive when `to` is later). */
 export function daysBetween(from: DigestDate, to: DigestDate): number {
-  return Math.round((Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS);
+  return Math.round(
+    (Date.parse(`${to}T00:00:00Z`) - Date.parse(`${from}T00:00:00Z`)) / DAY_MS,
+  );
 }

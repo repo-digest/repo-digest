@@ -16,7 +16,10 @@ export function starGain(
   }
   if (base === undefined) return null;
   const basisDays = daysBetween(base.date, today) as BasisDays;
-  return { value: Math.round(((starsToday - base.stars) * 7) / basisDays), basisDays };
+  return {
+    value: Math.round(((starsToday - base.stars) * 7) / basisDays),
+    basisDays,
+  };
 }
 
 /** Gain as a number: unknown counts as 0 everywhere except display (spec Assumptions). */

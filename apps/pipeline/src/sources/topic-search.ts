@@ -9,9 +9,18 @@ export const fetchTopicSearch: SourceFn = async (ctx) => {
   const since = addDays(ctx.today, -CREATED_WITHIN_DAYS);
   const out: RawSighting[] = [];
   for (const tag of ctx.tags) {
-    const names = await ctx.github.searchRepos(`topic:${tag} created:>=${since}`, PER_TAG);
+    const names = await ctx.github.searchRepos(
+      `topic:${tag} created:>=${since}`,
+      PER_TAG,
+    );
     for (const nameWithOwner of names) {
-      out.push({ nameWithOwner, sighting: { source: 'topic-search', signal: { kind: 'tag', value: tag } } });
+      out.push({
+        nameWithOwner,
+        sighting: {
+          source: 'topic-search',
+          signal: { kind: 'tag', value: tag },
+        },
+      });
     }
   }
   return out;
