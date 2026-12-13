@@ -1,0 +1,179 @@
+// Data repo file contract (contracts/data-repo-files.md). Shared by pipeline and web.
+export type Iso = string; // ISO 8601 UTC, always produced by Date#toISOString
+export type DigestDate = string; // YYYY-MM-DD, Asia/Singapore
+export type RepoId = number; // GitHub databaseId
+
+export type Source = 'github-trending' | 'trendshift' | 'topic-search' | 'hacker-news';
+export const SOURCES: readonly Source[] = ['github-trending', 'trendshift', 'topic-search', 'hacker-news'];
+
+export type Status = 'to-try' | 'tried' | 'using' | 'dropped';
+export const STATUSES: readonly Status[] = ['to-try', 'tried', 'using', 'dropped'];
+
+export interface Lww<T> {
+  value: T;
+  updatedAt: Iso;
+}
+
+export interface Repository {
+  id: RepoId;
+  nodeId: string;
+  nameWithOwner: string;
+  description: string | null;
+  primaryLanguage: string | null;
+  topics: string[];
+  dependencies: string[];
+  isArchived: boolean;
+  stars: number;
+}
+
+export type SignalKind = 'stars-today' | 'rank' | 'points' | 'tag';
+
+export interface Sighting {
+  source: Source;
+  /** Display only. Never used for ranking (R10). */
+  signal: { kind: SignalKind; value: number | string };
+}
+
+export type BasisDays = 1 | 2 | 3 | 4 | 5 | 6 | 7;
+/** null = unknown: no snapshot 1–7 days old (R10). */
+export type StarGain = { value: number; basisDays: BasisDays } | null;
+
+export interface Card {
+  repo: Repository;
+  summary: string;
+  sightings: Sighting[];
+  gain: StarGain;
+  matchedTags: string[];
+  isWildcard: boolean;
+  score: number;
+}
+
+export interface DigestFile {
+  version: 1;
+  date: DigestDate;
+  generatedAt: Iso;
+  cards: Card[];
+  failedSources: Source[];
+}
+
+export interface TagEntry {
+  base: { value: number; setAt: Iso };
+  removed: Lww<boolean>;
+}
+
+export interface ProfileFile {
+  version: 1;
+  tags: Record<string, TagEntry>;
+}
+
+export type SwipeAction = 'save' | 'skip' | 'none';
+
+export interface SwipeEntry {
+  action: SwipeAction;
+  at: Iso;
+  matchedTags: string[];
+  gainAtSkip: number | null;
+}
+
+export interface SwipesFile {
+  version: 1;
+  swipes: Record<string, SwipeEntry>;
+}
+
+export interface SavedEntry {
+  repo: Repository;
+  savedAt: Iso;
+  origin: 'digest' | 'brief';
+  note: Lww<string>;
+  status: Lww<Status>;
+  removed: Lww<boolean>;
+}
+
+export interface SavedFile {
+  version: 1;
+  saved: Record<string, SavedEntry>;
+}
+
+export interface BriefEntry {
+  name: string;
+  keywords: string[];
+  language: string | null;
+  minStars: number | null;
+  updatedAt: Iso;
+  deleted: boolean;
+}
+
+export interface BriefsFile {
+  version: 1;
+  briefs: Record<string, BriefEntry>;
+}
+
+export interface MatchResultFile {
+  version: 1;
+  briefId: string;
+  requestedAt: Iso;
+  completedAt: Iso;
+  items: { repo: Repository; summary: string; matchedKeywords: string[] }[];
+}
+
+export interface StarsFile {
+  version: 1;
+  repos: Record<string, { nodeId: string; history: { date: DigestDate; stars: number }[] }>;
+}
+
+export interface RepoStatusFile {
+  version: 1;
+  repos: Record<string, { isArchived: boolean; unavailable: boolean }>;
+}
+
+export const FILE_VERSION = 1 as const;
+
+export const PATHS = {
+  profile: 'profile.json',
+  swipes: 'state/swipes.json',
+  saved: 'state/saved.json',
+  briefs: 'briefs/briefs.json',
+  stars: 'snapshots/stars.json',
+  repoStatus: 'meta/repo-status.json',
+  digest: (date: DigestDate) => `digests/${date}.json`,
+  matchResult: (briefId: string) => `briefs/results/${briefId}.json`,
+} as const;
+
+export const emptyProfile = (): ProfileFile => ({ version: 1, tags: {} });
+export const emptySwipes = (): SwipesFile => ({ version: 1, swipes: {} });
+export const emptySaved = (): SavedFile => ({ version: 1, saved: {} });
+export const emptyBriefs = (): BriefsFile => ({ version: 1, briefs: {} });
+export const emptyStars = (): StarsFile => ({ version: 1, repos: {} });
+export const emptyRepoStatus = (): RepoStatusFile => ({ version: 1, repos: {} });
+
+export class UnsupportedVersionError extends Error {
+  constructor(path: string, version: unknown) {
+    super(`${path} has version ${String(version)}; this app reads version ${FILE_VERSION}. Update the app.`);
+    this.name = 'UnsupportedVersionError';
+  }
+}
+
+/** Parse a data repo file. Missing → empty; newer version → throw so nothing is overwritten. */
+export function parseFile<T extends { version: number }>(path: string, text: string | null, empty: () => T): T {
+  if (text === null) return empty();
+  const parsed = JSON.parse(text) as T; // trust boundary: our own files, version-checked below
+  if (parsed.version !== FILE_VERSION) throw new UnsupportedVersionError(path, parsed.version);
+  return parsed;
+}
+
+/** Pretty JSON with object keys sorted, so diffs stay readable. Array order is kept. */
+export function stableStringify(value: unknown): string {
+  return JSON.stringify(sortKeys(value), null, 2) + '\n';
+}
+
+function sortKeys(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sortKeys);
+  if (value !== null && typeof value === 'object') {
+    const out: Record<string, unknown> = {};
+    for (const key of Object.keys(value).sort()) {
+      out[key] = sortKeys((value as Record<string, unknown>)[key]);
+    }
+    return out;
+  }
+  return value;
+}

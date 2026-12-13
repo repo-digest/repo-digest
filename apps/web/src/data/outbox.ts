@@ -1,0 +1,34 @@
+// T016: persistence. The "outbox" is the device's copy of every PWA-owned file plus a dirty flag;
+// sync merges it with the remote copy (LWW), so undo and edits behave the same before and after a flush.
+import { get, set } from 'idb-keyval';
+import type { DigestDate, DigestFile, ProfileFile, SavedFile, SwipesFile } from '@repo-digest/domain';
+
+export interface PersistedState {
+  token: string | null;
+  profile: ProfileFile;
+  swipes: SwipesFile;
+  saved: SavedFile;
+  dirty: boolean;
+  /** Latest fetched digest (FR-016). */
+  digest: DigestFile | null;
+  /** R2: at most one fallback dispatch per day per device. */
+  lastDispatchDate: DigestDate | null;
+}
+
+const KEY = 'repo-digest/state/v1';
+
+export async function loadPersisted(): Promise<PersistedState | undefined> {
+  try {
+    return await get<PersistedState>(KEY);
+  } catch {
+    return undefined; // private mode or storage blocked: start empty
+  }
+}
+
+export async function savePersisted(state: PersistedState): Promise<void> {
+  try {
+    await set(KEY, state);
+  } catch {
+    // Storage blocked: the app still works for this session.
+  }
+}

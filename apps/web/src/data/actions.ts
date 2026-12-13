@@ -1,0 +1,78 @@
+// Local mutations. Each one marks the outbox dirty and schedules a sync (FR-017b).
+import {
+  DEFAULT_WEIGHT,
+  gainValue,
+  normalise,
+  type Card,
+  type SavedEntry,
+  type TagEntry,
+} from '@repo-digest/domain';
+import { getState, nowIso, setState } from './store';
+import { scheduleSync } from './sync';
+
+function commitLocal(patch: Parameters<typeof setState>[0]): void {
+  setState({ ...patch, dirty: true, localVersion: getState().localVersion + 1 });
+  scheduleSync();
+}
+
+/** FR-023 (add part) / T035 */
+export function addTags(names: readonly string[]): void {
+  const now = nowIso();
+  const tags: Record<string, TagEntry> = { ...getState().profile.tags };
+  for (const raw of names) {
+    const name = normalise(raw);
+    if (!name) continue;
+    const existing = tags[name];
+    if (existing && !existing.removed.value) continue;
+    tags[name] = { base: { value: DEFAULT_WEIGHT, setAt: now }, removed: { value: false, updatedAt: now } };
+  }
+  commitLocal({ profile: { version: 1, tags } });
+}
+
+export type SwipeChoice = 'save' | 'skip';
+
+/** FR-014 / T037: a save writes a swipe and a saved entry; a skip records gainAtSkip. */
+export function recordSwipe(card: Card, choice: SwipeChoice): void {
+  const now = nowIso();
+  const key = String(card.repo.id);
+  const { swipes, saved } = getState();
+  const nextSwipes = {
+    ...swipes.swipes,
+    [key]: {
+      action: choice,
+      at: now,
+      matchedTags: card.matchedTags,
+      gainAtSkip: choice === 'skip' ? gainValue(card.gain) : null,
+    },
+  };
+  const nextSaved = { ...saved.saved };
+  if (choice === 'save') {
+    const existing = nextSaved[key];
+    const entry: SavedEntry = existing
+      ? { ...existing, removed: { value: false, updatedAt: now } }
+      : {
+          repo: card.repo,
+          savedAt: now,
+          origin: 'digest',
+          note: { value: '', updatedAt: now },
+          status: { value: 'to-try', updatedAt: now },
+          removed: { value: false, updatedAt: now },
+        };
+    nextSaved[key] = entry;
+  }
+  commitLocal({ swipes: { version: 1, swipes: nextSwipes }, saved: { version: 1, saved: nextSaved } });
+}
+
+/** FR-015: undo writes a tombstone, so it works the same before and after a sync. */
+export function undoSwipe(repoId: number, choice: SwipeChoice): void {
+  const now = nowIso();
+  const key = String(repoId);
+  const { swipes, saved } = getState();
+  const nextSaved = { ...saved.saved };
+  const existing = nextSaved[key];
+  if (choice === 'save' && existing) nextSaved[key] = { ...existing, removed: { value: true, updatedAt: now } };
+  commitLocal({
+    swipes: { version: 1, swipes: { ...swipes.swipes, [key]: { action: 'none', at: now, matchedTags: [], gainAtSkip: null } } },
+    saved: { version: 1, saved: nextSaved },
+  });
+}

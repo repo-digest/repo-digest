@@ -1,0 +1,218 @@
+# Feature Specification: Personal Repo Discovery Digest
+
+**Feature Branch**: `001-repo-discovery-digest`
+
+**Created**: 2026-12-13
+
+**Status**: Draft (revised after independent review, 2026-12-13)
+
+**Input**: User description: "The intent is to have an easily accesible mobile app/webapp that allows us to save, discover github projects that seem interesting or pose use in project."
+
+## Clarifications
+
+### Session 2026-12-13
+
+- Q: Which repos should count as relevant enough to appear in the daily digest? → A: Tag match with weight > 0, plus 1 of 10 slots reserved for a wildcard: the candidate with the highest star gain, even with no tag match.
+- Q: Should a tag's weight be able to drop to zero from skips? → A: No. Skips stop at a small minimum above zero; only the user can set a tag to zero.
+- Q: If the same saved repo is edited on two devices offline, which edit wins on sync? → A: Latest edit wins per field (note and status resolve separately).
+- Q: Which Hacker News posts count as a sighting of a repo? → A: Any story linking to a GitHub repo, posted in the last 24 hours, with at least 50 points.
+- Q: When may a skipped repo return to the digest? → A: When its star gain reaches at least 2× the gain recorded at the time of the skip, with a minimum of 20 stars (floor added during planning).
+
+## User Scenarios & Testing *(mandatory)*
+
+### User Story 1 - Daily swipe digest (Priority: P1)
+
+Each morning the user opens the app and gets up to 10 cards, one GitHub repository per card.
+Each card says what the repository does, why it is trending, and how it fits the user's stack.
+The user swipes to save or skip each card.
+On first launch, the user sets a few interest tags (e.g. React, NestJS, AI agents) so cards can show fit.
+
+**Why this priority**: Discovery is the core job. Without it, there is nothing to save or organise.
+
+**Independent Test**: Set tags, open the app after the daily digest time, and swipe through the cards. This delivers value even if saving only adds the repository to a plain list.
+
+**Acceptance Scenarios**:
+
+1. **Given** tags are set and today's digest is ready, **When** the user opens the app, **Then** up to 10 unswiped cards appear, one at a time.
+2. **Given** a card is shown, **When** the user reads it, **Then** it shows a one-line summary, the sources where the repository was spotted, its star gain (or the source's own signal when the gain is unknown), and which of the user's tags it matches.
+3. **Given** a card is shown, **When** the user swipes save or skip, **Then** the next card appears and the choice is recorded.
+4. **Given** the user just swiped, **When** they tap undo, **Then** the last card returns and its choice is removed, whether or not the choice had already synced.
+5. **Given** the user has no network, **When** they open the app, **Then** the unswiped cards of the most recently fetched digest appear, labelled with that digest's date, and swipes are kept until the network returns.
+
+---
+
+### User Story 2 - Manage saved repositories (Priority: P2)
+
+The user opens a list of saved repositories.
+They add a personal note and set a status: to try, tried, using, or dropped.
+
+**Why this priority**: Saving only helps if the user can come back to a saved repository and track what they did with it.
+
+**Independent Test**: Save a few repositories, then open the saved list, add notes, and change statuses. The changes persist after a reload and on another device.
+
+**Acceptance Scenarios**:
+
+1. **Given** the user saved a repository, **When** they open the saved list, **Then** it appears with status "to try".
+2. **Given** a saved repository, **When** the user edits its note or status, **Then** the change persists and appears on the user's other devices.
+3. **Given** the saved list, **When** the user filters by status, **Then** only repositories with that status appear.
+4. **Given** a saved repository, **When** the user removes it from the list, **Then** it disappears from the list and is treated as skipped.
+
+---
+
+### User Story 3 - Personalisation that the user can see (Priority: P3)
+
+Swipes adjust how much each tag counts toward future picks.
+A settings screen shows every tag with its learned weight.
+The user can edit or reset any weight, and add or remove tags.
+
+**Why this priority**: It improves picks over time. P1 works without it, using the starting tags only.
+
+**Independent Test**: Save several repositories that match one tag, then open settings. That tag's weight has gone up. Resetting it restores the default.
+
+**Acceptance Scenarios**:
+
+1. **Given** the user saves a card, **When** the next digest is built, **Then** the weights of that card's matching tags have increased.
+2. **Given** the user skips a card, **When** the next digest is built, **Then** the weights of that card's matching tags have decreased.
+3. **Given** the settings screen, **When** the user edits or resets a weight, **Then** the next digest uses the new value.
+4. **Given** the user removed a tag on one device, **When** another device syncs, **Then** the tag stays removed.
+
+---
+
+### User Story 4 - Find repositories for a project (Priority: P4)
+
+The user saves one or more project briefs.
+A brief is a name plus keywords and filters (e.g. language, minimum stars).
+From a brief's view, the user taps "Find matches" and gets up to 10 matching repositories.
+Each match can be saved like a digest card.
+
+**Why this priority**: It's useful, but it runs on demand and is separate from the daily habit.
+
+**Independent Test**: Create a brief, tap "Find matches", and check that the results match the keywords and filters.
+
+**Acceptance Scenarios**:
+
+1. **Given** a saved brief, **When** the user taps "Find matches", **Then** up to 10 repositories that match its keywords and filters appear, within 5 minutes for at least 8 of 10 requests. Until then the view shows a "still searching" state.
+2. **Given** match results, **When** the user saves one, **Then** it appears in the saved list (User Story 2).
+3. **Given** match results, **When** the user views the daily digest, **Then** the matches do not appear there.
+
+---
+
+### Edge Cases
+
+- **Thin day**: If fewer than 9 repositories pass the relevance bar, the digest shows fewer tag-matched cards plus the wildcard. It never adds filler.
+- **Missed days**: Unswiped cards expire when the next digest is ready. Old cards never pile up.
+- **Offline with no new digest**: The app shows the unswiped cards of the most recently fetched digest, labelled with its date. They expire once a newer digest is fetched.
+- **Source failure**: If a source fails, the digest is built from the other sources. The app shows a note such as "Trendshift unavailable today".
+- **All sources fail**: That day's digest is empty and lists every source as failed. The app shows that no cards are available today. The previous day's cards expire as usual (FR-018).
+- **Same repository on several sources**: It appears as one card that lists every source.
+- **Renamed repository**: It is treated as the same repository, so saves, skips and history carry over.
+- **Unknown star gain**: When no star count from the past 1–7 days exists (e.g. first time seen), the gain is unknown. The card shows the source's own signal (e.g. GitHub Trending rank, HN points) in its place.
+- **Empty "About" text**: The card uses the first real sentence of the README, skipping badges and headings. If there is none, the card shows "No description".
+- **Skipped repository trends again**: It stays hidden unless its star gain reaches at least the larger of 2× the gain at the time of the skip and 20 stars (FR-007). A repository skipped with a gain of 0 or unknown needs 20 stars to return.
+- **Removed from saved list**: The repository is treated as skipped from that moment (FR-019a).
+- **Saved repository deleted or archived upstream**: It stays in the saved list, marked as unavailable or archived.
+- **Brief with no matches**: The view says no matches were found and suggests broader keywords.
+- **Undo after sync**: Undo still works. Other devices see the card as unswiped after their next sync.
+- **Edits on two devices**: The latest edit wins per field. A status change on one device and a note edit on the other both survive.
+- **New device**: Before setup, the app shows only the setup screen.
+- **Access expired or revoked**: The app returns to the setup screen and keeps any changes not yet synced.
+
+## Requirements *(mandatory)*
+
+### Functional Requirements
+
+**Digest**
+
+- **FR-001**: System MUST build one digest per day, ready by 07:00 Singapore time (UTC+08:00).
+- **FR-002**: System MUST collect candidates from GitHub Trending, Trendshift, GitHub topic search (using the user's tags), and Hacker News.
+- **FR-002a**: A Hacker News sighting MUST be a story that links to a GitHub repository, was posted in the 24 hours before the pipeline runs, and has at least 50 points. Its signal is the story's points.
+- **FR-003**: System MUST merge sightings of the same repository into one candidate, identified by its canonical GitHub identity.
+- **FR-004**: System MUST rank candidates by the user's tag weights and star gain, and select at most 10.
+- **FR-005**: System MUST fill up to 9 slots with candidates that pass the relevance bar (see Assumptions).
+- **FR-005a**: System MUST fill 1 slot with a wildcard: the candidate with the highest star gain that was not already selected, whether or not it matches any tag. Ties go to the candidate seen on more sources, then to the one with more stars.
+- **FR-006**: System MUST exclude repositories that are currently in the saved list.
+- **FR-007**: System MUST exclude repositories the user skipped, unless the repository's star gain reaches at least the larger of 2× the gain recorded at the time of the skip and 20 stars.
+- **FR-008**: System MUST record, every day, the star counts of every repository seen that day and of every saved or skipped repository.
+- **FR-009**: System MUST note in the digest any source that failed that day.
+- **FR-009a**: System MUST produce a digest every day, even an empty one when all sources fail.
+
+**Card**
+
+- **FR-010**: Each card MUST show a one-line summary taken from the repository's "About" text. If that is empty, it MUST use the first real README sentence. If that is also empty, it MUST show "No description".
+- **FR-011**: Each card MUST show the sources where the repository was spotted, and its star gain. When the gain is based on fewer than 7 days, the card MUST say so. When the gain is unknown, the card MUST show the source's own signal instead.
+- **FR-012**: Each card MUST show which of the user's tags match the repository's topics, primary language, or declared dependencies. The wildcard card MUST be labelled "Wildcard" and show any tags it does match.
+- **FR-013**: Each card MUST link to the repository on GitHub.
+
+**Swiping**
+
+- **FR-014**: Users MUST be able to save or skip a card by swiping.
+- **FR-015**: Users MUST be able to undo their last swipe, before or after it has synced.
+- **FR-016**: System MUST let the user view and swipe the unswiped cards of the most recently fetched digest without a network connection, labelled with that digest's date.
+- **FR-017**: System MUST sync offline swipes, notes and status changes when the network returns, without losing any.
+- **FR-017a**: When two devices change the same field (a note, a status, the swipe on one card, or a tag), the edit with the latest timestamp MUST win. Different fields MUST resolve separately.
+- **FR-017b**: While online, changes MUST sync within 1 minute of the last change, and before the app goes to the background where the platform allows.
+- **FR-018**: Unswiped cards MUST expire when the next digest is ready.
+
+**Saved repositories**
+
+- **FR-019**: Users MUST be able to add and edit a personal note on each saved repository.
+- **FR-019a**: Users MUST be able to remove a repository from the saved list. A removed repository MUST be treated as skipped at that moment (FR-007, FR-024).
+- **FR-020**: Users MUST be able to set a status on each saved repository: to try, tried, using, or dropped. The default is "to try".
+- **FR-021**: Users MUST be able to filter the saved list by status.
+- **FR-022**: Saved data MUST appear on all of the user's set-up devices.
+
+**Personalisation**
+
+- **FR-023**: Users MUST be able to add and remove interest tags. A removal MUST stay removed on all devices.
+- **FR-024**: A save from the digest MUST increase the weight of each tag that the card matched. A skip MUST decrease it, but never below the minimum weight.
+- **FR-024a**: Only the user can set a tag's weight to zero. A tag at zero adds nothing to ranking. It MUST NOT block a repository that matches another tag.
+- **FR-025**: Users MUST be able to view every tag's weight, edit it, and reset it to the default.
+
+**Project briefs**
+
+- **FR-026**: Users MUST be able to create, edit and delete project briefs. Each brief has a name, keywords, and optional filters (language, minimum stars).
+- **FR-027**: Users MUST be able to request matches for a brief and get up to 10 results, within 5 minutes for at least 8 of 10 requests. Until results arrive, the view MUST show a "still searching" state.
+- **FR-028**: Users MUST be able to save a match. It then behaves like any saved repository. Saving a match MUST NOT change tag weights.
+- **FR-029**: Brief matches MUST NOT appear in the daily digest.
+
+**Access and data**
+
+- **FR-030**: Each device MUST need a one-time setup before use. The access it grants MUST be limited to the user's own data.
+- **FR-030a**: When a device's access expires or is revoked, the app MUST return to setup and keep changes not yet synced.
+- **FR-031**: The user's tags, weights, swipes, saves, notes and briefs MUST be private to the user. No other site or app MUST be able to read the device's access.
+- **FR-032**: System MUST run at $0 per month.
+
+### Key Entities
+
+- **Repository**: A GitHub repository. Canonical identity, About text, README opening, topics, primary language, declared dependencies, archived flag.
+- **Star snapshot**: A repository's star count on a given day. Used to compute star gain.
+- **Sighting**: A record that a source surfaced a repository on a given day, with that source's signal (rank, points, stars today).
+- **Digest**: One day's set of 0–10 cards, plus notes about failed sources.
+- **Card**: A repository shown in a digest, with its summary, sightings, star gain and matched tags.
+- **Interest tag**: A topic the user cares about, with a current weight. All tags share one default weight and one minimum weight that skips cannot go below.
+- **Swipe**: A save or skip on a card, with a timestamp. A skip also records the repository's star gain at that time. Swipes drive weights and skip rules only.
+- **Saved repository**: The single record of what the user has saved, with a note and a status. Removing one is recorded, not deleted.
+- **Project brief**: A name, keywords and filters. Has zero or more match results.
+- **Match result**: A repository returned for a brief, with the time of the search.
+
+## Success Criteria *(mandatory)*
+
+### Measurable Outcomes
+
+- **SC-001**: One month after launch, the user opens the app on at least 5 days a week.
+- **SC-002**: One month after launch, the user saves at least 2 repositories a week.
+- **SC-003**: The user can decide on a card in under 10 seconds without opening GitHub.
+- **SC-004**: The digest is ready by 07:00 Singapore time on at least 95% of days.
+- **SC-005**: No offline swipe, note or status change is lost after sync, except an older edit to the same field that a newer edit replaced (FR-017a).
+- **SC-006**: Running cost stays at $0 every month.
+
+## Assumptions
+
+- **Single user**: There is one user. No sign-up, sharing or multi-user features.
+- **Relevance bar**: A candidate qualifies if it matches at least one interest tag whose weight is above zero. One extra wildcard slot ignores tags (FR-005a).
+- **Star gain**: Stars today minus stars on the recorded day closest to 7 days ago, using only a record 1–7 days old. When that record is under 7 days old, the gain is scaled to 7 days. With no such record, the gain is unknown and counts as 0 for ranking, the wildcard and skip records. Source signals are for display only.
+- **Success tracking**: SC-001 and SC-002 are checked by hand from the sync history (days with activity, saves per week). The app adds no tracking feature.
+- **Source access**: The listed sources stay reachable without payment, and their terms allow personal, low-volume reading. Trendshift's paid API is not used.
+- **No AI in v1**: Summaries and fit come from repository data and rules, not an LLM. Optional LLM summaries may come in a later version.
+- **Out of scope for v1**: Verifying repository claims or running repository code, Reddit and other sources, push notifications, native mobile apps, and multiple users.
+- **Platform**: An installable web app on phone and laptop meets the "easily accessible" goal.

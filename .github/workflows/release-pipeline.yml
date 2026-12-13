@@ -1,0 +1,23 @@
+name: Release pipeline bundle
+
+on:
+  push:
+    tags: ['pipeline-v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx nx run pipeline:bundle
+      - run: gh release create "$GITHUB_REF_NAME" dist/apps/pipeline/pipeline.mjs --title "$GITHUB_REF_NAME" --notes "Pipeline bundle"
+        env:
+          GH_TOKEN: ${{ github.token }}

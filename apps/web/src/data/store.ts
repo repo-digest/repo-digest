@@ -1,0 +1,75 @@
+// T016: a tiny external store read with useSyncExternalStore. No state library (R17).
+import { useSyncExternalStore } from 'react';
+import { emptyProfile, emptySaved, emptySwipes, type Iso } from '@repo-digest/domain';
+import { loadPersisted, savePersisted, type PersistedState } from './outbox';
+
+export type SyncStatus = 'idle' | 'syncing' | 'offline' | 'error';
+
+export interface AppState extends PersistedState {
+  loaded: boolean;
+  accessExpired: boolean;
+  syncStatus: SyncStatus;
+  syncError: string | null;
+  lastSyncedAt: Iso | null;
+  /** Bumped on every local change, so sync can tell whether edits happened while it ran. */
+  localVersion: number;
+}
+
+let state: AppState = {
+  loaded: false,
+  token: null,
+  profile: emptyProfile(),
+  swipes: emptySwipes(),
+  saved: emptySaved(),
+  dirty: false,
+  digest: null,
+  lastDispatchDate: null,
+  accessExpired: false,
+  syncStatus: 'idle',
+  syncError: null,
+  lastSyncedAt: null,
+  localVersion: 0,
+};
+
+const listeners = new Set<() => void>();
+
+export function getState(): AppState {
+  return state;
+}
+
+export function setState(patch: Partial<AppState>): void {
+  state = { ...state, ...patch };
+  for (const listener of listeners) listener();
+  void savePersisted({
+    token: state.token,
+    profile: state.profile,
+    swipes: state.swipes,
+    saved: state.saved,
+    dirty: state.dirty,
+    digest: state.digest,
+    lastDispatchDate: state.lastDispatchDate,
+  });
+}
+
+export function subscribe(listener: () => void): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+export function useAppState<T>(select: (s: AppState) => T): T {
+  return useSyncExternalStore(subscribe, () => select(state));
+}
+
+export async function hydrate(): Promise<void> {
+  const persisted = await loadPersisted();
+  setState({ ...(persisted ?? {}), loaded: true });
+}
+
+let lastIso = '';
+/** Strictly increasing timestamps on this device, so two quick edits never tie (FR-017a). */
+export function nowIso(): Iso {
+  let iso = new Date().toISOString();
+  if (iso <= lastIso) iso = new Date(Date.parse(lastIso) + 1).toISOString();
+  lastIso = iso;
+  return iso;
+}

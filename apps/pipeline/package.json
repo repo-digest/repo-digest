@@ -1,0 +1,22 @@
+{
+  "name": "@repo-digest/pipeline",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@repo-digest/domain": "*",
+    "node-html-parser": "^7.0.0"
+  },
+  "nx": {
+    "name": "pipeline",
+    "targets": {
+      "bundle": {
+        "executor": "nx:run-commands",
+        "outputs": ["{workspaceRoot}/dist/apps/pipeline"],
+        "options": {
+          "command": "esbuild apps/pipeline/src/main.ts --bundle --platform=node --format=esm --target=node22 --conditions=@repo-digest/source --outfile=dist/apps/pipeline/pipeline.mjs --banner:js=\"import { createRequire } from 'node:module'; const require = createRequire(import.meta.url);\""
+        }
+      }
+    }
+  }
+}
