@@ -92,3 +92,30 @@ test('a wildcard pattern can be added, and a bare * cannot', async ({
   // nestjs matches the pattern, so it is not flagged as unverified.
   await expect(tags.locator('.chip.unknown')).toHaveCount(0);
 });
+
+test('topic search still works when GitHub refuses the token for search', async ({
+  page,
+}) => {
+  await page.route('https://api.github.com/**', (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.pathname === '/search/topics') {
+      if (req.headers()['authorization']) {
+        return route.fulfill({
+          status: 403,
+          json: { message: 'Resource not accessible by personal access token' },
+        });
+      }
+      return route.fulfill({
+        json: { items: [{ name: 'react', short_description: null }] },
+      });
+    }
+    if (url.pathname.startsWith('/repos/')) return route.fulfill({ json: {} });
+    return route.abort();
+  });
+  await page.goto('/#/setup');
+  await page.getByLabel('Token').fill('fine-grained-token');
+  await page.getByRole('button', { name: 'Continue' }).click();
+  await page.getByRole('combobox', { name: 'Search topics' }).fill('rea');
+  await expect(page.getByRole('option', { name: /react/ })).toBeVisible();
+});

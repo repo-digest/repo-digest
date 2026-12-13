@@ -59,7 +59,7 @@ export class DataRepoClient {
   /** GitHub topics matching a query, most relevant first. GitHub has no "list all topics" endpoint. */
   async searchTopics(query: string, signal?: AbortSignal): Promise<TopicHit[]> {
     const q = encodeURIComponent(query.trim());
-    const body = await this.json<{
+    const body = await this.searchJson<{
       items: { name: string; short_description: string | null }[];
     }>(`/search/topics?q=${q}&per_page=15`, { signal });
     return body.items.map((t) => ({
@@ -76,7 +76,7 @@ export class DataRepoClient {
       return hits.some((h) => re.test(normalise(h.name)));
     }
     const q = encodeURIComponent(`topic:${topic}`);
-    const body = await this.json<{ total_count: number }>(
+    const body = await this.searchJson<{ total_count: number }>(
       `/search/repositories?q=${q}&per_page=1`,
       { signal },
     );
@@ -179,6 +179,28 @@ export class DataRepoClient {
       if (body.total_count > 0) return true;
     }
     return false;
+  }
+
+  /** Search only reads public data, so if this token is refused (a repo-scoped fine-grained token can be), retry anonymously. */
+  private async searchJson<T>(
+    path: string,
+    init: RequestInit = {},
+  ): Promise<T> {
+    try {
+      return await this.json<T>(path, init);
+    } catch (error) {
+      if (!(error instanceof AccessError)) throw error;
+      const res = await fetch(`${API}${path}`, {
+        ...init,
+        cache: 'no-store',
+        headers: {
+          accept: 'application/vnd.github+json',
+          'x-github-api-version': '2022-11-28',
+        },
+      });
+      await assertOk(res);
+      return (await res.json()) as T;
+    }
   }
 
   private async json<T>(path: string, init: RequestInit = {}): Promise<T> {
