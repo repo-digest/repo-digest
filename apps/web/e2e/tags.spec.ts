@@ -61,3 +61,34 @@ test('pick tags from topic search, then view and remove them on the Tags screen'
     page.getByRole('list', { name: 'Your tags' }).getByText('react'),
   ).toHaveCount(0);
 });
+
+test('a wildcard pattern can be added, and a bare * cannot', async ({
+  page,
+}) => {
+  await page.route('https://api.github.com/**', (route) => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/search/topics') {
+      const items =
+        url.searchParams.get('q') === 'nest'
+          ? [{ name: 'nestjs', short_description: null }]
+          : [];
+      return route.fulfill({ json: { items } });
+    }
+    if (url.pathname.startsWith('/repos/')) return route.fulfill({ json: {} });
+    return route.abort();
+  });
+  await page.goto('/#/setup');
+  await page.getByLabel('Token').fill('test-token');
+  await page.getByRole('button', { name: 'Continue' }).click();
+
+  const search = page.getByRole('combobox', { name: 'Search topics' });
+  await search.fill('*');
+  await expect(page.getByText('Add pattern')).toHaveCount(0);
+
+  await search.fill('nest*');
+  await page.getByRole('option', { name: /Add pattern nest\*/ }).click();
+  const tags = page.getByRole('list', { name: 'Your tags' });
+  await expect(tags.getByText('nest*')).toBeVisible();
+  // nestjs matches the pattern, so it is not flagged as unverified.
+  await expect(tags.locator('.chip.unknown')).toHaveCount(0);
+});

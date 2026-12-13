@@ -136,6 +136,15 @@ export class GitHubClient {
     return (body.items ?? []).map((item) => item.full_name);
   }
 
+  /** Topic names matching a search term, most relevant first. */
+  async searchTopics(term: string, perPage: number): Promise<string[]> {
+    const params = new URLSearchParams({ q: term, per_page: String(perPage) });
+    const res = await this.rest(`/search/topics?${params.toString()}`);
+    await assertOk(res, `topic search ${term}`);
+    const body = (await res.json()) as { items?: { name: string }[] };
+    return (body.items ?? []).map((item) => item.name);
+  }
+
   private async graphql<T>(
     query: string,
     variables?: Record<string, unknown>,

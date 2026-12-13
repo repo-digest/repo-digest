@@ -1,4 +1,11 @@
 // T015: the PWA's only network dependency. Reads files and writes one commit per sync (R13).
+import {
+  isWildcard,
+  normalise,
+  wildcardSearchTerm,
+  wildcardToRegExp,
+} from '@repo-digest/domain';
+
 const API = 'https://api.github.com';
 const BRANCH = 'main';
 
@@ -63,6 +70,11 @@ export class DataRepoClient {
 
   /** True when at least one public repo carries this exact topic (so the tag can ever match). */
   async topicExists(topic: string, signal?: AbortSignal): Promise<boolean> {
+    if (isWildcard(topic)) {
+      const re = wildcardToRegExp(topic);
+      const hits = await this.searchTopics(wildcardSearchTerm(topic), signal);
+      return hits.some((h) => re.test(normalise(h.name)));
+    }
     const q = encodeURIComponent(`topic:${topic}`);
     const body = await this.json<{ total_count: number }>(
       `/search/repositories?q=${q}&per_page=1`,

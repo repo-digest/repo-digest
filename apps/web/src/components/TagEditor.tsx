@@ -1,6 +1,6 @@
 // Tag picker with GitHub topic typeahead, plus the chosen tags as removable chips.
 // Only real GitHub topics can be added, so a typo can't silently produce a tag that never matches.
-import { normalise } from '@repo-digest/domain';
+import { isValidWildcard, normalise } from '@repo-digest/domain';
 import { useEffect, useId, useState } from 'react';
 import { addTags, removeTag } from '../data/actions';
 import { DataRepoClient, type TopicHit } from '../data/github-client';
@@ -77,6 +77,11 @@ export function TagEditor() {
   const choices = (Array.isArray(current) ? current : []).filter(
     (h) => !active.includes(normalise(h.name)),
   );
+  // `nest*` is added as a pattern that matches every topic, language or dependency starting with "nest".
+  const pattern = normalise(query);
+  const patternOption =
+    isValidWildcard(pattern) && !active.includes(pattern) ? pattern : null;
+  const first = patternOption ?? choices[0]?.name;
   const pick = (name: string) => {
     addTags([name]);
     setQuery('');
@@ -90,12 +95,12 @@ export function TagEditor() {
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && choices[0]) {
+            if (e.key === 'Enter' && first) {
               e.preventDefault();
-              pick(choices[0].name);
+              pick(first);
             }
           }}
-          placeholder="Search topics, e.g. react"
+          placeholder="Search topics, e.g. react or nest*"
           aria-label="Search topics"
           role="combobox"
           aria-expanded={query.trim() !== ''}
@@ -109,6 +114,16 @@ export function TagEditor() {
             role="listbox"
             aria-label="Matching topics"
           >
+            {patternOption && (
+              <li role="option" aria-selected={false}>
+                <button type="button" onClick={() => pick(patternOption)}>
+                  <strong>Add pattern {patternOption}</strong>
+                  <span>
+                    Matches every topic, language or dependency of that shape
+                  </span>
+                </button>
+              </li>
+            )}
             {choices.map((hit) => (
               <li key={hit.name} role="option" aria-selected={false}>
                 <button type="button" onClick={() => pick(hit.name)}>
@@ -117,7 +132,7 @@ export function TagEditor() {
                 </button>
               </li>
             ))}
-            {choices.length === 0 && (
+            {choices.length === 0 && !patternOption && (
               <li className="tag-empty" role="presentation">
                 {current === null
                   ? 'Searching…'

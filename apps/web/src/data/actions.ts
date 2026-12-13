@@ -2,6 +2,8 @@
 import {
   DEFAULT_WEIGHT,
   gainValue,
+  isValidWildcard,
+  isWildcard,
   normalise,
   type Card,
   type SavedEntry,
@@ -25,7 +27,7 @@ export function addTags(names: readonly string[]): void {
   const tags: Record<string, TagEntry> = { ...getState().profile.tags };
   for (const raw of names) {
     const name = normalise(raw);
-    if (!name) continue;
+    if (!name || (isWildcard(name) && !isValidWildcard(name))) continue;
     const existing = tags[name];
     if (existing && !existing.removed.value) continue;
     tags[name] = {
