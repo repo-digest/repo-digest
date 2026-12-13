@@ -49,7 +49,7 @@ main { flex: 1; padding: 1rem 1rem 5rem; }
 .btn.save { background: var(--save); color: #fff; border-color: transparent; }
 .btn.skip { background: var(--skip); color: #fff; border-color: transparent; }
 .btn.undo { flex: none; align-self: center; background: transparent; }
-.setup { display: flex; flex-direction: column; gap: 0.9rem; padding-top: 1rem; }
+.setup { display: flex; flex-direction: column; gap: 0.9rem; max-width: 34rem; margin: 0 auto; padding: 1rem; }
 .setup label { display: flex; flex-direction: column; gap: 0.35rem; font-weight: 600; }
 .setup input { font: inherit; padding: 0.7rem; border-radius: 0.6rem; border: 1px solid var(--line); background: var(--card); color: var(--fg); }
 .row { display: flex; gap: 0.5rem; }
