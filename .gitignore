@@ -48,3 +48,6 @@ Thumbs.db
 .nx/polygraph
 .nx/self-healing
 .nx/migrate-runs
+# Playwright
+test-results
+playwright-report

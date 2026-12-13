@@ -21,4 +21,5 @@ jobs:
           cache: npm
       - run: npm ci
       - uses: nrwl/nx-set-shas@v4
-      - run: npx nx affected -t lint typecheck test
+      - run: npx playwright install --with-deps chromium
+      - run: npx nx affected -t lint typecheck test e2e

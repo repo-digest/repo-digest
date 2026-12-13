@@ -11,5 +11,10 @@
     "react-dom": "^19.0.0",
     "react-router": "^7.0.0"
   },
-  "nx": { "name": "web" }
+  "nx": {
+    "name": "web",
+    "targets": {
+      "e2e": { "command": "playwright test", "options": { "cwd": "apps/web" }, "dependsOn": ["build"] }
+    }
+  }
 }
