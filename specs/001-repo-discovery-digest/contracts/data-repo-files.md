@@ -73,6 +73,7 @@ export interface DigestFile {
   date: DigestDate;
   generatedAt: Iso;
   cards: Card[];               // 0..10, at most one isWildcard
+  extraCards?: Card[];         // FR-005b: every other candidate, later batches laid out like `cards`
   failedSources: Source[];
 }
 

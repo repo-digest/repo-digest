@@ -64,9 +64,10 @@ main {
   color: var(--accent);
 }
 .sync {
+  position: absolute; /* out of the flow, so the tabs stay centered */
+  right: 1rem;
   font-size: 0.75rem;
   color: var(--muted);
-  min-width: 5rem;
 }
 .sync.error {
   color: var(--skip);
@@ -121,6 +122,12 @@ main {
 .card-gain {
   margin: 0 0 0.75rem;
   font-weight: 600;
+}
+.card-offtag {
+  margin: 0 0 0.75rem;
+  color: var(--muted);
+  font-size: 0.85rem;
+  font-style: italic;
 }
 .card-link {
   color: var(--accent);
@@ -186,6 +193,18 @@ main {
   flex: none;
   align-self: center;
   background: transparent;
+}
+.stack-done {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1rem;
+}
+.btn.more {
+  flex: none;
+  background: var(--accent);
+  color: #fff;
+  border-color: transparent;
 }
 .setup h1,
 .setup p {

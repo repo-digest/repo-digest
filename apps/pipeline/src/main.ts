@@ -66,7 +66,7 @@ async function main(): Promise<number> {
       log: (m) => console.log(m),
     });
     console.log(
-      `\nDigest ${digest.date}: ${digest.cards.length} cards${dryRun ? ' (dry run, nothing written)' : ''}`,
+      `\nDigest ${digest.date}: ${digest.cards.length} cards + ${digest.extraCards?.length ?? 0} extra${dryRun ? ' (dry run, nothing written)' : ''}`,
     );
     for (const card of digest.cards) {
       const tags = card.isWildcard ? 'WILDCARD' : card.matchedTags.join(', ');

@@ -38,35 +38,46 @@ export function isRelevant(ranked: Ranked, weights: TagWeights): boolean {
   return ranked.matchedTags.some((tag) => (weights.get(tag) ?? 0) > 0);
 }
 
-export interface DigestPicks {
+export interface DigestBatch {
   picks: Ranked[];
   wildcard: Ranked | null;
 }
 
+/**
+ * Every candidate, in batches of TAG_SLOTS relevant picks plus one wildcard (FR-005, FR-005a, FR-005b).
+ * Batch 0 is the digest; later batches continue down the same ranking. A wildcard is never a pick in any batch.
+ * Always returns at least one (possibly empty) batch.
+ */
 export function pickDigest(
   candidates: readonly Candidate[],
   weights: TagWeights,
-): DigestPicks {
+): DigestBatch[] {
   const ranked = candidates.map((c) => rank(c, weights));
-  const picks = ranked
+  const relevant = ranked
     .filter((r) => isRelevant(r, weights))
     .sort(
       (a, b) =>
         b.score - a.score ||
         b.repo.stars - a.repo.stars ||
         a.repo.id - b.repo.id,
-    )
-    .slice(0, TAG_SLOTS);
-  const picked = new Set(picks.map((p) => p.repo.id));
-  const wildcard =
-    ranked
-      .filter((r) => !picked.has(r.repo.id))
-      .sort(
-        (a, b) =>
-          gainValue(b.gain) - gainValue(a.gain) ||
-          sourceCount(b.sightings) - sourceCount(a.sightings) ||
-          b.repo.stars - a.repo.stars ||
-          a.repo.id - b.repo.id,
-      )[0] ?? null;
-  return { picks, wildcard };
+    );
+  const picked = new Set(relevant.map((p) => p.repo.id));
+  const wildcards = ranked
+    .filter((r) => !picked.has(r.repo.id))
+    .sort(
+      (a, b) =>
+        gainValue(b.gain) - gainValue(a.gain) ||
+        sourceCount(b.sightings) - sourceCount(a.sightings) ||
+        b.repo.stars - a.repo.stars ||
+        a.repo.id - b.repo.id,
+    );
+  const count = Math.max(
+    1,
+    Math.ceil(relevant.length / TAG_SLOTS),
+    wildcards.length,
+  );
+  return Array.from({ length: count }, (_, b) => ({
+    picks: relevant.slice(b * TAG_SLOTS, (b + 1) * TAG_SLOTS),
+    wildcard: wildcards[b] ?? null,
+  }));
 }

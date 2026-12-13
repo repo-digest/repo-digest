@@ -15,6 +15,7 @@ Times are ISO 8601 UTC. Digest dates are `YYYY-MM-DD` in Asia/Singapore.
 | `SAVE_DELTA` / `SKIP_DELTA` | +0.2 / −0.1 | FR-024 |
 | `RESURFACE_FACTOR` / `RESURFACE_FLOOR` | 2 / 20 stars | FR-007 |
 | `TAG_SLOTS` / `WILDCARD_SLOTS` | 9 / 1 | FR-005, FR-005a |
+| `BATCH_SIZE` | 10 (the digest, and each extra batch revealed) | FR-005b |
 | `SNAPSHOT_WINDOW_DAYS` | 8 | R19 |
 
 ## Entities
@@ -64,6 +65,7 @@ Not stored on its own. It is embedded in cards, match results and saves.
 | `date` | string | Exactly one digest per date, even if empty (FR-009a) |
 | `generatedAt` | string | |
 | `cards` | Card[] | 0–10 items. At most 1 has `isWildcard: true` |
+| `extraCards` | Card[]? | FR-005b. Every remaining candidate, in batches, each laid out like `cards`. Revealed 10 at a time on request. Absent in older files |
 | `failedSources` | Source[] | FR-009 |
 
 ### Card

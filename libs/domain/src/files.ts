@@ -64,6 +64,8 @@ export interface DigestFile {
   date: DigestDate;
   generatedAt: Iso;
   cards: Card[];
+  /** FR-005b: later batches, revealed on request. Same layout per batch as `cards`. Absent in older files. */
+  extraCards?: Card[];
   failedSources: Source[];
 }
 

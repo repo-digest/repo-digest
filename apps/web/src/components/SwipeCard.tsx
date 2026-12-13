@@ -48,6 +48,9 @@ export function SwipeCard({ card }: { card: Card }) {
           </li>
         ))}
       </ul>
+      {card.matchedTags.length === 0 && (
+        <p className="card-offtag">Doesn't match your tags</p>
+      )}
       {card.matchedTags.length > 0 && (
         <ul className="chips" aria-label="Matches your tags">
           {card.matchedTags.map((tag) => (

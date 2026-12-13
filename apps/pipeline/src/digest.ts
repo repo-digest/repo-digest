@@ -13,6 +13,7 @@ import {
   summarise,
   type Candidate,
   type Card,
+  type DigestBatch,
   type DigestDate,
   type DigestFile,
   type ProfileFile,
@@ -183,16 +184,25 @@ async function buildDigest(
   }
   log(`candidates after filters: ${candidates.length}`);
 
-  const { picks, wildcard } = pickDigest(candidates, weights);
-  const cards: Card[] = [];
-  for (const ranked of picks) cards.push(await toCard(github, ranked, false));
-  if (wildcard) cards.push(await toCard(github, wildcard, true));
+  const [first, ...rest] = pickDigest(candidates, weights);
+  const toCards = async (batch: DigestBatch | undefined): Promise<Card[]> => {
+    if (!batch) return [];
+    const out: Card[] = [];
+    for (const ranked of batch.picks)
+      out.push(await toCard(github, ranked, false));
+    if (batch.wildcard) out.push(await toCard(github, batch.wildcard, true));
+    return out;
+  };
+  const cards = await toCards(first);
+  const extraCards: Card[] = [];
+  for (const batch of rest) extraCards.push(...(await toCards(batch)));
 
   const digest: DigestFile = {
     version: 1,
     date,
     generatedAt: opts.now.toISOString(),
     cards,
+    extraCards,
     failedSources: SOURCES.filter((s) => failedSources.includes(s)),
   };
   if (!opts.dryRun) {

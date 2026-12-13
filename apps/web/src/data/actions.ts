@@ -1,5 +1,6 @@
 // Local mutations. Each one marks the outbox dirty and schedules a sync (FR-017b).
 import {
+  BATCH_SIZE,
   DEFAULT_WEIGHT,
   gainValue,
   isValidWildcard,
@@ -105,4 +106,13 @@ export function undoSwipe(repoId: number, choice: SwipeChoice): void {
     },
     saved: { version: 1, saved: nextSaved },
   });
+}
+
+/** FR-005b: reveal the next batch of the current digest's extra cards. Device-local, so no sync. */
+export function revealMoreCards(): void {
+  const { digest, revealedExtra } = getState();
+  if (!digest) return;
+  const shown = revealedExtra?.date === digest.date ? revealedExtra.count : 0;
+  const count = Math.min(shown + BATCH_SIZE, digest.extraCards?.length ?? 0);
+  setState({ revealedExtra: { date: digest.date, count } });
 }

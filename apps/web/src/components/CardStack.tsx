@@ -8,7 +8,16 @@ import { SwipeCard } from './SwipeCard';
 const DISTANCE = 110;
 const VELOCITY = 600;
 
-export function CardStack({ cards }: { cards: readonly Card[] }) {
+export function CardStack({
+  cards,
+  moreLabel,
+  onMore,
+}: {
+  cards: readonly Card[];
+  /** Label for revealing today's next extra cards (FR-005b); null hides the button. */
+  moreLabel: string | null;
+  onMore: () => void;
+}) {
   const [last, setLast] = useState<{
     repoId: number;
     choice: SwipeChoice;
@@ -62,7 +71,14 @@ export function CardStack({ cards }: { cards: readonly Card[] }) {
           </div>
         </>
       ) : (
-        <p className="empty">All done for today.</p>
+        <div className="stack-done">
+          <p className="empty">All done for today.</p>
+          {moreLabel && (
+            <button type="button" className="btn more" onClick={onMore}>
+              {moreLabel}
+            </button>
+          )}
+        </div>
       )}
       {last && (
         <button

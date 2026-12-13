@@ -17,6 +17,8 @@ export interface PersistedState {
   dirty: boolean;
   /** Latest fetched digest (FR-016). */
   digest: DigestFile | null;
+  /** FR-005b: how many of that digest's extra cards this device has revealed. */
+  revealedExtra: { date: DigestDate; count: number } | null;
   /** R2: at most one fallback dispatch per day per device. */
   lastDispatchDate: DigestDate | null;
 }

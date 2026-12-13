@@ -127,9 +127,10 @@ Each match can be saved like a digest card.
 - **FR-002**: System MUST collect candidates from GitHub Trending, Trendshift, GitHub topic search (using the user's tags), and Hacker News.
 - **FR-002a**: A Hacker News sighting MUST be a story that links to a GitHub repository, was posted in the 24 hours before the pipeline runs, and has at least 50 points. Its signal is the story's points.
 - **FR-003**: System MUST merge sightings of the same repository into one candidate, identified by its canonical GitHub identity.
-- **FR-004**: System MUST rank candidates by the user's tag weights and star gain, and select at most 10.
+- **FR-004**: System MUST rank candidates by the user's tag weights and star gain, and select at most 10 for the digest.
 - **FR-005**: System MUST fill up to 9 slots with candidates that pass the relevance bar (see Assumptions).
 - **FR-005a**: System MUST fill 1 slot with a wildcard: the candidate with the highest star gain that was not already selected, whether or not it matches any tag. Ties go to the candidate seen on more sources, then to the one with more stars.
+- **FR-005b**: System MUST also rank every remaining candidate into further batches of the same shape (9 relevant picks continuing down the ranking, plus the next wildcard), with no limit. Once the user has swiped every card shown, they MUST be able to ask for the next batch. No repository appears in more than one batch. A card that matches none of the user's tags MUST say so, and the request MUST say when the next batch has no tag matches.
 - **FR-006**: System MUST exclude repositories that are currently in the saved list.
 - **FR-007**: System MUST exclude repositories the user skipped, unless the repository's star gain reaches at least the larger of 2× the gain recorded at the time of the skip and 20 stars.
 - **FR-008**: System MUST record, every day, the star counts of every repository seen that day and of every saved or skipped repository.
@@ -187,7 +188,7 @@ Each match can be saved like a digest card.
 - **Repository**: A GitHub repository. Canonical identity, About text, README opening, topics, primary language, declared dependencies, archived flag.
 - **Star snapshot**: A repository's star count on a given day. Used to compute star gain.
 - **Sighting**: A record that a source surfaced a repository on a given day, with that source's signal (rank, points, stars today).
-- **Digest**: One day's set of 0–10 cards, plus notes about failed sources.
+- **Digest**: One day's set of 0–10 cards, every other candidate as extra cards the user can ask for (FR-005b), plus notes about failed sources.
 - **Card**: A repository shown in a digest, with its summary, sightings, star gain and matched tags.
 - **Interest tag**: A topic the user cares about, with a current weight. All tags share one default weight and one minimum weight that skips cannot go below.
 - **Swipe**: A save or skip on a card, with a timestamp. A skip also records the repository's star gain at that time. Swipes drive weights and skip rules only.
