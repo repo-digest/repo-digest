@@ -296,3 +296,152 @@ test('saved list toolbar and rows are laid out cleanly on mobile', async ({
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+test('status and note edit inline on each row and sync as separate fields', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const files = await mockDataRepo(page);
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+
+  const small = page.locator('.saved-item').filter({ hasText: 'acme/small' });
+  const status = page.getByRole('combobox', { name: 'Status of acme/small' });
+  await expect(status).toHaveValue('to-try');
+  await expect(status.locator('option')).toHaveText([
+    'To try',
+    'Tried',
+    'Using',
+    'Dropped',
+  ]);
+  await status.selectOption('using');
+  await expect(status).toHaveValue('using');
+
+  // No note yet: an "Add note" link, no note block.
+  await expect(small.locator('.saved-note')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add note on acme/small' }).click();
+  const textarea = page.getByRole('textbox', { name: 'Note for acme/small' });
+  await expect(textarea).toBeFocused();
+  // Escape cancels without saving.
+  await textarea.fill('discarded');
+  await textarea.press('Escape');
+  await expect(textarea).toHaveCount(0);
+  await expect(small.locator('.saved-note')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Add note on acme/small' }).click();
+  await textarea.fill(
+    '  Verdict: Trial - solid CLI, thin docs\nTry on the side project  ',
+  );
+  await page.screenshot({ path: 'test-results/saved-note-editing.png' });
+  await small.getByRole('button', { name: 'Save note' }).click();
+  await expect(small.locator('.saved-note')).toHaveText(
+    'Verdict: Trial - solid CLI, thin docs\nTry on the side project',
+  );
+  await expect(
+    page.getByRole('button', { name: 'Edit note on acme/small' }),
+  ).toBeVisible();
+
+  // Ctrl+Enter saves an edit.
+  await page.getByRole('button', { name: 'Edit note on acme/small' }).click();
+  await expect(textarea).toHaveValue(
+    'Verdict: Trial - solid CLI, thin docs\nTry on the side project',
+  );
+  await textarea.fill('Verdict: Trial - solid CLI, thin docs');
+  await textarea.press('Control+Enter');
+  await expect(small.locator('.saved-note')).toHaveText(
+    'Verdict: Trial - solid CLI, thin docs',
+  );
+  await page.screenshot({ path: 'test-results/saved-note.png' });
+
+  // Both fields sync, each with its own timestamp; other repos are untouched.
+  type Saved = {
+    saved: Record<
+      string,
+      {
+        note: { value: string; updatedAt: string };
+        status: { value: string; updatedAt: string };
+      }
+    >;
+  };
+  await expect
+    .poll(
+      () => {
+        const saved = JSON.parse(
+          files.get('state/saved.json') ?? '{}',
+        ) as Saved;
+        return [saved.saved['1']?.status.value, saved.saved['1']?.note.value];
+      },
+      { timeout: 15_000 },
+    )
+    .toEqual(['using', 'Verdict: Trial - solid CLI, thin docs']);
+  const synced = JSON.parse(files.get('state/saved.json') ?? '{}') as Saved;
+  expect(synced.saved['1']?.note.updatedAt).not.toBe(
+    synced.saved['1']?.status.updatedAt,
+  );
+  expect(synced.saved['2']?.note).toEqual({ value: '', updatedAt: t0 });
+
+  // And survive a reload.
+  await page.reload();
+  await expect(status).toHaveValue('using');
+  await expect(small.locator('.saved-note')).toHaveText(
+    'Verdict: Trial - solid CLI, thin docs',
+  );
+});
+
+test('a row with a note and the note editor lay out cleanly on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockDataRepo(page);
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+
+  const first = page.locator('.saved-item').first();
+  const foot = first.locator('.saved-foot');
+  // Trend on the left; status and reviewed together on the right, on one line.
+  const trend = await foot.locator('.trend').boundingBox();
+  const select = await foot.locator('.status-select').boundingBox();
+  const toggle = await foot.locator('.reviewed-toggle').boundingBox();
+  const card = await first.boundingBox();
+  if (!trend || !select || !toggle || !card)
+    throw new Error('foot not laid out');
+  expect(
+    Math.abs(select.y + select.height / 2 - (toggle.y + toggle.height / 2)),
+  ).toBeLessThanOrEqual(2);
+  expect(Math.abs(select.height - toggle.height)).toBeLessThanOrEqual(1);
+  expect(select.x).toBeGreaterThan(trend.x + trend.width);
+  expect(toggle.x).toBeGreaterThan(select.x + select.width);
+  expect(card.x + card.width - (toggle.x + toggle.width)).toBeLessThanOrEqual(
+    18,
+  );
+
+  await first.getByRole('button', { name: /^Add note on/ }).click();
+  const textarea = first.locator('.note-editor textarea');
+  const body = await first.locator('.saved-body').boundingBox();
+  const area = await textarea.boundingBox();
+  if (!body || !area) throw new Error('editor not laid out');
+  // The editor fills the row's text column.
+  expect(Math.abs(area.x - body.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(area.width - body.width)).toBeLessThanOrEqual(1);
+  const save = await first
+    .getByRole('button', { name: 'Save note' })
+    .boundingBox();
+  if (!save) throw new Error('save not laid out');
+  expect(
+    Math.abs(save.x + save.width - (body.x + body.width)),
+  ).toBeLessThanOrEqual(1);
+
+  // A long unbroken note wraps instead of overflowing.
+  await textarea.fill('x'.repeat(300));
+  await textarea.press('Control+Enter');
+  const noteBox = await first.locator('.saved-note').boundingBox();
+  if (!noteBox) throw new Error('note not laid out');
+  expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(
+    body.x + body.width + 1,
+  );
+  await page.screenshot({ path: 'test-results/saved-mobile-note.png' });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

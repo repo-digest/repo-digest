@@ -6,6 +6,7 @@ export * from './match-tags.js';
 export * from './merge.js';
 export * from './normalise.js';
 export * from './resurface.js';
+export * from './saved-edit.js';
 export * from './score.js';
 export * from './star-gain.js';
 export * from './star-trend.js';

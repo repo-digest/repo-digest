@@ -1,5 +1,5 @@
 // T040 + FR-021a–c: saved repos by stars (reviewed ones last) with their daily trend, a reviewed mark,
-// and a JSON export of the picked repos for evaluation in a chat.
+// and a JSON export of the picked repos for evaluation in a chat. Rows edit inline (T043, SavedItem).
 import { useEffect, useRef, useState } from 'react';
 import {
   evaluationExport,
@@ -7,6 +7,7 @@ import {
   type SavedEntry,
   type StarTrend,
 } from '@repo-digest/domain';
+import { SavedItem } from '../components/SavedItem';
 import { setReviewed } from '../data/actions';
 import { nowIso, useAppState } from '../data/store';
 
@@ -14,25 +15,6 @@ interface Row {
   entry: SavedEntry;
   trend: StarTrend;
   reviewed: boolean;
-}
-
-const count = (n: number) => n.toLocaleString('en-US');
-
-function Trend({ perDay }: { perDay: number | null }) {
-  if (perDay === null) return null;
-  const dir = perDay > 0 ? 'up' : perDay < 0 ? 'down' : 'flat';
-  const arrow = dir === 'up' ? '▲' : dir === 'down' ? '▼' : '▬';
-  const sign = perDay > 0 ? '+' : '';
-  const label =
-    dir === 'flat'
-      ? 'No change in stars since the last day'
-      : `${dir === 'up' ? 'Up' : 'Down'} ${count(Math.abs(perDay))} stars per day`;
-  return (
-    <span className={`trend ${dir}`} title={label}>
-      <span aria-hidden="true">{arrow}</span> {sign}
-      {count(perDay)}/day
-    </span>
-  );
 }
 
 export function Saved() {
@@ -167,47 +149,15 @@ export function Saved() {
         </p>
       </div>
       <ul className="saved-list">
-        {rows.map(({ entry: { repo }, trend, reviewed }) => (
-          <li
-            key={repo.id}
-            className={`saved-item${reviewed ? ' reviewed' : ''}${selected.has(repo.id) ? ' selected' : ''}`}
-          >
-            <input
-              type="checkbox"
-              className="saved-check"
-              aria-label={`Select ${repo.nameWithOwner}`}
-              checked={selected.has(repo.id)}
-              onChange={() => toggle(repo.id)}
-            />
-            <div className="saved-body">
-              <div className="saved-head">
-                <a
-                  href={`https://github.com/${repo.nameWithOwner}`}
-                  target="_blank"
-                  rel="noreferrer noopener"
-                >
-                  {repo.nameWithOwner}
-                </a>
-                <span className="saved-stars" title="Stars">
-                  <span aria-hidden="true">★</span> {count(trend.stars)}
-                </span>
-              </div>
-              <p>{repo.description ?? 'No description'}</p>
-              <div className="saved-foot">
-                <Trend perDay={trend.perDay} />
-                <button
-                  type="button"
-                  className="reviewed-toggle"
-                  aria-pressed={reviewed}
-                  aria-label={`Reviewed ${repo.nameWithOwner}`}
-                  onClick={() => setReviewed([repo.id], !reviewed)}
-                >
-                  <span aria-hidden="true">{reviewed ? '✓' : '○'}</span>{' '}
-                  Reviewed
-                </button>
-              </div>
-            </div>
-          </li>
+        {rows.map(({ entry, trend, reviewed }) => (
+          <SavedItem
+            key={entry.repo.id}
+            entry={entry}
+            trend={trend}
+            reviewed={reviewed}
+            selected={selected.has(entry.repo.id)}
+            onToggleSelect={() => toggle(entry.repo.id)}
+          />
         ))}
       </ul>
     </>

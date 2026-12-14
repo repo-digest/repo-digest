@@ -2,11 +2,13 @@
 import {
   BATCH_SIZE,
   DEFAULT_WEIGHT,
+  editSaved,
   gainValue,
   isValidWildcard,
   isWildcard,
   normalise,
   type Card,
+  type SavedEdit,
   type SavedEntry,
   type TagEntry,
 } from '@repo-digest/domain';
@@ -108,19 +110,23 @@ export function undoSwipe(repoId: number, choice: SwipeChoice): void {
   });
 }
 
+/** FR-019, FR-020, FR-021a: per-field LWW edits to saved repos, keyed by repo id. No-ops write nothing. */
+export function editSavedRepos(
+  edits: Readonly<Record<string, SavedEdit>>,
+): void {
+  const saved = editSaved(getState().saved, edits, nowIso());
+  if (saved) commitLocal({ saved });
+}
+
+export function editSavedRepo(repoId: number, edit: SavedEdit): void {
+  editSavedRepos({ [String(repoId)]: edit });
+}
+
 /** FR-021a: mark saved repos as reviewed (or not). LWW per repo, so it syncs like a note or status. */
 export function setReviewed(repoIds: readonly number[], value: boolean): void {
-  const now = nowIso();
-  const nextSaved = { ...getState().saved.saved };
-  let changed = false;
-  for (const id of repoIds) {
-    const key = String(id);
-    const existing = nextSaved[key];
-    if (!existing || (existing.reviewed?.value ?? false) === value) continue;
-    nextSaved[key] = { ...existing, reviewed: { value, updatedAt: now } };
-    changed = true;
-  }
-  if (changed) commitLocal({ saved: { version: 1, saved: nextSaved } });
+  editSavedRepos(
+    Object.fromEntries(repoIds.map((id) => [String(id), { reviewed: value }])),
+  );
 }
 
 /** FR-005b: reveal the next batch of the current digest's extra cards. Device-local, so no sync. */
