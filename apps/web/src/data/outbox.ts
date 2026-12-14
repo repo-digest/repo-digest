@@ -6,6 +6,7 @@ import type {
   DigestFile,
   ProfileFile,
   SavedFile,
+  StarsFile,
   SwipesFile,
 } from '@repo-digest/domain';
 
@@ -19,6 +20,10 @@ export interface PersistedState {
   digest: DigestFile | null;
   /** ETag of that digest, so a digest rebuilt the same day is fetched again (FR-005b). */
   digestEtag: string | null;
+  /** FR-021b: the pipeline's star snapshots, for current stars and the daily trend of saved repos. */
+  stars: StarsFile | null;
+  /** ETag of that file, so it is only downloaded again after the pipeline rewrites it. */
+  starsEtag: string | null;
   /** FR-005b: how many of that digest's extra cards this device has revealed. */
   revealedExtra: { date: DigestDate; count: number } | null;
   /** R2: at most one fallback dispatch per day per device. */

@@ -1,5 +1,6 @@
 export * from './constants.js';
 export * from './dates.js';
+export * from './evaluation-export.js';
 export * from './files.js';
 export * from './match-tags.js';
 export * from './merge.js';
@@ -7,4 +8,5 @@ export * from './normalise.js';
 export * from './resurface.js';
 export * from './score.js';
 export * from './star-gain.js';
+export * from './star-trend.js';
 export * from './summary.js';

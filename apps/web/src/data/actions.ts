@@ -108,6 +108,21 @@ export function undoSwipe(repoId: number, choice: SwipeChoice): void {
   });
 }
 
+/** FR-021a: mark saved repos as reviewed (or not). LWW per repo, so it syncs like a note or status. */
+export function setReviewed(repoIds: readonly number[], value: boolean): void {
+  const now = nowIso();
+  const nextSaved = { ...getState().saved.saved };
+  let changed = false;
+  for (const id of repoIds) {
+    const key = String(id);
+    const existing = nextSaved[key];
+    if (!existing || (existing.reviewed?.value ?? false) === value) continue;
+    nextSaved[key] = { ...existing, reviewed: { value, updatedAt: now } };
+    changed = true;
+  }
+  if (changed) commitLocal({ saved: { version: 1, saved: nextSaved } });
+}
+
 /** FR-005b: reveal the next batch of the current digest's extra cards. Device-local, so no sync. */
 export function revealMoreCards(): void {
   const { digest, revealedExtra } = getState();

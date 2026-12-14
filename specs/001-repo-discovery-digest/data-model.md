@@ -107,16 +107,18 @@ One current swipe per repo. Swipes drive weights and skip rules only, never "is 
 
 The single source of truth for "saved" (R13).
 
-| Field     | Type                                    | Rule                                                       |
-| --------- | --------------------------------------- | ---------------------------------------------------------- |
-| `repo`    | Repository                              | Snapshot at save time                                      |
-| `savedAt` | string                                  |                                                            |
-| `origin`  | `"digest" \| "brief"`                   | A brief save writes no swipe (FR-028)                      |
-| `note`    | `{ value: string; updatedAt: string }`  | LWW per field                                              |
-| `status`  | `{ value: Status; updatedAt: string }`  | LWW per field                                              |
-| `removed` | `{ value: boolean; updatedAt: string }` | LWW tombstone. Removing also writes a skip swipe (FR-019a) |
+| Field      | Type                                     | Rule                                                       |
+| ---------- | ---------------------------------------- | ---------------------------------------------------------- |
+| `repo`     | Repository                               | Snapshot at save time                                      |
+| `savedAt`  | string                                   |                                                            |
+| `origin`   | `"digest" \| "brief"`                    | A brief save writes no swipe (FR-028)                      |
+| `note`     | `{ value: string; updatedAt: string }`   | LWW per field                                              |
+| `status`   | `{ value: Status; updatedAt: string }`   | LWW per field                                              |
+| `removed`  | `{ value: boolean; updatedAt: string }`  | LWW tombstone. Removing also writes a skip swipe (FR-019a) |
+| `reviewed` | `{ value: boolean; updatedAt: string }?` | LWW per field (FR-021a). Absent = not reviewed             |
 
 `isArchived` and `unavailable` (404) come from the pipeline's `meta/repo-status.json`. The PWA overlays them when showing saved repos.
+Current stars and the daily trend (FR-021b) come from the pipeline's `snapshots/stars.json`, which already refreshes saved repos every day (FR-008).
 
 **Status transitions**: `to-try` is the default. Any status can move to any other. No transition is blocked.
 

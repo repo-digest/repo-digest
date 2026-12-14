@@ -3,6 +3,7 @@ import {
   addDays,
   emptyProfile,
   emptySaved,
+  emptyStars,
   emptySwipes,
   mergeProfile,
   mergeSaved,
@@ -71,6 +72,7 @@ async function run(): Promise<void> {
   try {
     await pushLocalChanges(client);
     await refreshDigest(client);
+    await refreshStars(client);
     await maybeDispatchDigest(client);
     setState({ syncStatus: 'idle', lastSyncedAt: nowIso() });
   } catch (error) {
@@ -198,4 +200,22 @@ async function refreshDigest(client: DataRepoClient): Promise<void> {
       setState({ digest, digestEtag: found.etag });
     return;
   }
+}
+
+/** FR-021b: the pipeline rewrites stars.json once a day, so a conditional read is usually a free 304. */
+async function refreshStars(client: DataRepoClient): Promise<void> {
+  const { stars, starsEtag } = getState();
+  const found = await client.readFileIfChanged(
+    PATHS.stars,
+    stars ? starsEtag : null,
+  );
+  if (found === 'unchanged') return;
+  setState(
+    found === null
+      ? { stars: null, starsEtag: null }
+      : {
+          stars: parseFile(PATHS.stars, found.text, emptyStars),
+          starsEtag: found.etag,
+        },
+  );
 }

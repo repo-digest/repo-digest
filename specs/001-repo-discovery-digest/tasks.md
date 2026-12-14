@@ -117,6 +117,7 @@ description: 'Task list for Personal Repo Discovery Digest'
 **Independent Test**: Annotate, change status, filter, remove, then check on a second device (quickstart V6–V8).
 
 - [ ] T041 [P] [US2] Write contracts/data-repo-files.md `RepoStatusFile` (from data-model.md `Repository.isArchived`, and `unavailable` on 404) to `meta/repo-status.json` from the `nodes(ids)` refresh, in `apps/pipeline/src/repo-status.ts`, and call it from `apps/pipeline/src/digest.ts`
+- [x] T040a [US2] Sort the saved list by stars with the daily trend from `snapshots/stars.json`, add the reviewed mark (data-model.md `SavedRepo.reviewed`), and the checkbox selection with JSON export (FR-021a, FR-021b, FR-021c). In `apps/web/src/screens/Saved.tsx`, `libs/domain/src/star-trend.ts` and `libs/domain/src/evaluation-export.ts` (depends on T040)
 - [ ] T042 [US2] Extend the Saved screen with a filter by data-model.md `SavedRepo.status` (FR-020, FR-021) and archived/unavailable badges overlaid from `meta/repo-status.json`, in `apps/web/src/screens/Saved.tsx` (depends on T040)
 - [ ] T043 [US2] Build the SavedItem editor for data-model.md `SavedRepo.note` and `SavedRepo.status` as LWW fields through the outbox (FR-019, FR-022) in `apps/web/src/components/SavedItem.tsx`
 - [ ] T044 [US2] Implement removal: set data-model.md `SavedRepo.removed` and write a skip `Swipe` with `gainAtSkip` from `starGain()` over `snapshots/stars.json` (FR-019a). In `apps/web/src/components/SavedItem.tsx` (depends on T043)

@@ -100,6 +100,8 @@ export interface SavedEntry {
   note: Lww<string>;
   status: Lww<Status>;
   removed: Lww<boolean>;
+  /** FR-021a: the user has looked at it. Absent in older files, which means not reviewed. */
+  reviewed?: Lww<boolean>;
 }
 
 export interface SavedFile {

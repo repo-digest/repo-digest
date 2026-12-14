@@ -1,0 +1,68 @@
+// FR-021c: the saved repos the user picked, as JSON to paste into a chat for evaluation.
+import type { Iso, SavedEntry, Status } from './files.js';
+import type { StarTrend } from './star-trend.js';
+
+/** The standard evaluation brief that leads every export, one line per entry so it reads well as JSON. */
+export const EVALUATION_INSTRUCTIONS: readonly string[] = [
+  'You are evaluating GitHub repositories I saved from my daily discovery digest. For each repo in `repos`, decide whether it is worth adopting for my work.',
+  'Research each repo yourself: open its README, docs, source, issues, pull requests, releases and license. Do not rely on its description or star count alone. If you cannot access something, say so instead of guessing.',
+  'Assess each repo on:',
+  '1. Claims: what it says it does, and whether the code, docs, demos and benchmarks back that up. Flag marketing language, unverified benchmarks, and features that are planned rather than shipped.',
+  '2. Usefulness: the concrete problem it solves, for whom, and how it compares to established alternatives (name them).',
+  '3. Functionality and maturity: what actually works today, test coverage, release history, breaking-change risk, and how hard it is to adopt.',
+  '4. Health and trust: maintenance activity, bus factor, responsiveness to issues, license, dependencies and security posture. Read `stars` and `starsPerDay` as attention, not quality, and say when growth looks like hype.',
+  '5. Fit: how it fits my interests (`context.interests`) and my own notes (`note`). If you need to know what I am building to judge fit, ask me before the final verdict rather than assuming.',
+  'For each repo, give a verdict of Adopt (use it now), Trial (try it on something small), Watch (promising, not ready) or Skip, with a one-line reason, your confidence (high/medium/low), and the specific evidence it rests on.',
+  'End with a table of name, verdict and one-line reason, ordered best first, and point out any repos that overlap so I only pick one.',
+];
+
+export interface EvaluationRepo {
+  name: string;
+  url: string;
+  description: string | null;
+  language: string | null;
+  topics: string[];
+  stars: number;
+  /** Stars gained per day, latest snapshots. null = not known yet. */
+  starsPerDay: number | null;
+  archived: boolean;
+  savedAt: Iso;
+  status: Status;
+  /** Only present when the user wrote one. */
+  note?: string;
+}
+
+export interface EvaluationExport {
+  instructions: readonly string[];
+  context: { exportedAt: Iso; interests: string[] };
+  repos: EvaluationRepo[];
+}
+
+/** Repos keep the order given, so the export matches what the user sees. */
+export function evaluationExport(
+  items: readonly { entry: SavedEntry; trend: StarTrend }[],
+  interests: readonly string[],
+  exportedAt: Iso,
+): EvaluationExport {
+  return {
+    instructions: EVALUATION_INSTRUCTIONS,
+    context: { exportedAt, interests: [...interests].sort() },
+    repos: items.map(({ entry, trend }) => {
+      const { repo } = entry;
+      const note = entry.note.value.trim();
+      return {
+        name: repo.nameWithOwner,
+        url: `https://github.com/${repo.nameWithOwner}`,
+        description: repo.description,
+        language: repo.primaryLanguage,
+        topics: repo.topics,
+        stars: trend.stars,
+        starsPerDay: trend.perDay,
+        archived: repo.isArchived,
+        savedAt: entry.savedAt,
+        status: entry.status.value,
+        ...(note ? { note } : {}),
+      };
+    }),
+  };
+}

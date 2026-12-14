@@ -125,6 +125,7 @@ export interface SavedFile {
       note: Lww<string>;
       status: Lww<Status>;
       removed: Lww<boolean>;
+      reviewed?: Lww<boolean>; // FR-021a. Absent in older files = not reviewed
     }
   >;
 }

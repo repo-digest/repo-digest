@@ -160,6 +160,10 @@ Each match can be saved like a digest card.
 - **FR-019a**: Users MUST be able to remove a repository from the saved list. A removed repository MUST be treated as skipped at that moment (FR-007, FR-024).
 - **FR-020**: Users MUST be able to set a status on each saved repository: to try, tried, using, or dropped. The default is "to try".
 - **FR-021**: Users MUST be able to filter the saved list by status.
+- **FR-021a**: Users MUST be able to mark a saved repository as reviewed, and unmark it. The mark syncs like a note or status (FR-017a). Repositories saved before this existed count as not reviewed.
+- **FR-021b**: The saved list MUST be sorted by star count, highest first, with reviewed repositories after all unreviewed ones. It MUST show each repository's stars and its daily trend: the stars gained or lost per day between its two latest snapshots, marked as up or down. With no snapshot yet, the list shows the count at save time and no trend.
+- **FR-021c**: Users MUST be able to select saved repositories with checkboxes and copy them to the clipboard as JSON (name, link, description, language, topics, stars, daily trend, archived, saved date, status, and the note when present), to paste into a chat for evaluation.
+  The JSON MUST lead with a standard evaluation prompt (assess claims, usefulness, functionality and maturity, health and trust, and fit, then give an Adopt / Trial / Watch / Skip verdict per repository) and the user's active interest tags as context. A shortcut MUST select every repository not yet reviewed, and the selection MUST be markable as reviewed in one step.
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
 
 **Personalisation**

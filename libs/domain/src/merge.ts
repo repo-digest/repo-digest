@@ -56,7 +56,7 @@ export function mergeSwipes(a: SwipesFile, b: SwipesFile): SwipesFile {
 
 function mergeSavedEntry(a: SavedEntry, b: SavedEntry): SavedEntry {
   const head = later(a, a.savedAt, b, b.savedAt);
-  return {
+  const merged: SavedEntry = {
     repo: head.repo,
     savedAt: head.savedAt,
     origin: head.origin,
@@ -64,6 +64,13 @@ function mergeSavedEntry(a: SavedEntry, b: SavedEntry): SavedEntry {
     status: mergeLww(a.status, b.status),
     removed: mergeLww(a.removed, b.removed),
   };
+  // Optional field: a side without it lost to any edit, so the other side wins.
+  const reviewed =
+    a.reviewed && b.reviewed
+      ? mergeLww(a.reviewed, b.reviewed)
+      : (a.reviewed ?? b.reviewed);
+  if (reviewed) merged.reviewed = reviewed;
+  return merged;
 }
 
 export function mergeSaved(a: SavedFile, b: SavedFile): SavedFile {
