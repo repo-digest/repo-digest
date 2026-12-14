@@ -470,18 +470,18 @@ main {
   display: flex;
   flex-wrap: wrap;
   justify-content: space-between; /* spans the row; wraps on narrow phones */
-  gap: 0.35rem;
+  gap: 0.25rem;
 }
 .filter-chip {
   flex: none;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.3rem;
+  gap: 0.25rem;
   height: 1.9rem;
-  padding: 0 0.65rem;
+  padding: 0 0.5rem;
   font: inherit;
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
   border-radius: 999px;
   border: 1px solid var(--line);
