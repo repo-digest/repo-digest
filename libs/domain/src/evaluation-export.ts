@@ -13,7 +13,7 @@ export const EVALUATION_INSTRUCTIONS: readonly string[] = [
   '4. Health and trust: maintenance activity, bus factor, responsiveness to issues, license, dependencies and security posture. Read `stars` and `starsPerDay` as attention, not quality, and say when growth looks like hype.',
   '5. Fit: how it fits my interests (`context.interests`) and my own notes (`note`). If you need to know what I am building to judge fit, ask me before the final verdict rather than assuming.',
   'For each repo, give a verdict of Adopt (use it now), Trial (try it on something small), Watch (promising, not ready) or Skip, with a one-line reason, your confidence (high/medium/low), and the specific evidence it rests on.',
-  'End with a table of name, verdict and one-line reason, ordered best first, and point out any repos that overlap so I only pick one.',
+  "End with a Markdown table with the columns name, verdict and reason: each repo's exact `name`, its verdict word, and a one-line reason. Order it best first, and point out any repos that overlap so I only pick one.",
 ];
 
 export interface EvaluationRepo {

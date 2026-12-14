@@ -445,3 +445,181 @@ test('a row with a note and the note editor lay out cleanly on mobile', async ({
   );
   expect(overflow).toBeLessThanOrEqual(0);
 });
+
+const verdictReply = [
+  'Here is my evaluation of the four repos.',
+  '',
+  '| Name | Verdict | Reason |',
+  '|---|---|---|',
+  '| `acme/falling` | **Adopt** | Mature and well tested |',
+  '| [acme/small](https://github.com/acme/small) | Skip | No releases in a year |',
+  '| other/unknown | Trial | Not one of yours |',
+].join('\n');
+
+test('pasted verdicts fill notes, mark reviewed, and drop skips (FR-021d)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const files = await mockDataRepo(page);
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+
+  // An existing note keeps its own lines under the verdict.
+  await page.getByRole('button', { name: 'Add note on acme/falling' }).click();
+  await page
+    .getByRole('textbox', { name: 'Note for acme/falling' })
+    .fill('Saw it on HN');
+  await page.getByRole('button', { name: 'Save note' }).click();
+
+  await page.getByRole('button', { name: 'Paste verdicts' }).click();
+  const panel = page.getByRole('region', { name: 'Paste verdicts' });
+  const input = panel.getByRole('textbox');
+  await expect(input).toBeFocused();
+  const apply = panel.getByRole('button', { name: /^Apply/ });
+  await expect(apply).toBeDisabled();
+
+  await input.fill('just some prose, no table');
+  await expect(panel.locator('.verdicts-hint')).toHaveText(
+    /No verdict table found/,
+  );
+
+  await input.fill(verdictReply);
+  const matched = panel.getByRole('list', { name: 'Matched verdicts' });
+  await expect(matched.locator('li')).toHaveText([
+    'acme/fallingAdoptMature and well tested',
+    'acme/smallSkipNo releases in a year',
+  ]);
+  await expect(panel.locator('.verdicts-hint')).toHaveText(
+    'Not in your saved list: other/unknown',
+  );
+  await expect(apply).toHaveText('Apply 2 verdicts');
+  await page.screenshot({ path: 'test-results/saved-verdicts-preview.png' });
+
+  await apply.click();
+  await expect(panel).toHaveCount(0);
+  await expect(page.locator('.saved-notice')).toHaveText('Applied 2 verdicts.');
+
+  const row = (name: string) =>
+    page.locator('.saved-item').filter({ hasText: name });
+  await expect(row('acme/falling').locator('.saved-note')).toHaveText(
+    'Verdict: Adopt - Mature and well tested\nSaw it on HN',
+  );
+  await expect(row('acme/small').locator('.saved-note')).toHaveText(
+    'Verdict: Skip - No releases in a year',
+  );
+  // Skip drops; Adopt leaves the status alone.
+  await expect(
+    page.getByRole('combobox', { name: 'Status of acme/small' }),
+  ).toHaveValue('dropped');
+  await expect(
+    page.getByRole('combobox', { name: 'Status of acme/falling' }),
+  ).toHaveValue('to-try');
+  // Both are reviewed now, so they sink below the unreviewed one.
+  await expect(page.locator('.saved-item .saved-head a')).toHaveText([
+    'acme/no-snapshot',
+    'acme/rising',
+    'acme/falling',
+    'acme/small',
+  ]);
+  await page.screenshot({ path: 'test-results/saved-verdicts-applied.png' });
+
+  // A second paste replaces the verdict line instead of stacking another.
+  await page.getByRole('button', { name: 'Paste verdicts' }).click();
+  await panel
+    .getByRole('textbox')
+    .fill('| acme/falling | Watch | Wait for 1.0 |');
+  await panel.getByRole('button', { name: 'Apply 1 verdict' }).click();
+  await expect(page.locator('.saved-notice')).toHaveText('Applied 1 verdict.');
+  await expect(row('acme/falling').locator('.saved-note')).toHaveText(
+    'Verdict: Watch - Wait for 1.0\nSaw it on HN',
+  );
+
+  // Cancel and Escape close the panel without changes.
+  await page.getByRole('button', { name: 'Paste verdicts' }).click();
+  await panel.getByRole('textbox').fill('| acme/rising | Skip | x |');
+  await panel.getByRole('textbox').press('Escape');
+  await expect(panel).toHaveCount(0);
+  await expect(
+    page.getByRole('combobox', { name: 'Status of acme/rising' }),
+  ).toHaveValue('to-try');
+
+  await expect
+    .poll(
+      () => {
+        const saved = JSON.parse(files.get('state/saved.json') ?? '{}') as {
+          saved: Record<
+            string,
+            {
+              note: { value: string };
+              status: { value: string };
+              reviewed?: { value: boolean };
+            }
+          >;
+        };
+        const pick = (id: string) => {
+          const e = saved.saved[id];
+          return [e?.note.value, e?.status.value, e?.reviewed?.value];
+        };
+        return [pick('1'), pick('2')];
+      },
+      { timeout: 15_000 },
+    )
+    .toEqual([
+      ['Verdict: Skip - No releases in a year', 'dropped', true],
+      ['Verdict: Watch - Wait for 1.0\nSaw it on HN', 'to-try', true],
+    ]);
+});
+
+test('the paste verdicts panel lays out cleanly on mobile', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockDataRepo(page);
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+
+  // The button sits on the title's row, at the right edge of the content.
+  const title = await page
+    .getByRole('heading', { name: 'Saved' })
+    .boundingBox();
+  const open = page.getByRole('button', { name: 'Paste verdicts' });
+  const button = await open.boundingBox();
+  const list = await page.locator('.saved-list').boundingBox();
+  if (!title || !button || !list) throw new Error('header not laid out');
+  expect(
+    Math.abs(button.x + button.width - (list.x + list.width)),
+  ).toBeLessThanOrEqual(1);
+  expect(button.y).toBeLessThan(title.y + title.height);
+  expect(button.y + button.height).toBeGreaterThan(title.y);
+
+  await open.click();
+  const panel = page.getByRole('region', { name: 'Paste verdicts' });
+  await panel
+    .getByRole('textbox')
+    .fill(
+      verdictReply.replace(
+        'Mature and well tested',
+        'A much longer reason that has to wrap onto a second line on a phone',
+      ),
+    );
+  const box = await panel.boundingBox();
+  const area = await panel.getByRole('textbox').boundingBox();
+  const apply = await panel
+    .getByRole('button', { name: /^Apply/ })
+    .boundingBox();
+  if (!box || !area || !apply) throw new Error('panel not laid out');
+  // Same width as the list, textarea fills it, Apply is right-aligned inside.
+  expect(Math.abs(box.x - list.x)).toBeLessThanOrEqual(1);
+  expect(Math.abs(box.width - list.width)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(box.x + box.width - (area.x + area.width) - (area.x - box.x)),
+  ).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(box.x + box.width - (apply.x + apply.width) - (area.x - box.x)),
+  ).toBeLessThanOrEqual(1);
+  await page.screenshot({ path: 'test-results/saved-verdicts-mobile.png' });
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+});

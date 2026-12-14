@@ -1,5 +1,6 @@
 // T040 + FR-021a–c: saved repos by stars (reviewed ones last) with their daily trend, a reviewed mark,
-// and a JSON export of the picked repos for evaluation in a chat. Rows edit inline (T043, SavedItem).
+// and a JSON export of the picked repos for evaluation in a chat. Rows edit inline (T043, SavedItem),
+// and the chat's verdicts paste back in (FR-021d, PasteVerdicts).
 import { useEffect, useRef, useState } from 'react';
 import {
   evaluationExport,
@@ -7,6 +8,7 @@ import {
   type SavedEntry,
   type StarTrend,
 } from '@repo-digest/domain';
+import { PasteVerdicts } from '../components/PasteVerdicts';
 import { SavedItem } from '../components/SavedItem';
 import { setReviewed } from '../data/actions';
 import { nowIso, useAppState } from '../data/store';
@@ -23,6 +25,7 @@ export function Saved() {
   const tags = useAppState((s) => s.profile.tags);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [notice, setNotice] = useState<string | null>(null);
+  const [pasting, setPasting] = useState(false);
   const selectAll = useRef<HTMLInputElement>(null);
 
   const rows: Row[] = Object.values(saved)
@@ -99,9 +102,32 @@ export function Saved() {
 
   return (
     <>
-      <header className="screen-header">
+      <header className="screen-header saved-header">
         <h1>Saved</h1>
+        {!pasting && (
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => {
+              setPasting(true);
+              setNotice(null);
+            }}
+          >
+            Paste verdicts
+          </button>
+        )}
       </header>
+      {pasting && (
+        <PasteVerdicts
+          onClose={(applied) => {
+            setPasting(false);
+            if (applied !== null)
+              setNotice(
+                `Applied ${applied} ${applied === 1 ? 'verdict' : 'verdicts'}.`,
+              );
+          }}
+        />
+      )}
       <div className="saved-toolbar">
         <div className="saved-toolbar-row">
           <label className="select-all">

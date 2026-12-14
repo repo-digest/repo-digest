@@ -11,3 +11,4 @@ export * from './score.js';
 export * from './star-gain.js';
 export * from './star-trend.js';
 export * from './summary.js';
+export * from './verdicts.js';

@@ -56,6 +56,7 @@ They add a personal note and set a status: to try, tried, using, or dropped.
 2. **Given** a saved repository, **When** the user edits its note or status, **Then** the change persists and appears on the user's other devices.
 3. **Given** the saved list, **When** the user filters by status, **Then** only repositories with that status appear.
 4. **Given** a saved repository, **When** the user removes it from the list, **Then** it disappears from the list and is treated as skipped.
+5. **Given** an evaluation's verdict table, **When** the user pastes it into the saved list and applies it, **Then** each named repository's note holds its verdict and reason, it is marked reviewed, and a Skip verdict sets its status to dropped.
 
 ---
 
@@ -164,6 +165,10 @@ Each match can be saved like a digest card.
 - **FR-021b**: The saved list MUST be sorted by star count, highest first, with reviewed repositories after all unreviewed ones. It MUST show each repository's stars and its daily trend: the stars gained or lost per day between its two latest snapshots, marked as up or down. With no snapshot yet, the list shows the count at save time and no trend.
 - **FR-021c**: Users MUST be able to select saved repositories with checkboxes and copy them to the clipboard as JSON (name, link, description, language, topics, stars, daily trend, archived, saved date, status, and the note when present), to paste into a chat for evaluation.
   The JSON MUST lead with a standard evaluation prompt (assess claims, usefulness, functionality and maturity, health and trust, and fit, then give an Adopt / Trial / Watch / Skip verdict per repository) and the user's active interest tags as context. A shortcut MUST select every repository not yet reviewed, and the selection MUST be markable as reviewed in one step.
+- **FR-021d**: Users MUST be able to paste the verdict table from an evaluation (FR-021c) back into the saved list.
+  Each table row that names a saved repository MUST set a verdict line in its note, "Verdict: <verdict> - <reason>", replacing any earlier verdict line and keeping the rest of the note.
+  It MUST also mark the repository reviewed (FR-021a), and set its status to dropped when the verdict is Skip. Adopt, Trial and Watch leave the status unchanged, since status records what the user did.
+  Before anything changes, the app MUST show each matched repository with its verdict, and list any names it does not recognise. The changes sync like any note or status edit (FR-017a).
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
 
 **Personalisation**
