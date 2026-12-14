@@ -10,8 +10,17 @@ import {
 } from '@repo-digest/domain';
 import { PasteVerdicts } from '../components/PasteVerdicts';
 import { SavedItem } from '../components/SavedItem';
-import { setReviewed } from '../data/actions';
+import {
+  removeSavedRepo,
+  setReviewed,
+  undoRemoveSavedRepo,
+} from '../data/actions';
 import { nowIso, useAppState } from '../data/store';
+
+interface Notice {
+  text: string;
+  undo?: () => void;
+}
 
 interface Row {
   entry: SavedEntry;
@@ -19,12 +28,37 @@ interface Row {
   reviewed: boolean;
 }
 
+function NoticeLine({
+  notice,
+  centered = false,
+}: {
+  notice: Notice | null;
+  centered?: boolean;
+}) {
+  return (
+    <p
+      className={`saved-notice${centered ? ' centered' : ''}`}
+      aria-live="polite"
+    >
+      {notice?.text}
+      {notice?.undo && (
+        <>
+          {' '}
+          <button type="button" className="link-btn" onClick={notice.undo}>
+            Undo
+          </button>
+        </>
+      )}
+    </p>
+  );
+}
+
 export function Saved() {
   const saved = useAppState((s) => s.saved.saved);
   const stars = useAppState((s) => s.stars);
   const tags = useAppState((s) => s.profile.tags);
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
-  const [notice, setNotice] = useState<string | null>(null);
+  const [notice, setNotice] = useState<Notice | null>(null);
   const [pasting, setPasting] = useState(false);
   const selectAll = useRef<HTMLInputElement>(null);
 
@@ -55,9 +89,12 @@ export function Saved() {
 
   if (rows.length === 0)
     return (
-      <p className="empty">
-        Nothing saved yet. Swipe right on a card to save it.
-      </p>
+      <>
+        <p className="empty">
+          Nothing saved yet. Swipe right on a card to save it.
+        </p>
+        {notice?.undo && <NoticeLine notice={notice} centered />}
+      </>
     );
 
   const toggle = (id: number) => {
@@ -82,21 +119,37 @@ export function Saved() {
     );
     try {
       await navigator.clipboard.writeText(json);
-      setNotice(
-        `Copied ${picked.length} ${picked.length === 1 ? 'repo' : 'repos'} as JSON.`,
-      );
+      setNotice({
+        text: `Copied ${picked.length} ${picked.length === 1 ? 'repo' : 'repos'} as JSON.`,
+      });
     } catch {
-      setNotice('Could not copy. Allow clipboard access and try again.');
+      setNotice({
+        text: 'Could not copy. Allow clipboard access and try again.',
+      });
     }
+  };
+  const remove = ({ repo }: SavedEntry) => {
+    const removed = removeSavedRepo(repo.id);
+    if (!removed) return;
+    const next = new Set(selected);
+    next.delete(repo.id);
+    setSelected(next);
+    setNotice({
+      text: `Removed ${repo.nameWithOwner}.`,
+      undo: () => {
+        undoRemoveSavedRepo(repo.id, removed.previous);
+        setNotice({ text: `Restored ${repo.nameWithOwner}.` });
+      },
+    });
   };
   const markReviewed = () => {
     setReviewed(
       picked.map((r) => r.entry.repo.id),
       true,
     );
-    setNotice(
-      `Marked ${picked.length} ${picked.length === 1 ? 'repo' : 'repos'} as reviewed.`,
-    );
+    setNotice({
+      text: `Marked ${picked.length} ${picked.length === 1 ? 'repo' : 'repos'} as reviewed.`,
+    });
     setSelected(new Set());
   };
 
@@ -122,9 +175,9 @@ export function Saved() {
           onClose={(applied) => {
             setPasting(false);
             if (applied !== null)
-              setNotice(
-                `Applied ${applied} ${applied === 1 ? 'verdict' : 'verdicts'}.`,
-              );
+              setNotice({
+                text: `Applied ${applied} ${applied === 1 ? 'verdict' : 'verdicts'}.`,
+              });
           }}
         />
       )}
@@ -170,9 +223,7 @@ export function Saved() {
             Mark reviewed
           </button>
         </div>
-        <p className="saved-notice" aria-live="polite">
-          {notice}
-        </p>
+        <NoticeLine notice={notice} />
       </div>
       <ul className="saved-list">
         {rows.map(({ entry, trend, reviewed }) => (
@@ -183,6 +234,7 @@ export function Saved() {
             reviewed={reviewed}
             selected={selected.has(entry.repo.id)}
             onToggleSelect={() => toggle(entry.repo.id)}
+            onRemove={() => remove(entry)}
           />
         ))}
       </ul>

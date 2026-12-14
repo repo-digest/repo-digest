@@ -129,6 +129,7 @@ Current stars and the daily trend (FR-021b) come from the pipeline's `snapshots/
                       ▲                                  │
                       └────────── save again ────────────┘
 undo of a digest save: swipe → "none", saved.removed → true
+undo of a remove:     saved.removed → false, swipe → the swipe it replaced (or "none"), re-stamped
 ```
 
 ### ProjectBrief

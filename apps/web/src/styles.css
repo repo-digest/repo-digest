@@ -573,6 +573,16 @@ main {
   color: var(--muted);
   font-size: 0.85rem;
 }
+.saved-notice.centered {
+  text-align: center;
+}
+.saved-notice .link-btn {
+  font-size: inherit;
+  padding: 0;
+}
+.link-btn.danger {
+  color: var(--skip);
+}
 .tag-editor {
   display: flex;
   flex-direction: column;

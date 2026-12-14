@@ -415,6 +415,20 @@ test('a row with a note and the note editor lay out cleanly on mobile', async ({
     18,
   );
 
+  // Add note on the left, Remove on the right, on one line.
+  const addNote = await first
+    .getByRole('button', { name: /^Add note on/ })
+    .boundingBox();
+  const remove = await first
+    .getByRole('button', { name: /^Remove / })
+    .boundingBox();
+  if (!addNote || !remove) throw new Error('actions not laid out');
+  expect(Math.abs(addNote.y - remove.y)).toBeLessThanOrEqual(1);
+  expect(Math.abs(addNote.x - trend.x)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(remove.x + remove.width - (toggle.x + toggle.width)),
+  ).toBeLessThanOrEqual(1);
+
   await first.getByRole('button', { name: /^Add note on/ }).click();
   const textarea = first.locator('.note-editor textarea');
   const body = await first.locator('.saved-body').boundingBox();
@@ -622,4 +636,109 @@ test('the paste verdicts panel lays out cleanly on mobile', async ({
     () => document.documentElement.scrollWidth - window.innerWidth,
   );
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test('removing a saved repo records a skip with its star gain, and can be undone (FR-019a)', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const files = await mockDataRepo(page);
+  files.set(
+    'state/swipes.json',
+    JSON.stringify({
+      version: 1,
+      swipes: {
+        '3': {
+          action: 'save',
+          at: t0,
+          matchedTags: ['react'],
+          gainAtSkip: null,
+        },
+      },
+    }),
+  );
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+
+  const names = page.locator('.saved-item .saved-head a');
+  const notice = page.locator('.saved-notice');
+  await page.getByRole('checkbox', { name: 'Select acme/rising' }).check();
+  await page.getByRole('button', { name: 'Remove acme/rising' }).click();
+  await expect(names).toHaveText([
+    'acme/falling',
+    'acme/no-snapshot',
+    'acme/small',
+  ]);
+  await expect(notice).toHaveText('Removed acme/rising. Undo');
+  // A removed repo leaves the selection too.
+  await expect(page.locator('.select-all')).toHaveText('Select all');
+  await page.screenshot({ path: 'test-results/saved-removed.png' });
+
+  // Undo puts it back where it was.
+  await notice.getByRole('button', { name: 'Undo' }).click();
+  await expect(notice).toHaveText('Restored acme/rising.');
+  await expect(names).toHaveText([
+    'acme/falling',
+    'acme/no-snapshot',
+    'acme/small',
+    'acme/rising',
+  ]);
+
+  await page.getByRole('button', { name: 'Remove acme/rising' }).click();
+  await expect(names).not.toContainText(['acme/rising']);
+
+  type Synced = {
+    saved: { saved: Record<string, { removed: { value: boolean } }> };
+    swipes: { swipes: Record<string, unknown> };
+  };
+  const synced = (): Synced => ({
+    saved: JSON.parse(files.get('state/saved.json') ?? '{}') as Synced['saved'],
+    swipes: JSON.parse(
+      files.get('state/swipes.json') ?? '{}',
+    ) as Synced['swipes'],
+  });
+  // Treated as skipped: the card's tags and the gain at removal, 7 x the last day's +120.
+  await expect
+    .poll(() => synced().swipes.swipes['3'], { timeout: 15_000 })
+    .toEqual(
+      expect.objectContaining({
+        action: 'skip',
+        matchedTags: ['react'],
+        gainAtSkip: 840,
+      }),
+    );
+  expect(synced().saved.saved['3']?.removed.value).toBe(true);
+  expect(synced().saved.saved['2']?.removed.value).toBe(false);
+
+  // Stays removed after a reload.
+  await page.reload();
+  await expect(names).toHaveText([
+    'acme/falling',
+    'acme/no-snapshot',
+    'acme/small',
+  ]);
+});
+
+test('removing the last saved repo still offers undo', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const files = await mockDataRepo(page);
+  const all = JSON.parse(files.get('state/saved.json') ?? '{}') as {
+    saved: Record<string, unknown>;
+  };
+  files.set(
+    'state/saved.json',
+    JSON.stringify({ version: 1, saved: { '1': all.saved['1'] } }),
+  );
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+
+  await page.getByRole('button', { name: 'Remove acme/small' }).click();
+  await expect(page.locator('.empty')).toHaveText(/Nothing saved yet/);
+  const notice = page.locator('.saved-notice');
+  await expect(notice).toHaveText('Removed acme/small. Undo');
+  await page.screenshot({ path: 'test-results/saved-removed-last.png' });
+  await notice.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.locator('.saved-item .saved-head a')).toHaveText([
+    'acme/small',
+  ]);
 });

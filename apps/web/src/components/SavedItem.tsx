@@ -1,5 +1,6 @@
 // T043: one saved repo row. Stars and trend (FR-021b), the reviewed mark (FR-021a), and inline
 // editing of its status and note (FR-019, FR-020), each saved as its own LWW field through the outbox.
+// Remove (T044, FR-019a) is handled by the list, which offers undo.
 import { useId, useState } from 'react';
 import {
   STATUS_LABELS,
@@ -79,12 +80,14 @@ export function SavedItem({
   reviewed,
   selected,
   onToggleSelect,
+  onRemove,
 }: {
   entry: SavedEntry;
   trend: StarTrend;
   reviewed: boolean;
   selected: boolean;
   onToggleSelect: () => void;
+  onRemove: () => void;
 }) {
   const { repo } = entry;
   const name = repo.nameWithOwner;
@@ -172,6 +175,14 @@ export function SavedItem({
               onClick={() => setEditingNote(true)}
             >
               {note ? 'Edit note' : 'Add note'}
+            </button>
+            <button
+              type="button"
+              className="link-btn danger"
+              aria-label={`Remove ${name}`}
+              onClick={onRemove}
+            >
+              Remove
             </button>
           </div>
         )}

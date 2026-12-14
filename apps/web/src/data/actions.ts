@@ -3,13 +3,18 @@ import {
   BATCH_SIZE,
   DEFAULT_WEIGHT,
   editSaved,
+  gainAtRemoval,
   gainValue,
   isValidWildcard,
   isWildcard,
   normalise,
+  removeSaved,
+  restoreSaved,
+  sgDate,
   type Card,
   type SavedEdit,
   type SavedEntry,
+  type SwipeEntry,
   type TagEntry,
 } from '@repo-digest/domain';
 import { getState, nowIso, setState } from './store';
@@ -136,4 +141,27 @@ export function revealMoreCards(): void {
   const shown = revealedExtra?.date === digest.date ? revealedExtra.count : 0;
   const count = Math.min(shown + BATCH_SIZE, digest.extraCards?.length ?? 0);
   setState({ revealedExtra: { date: digest.date, count } });
+}
+
+/** T044 / FR-019a: remove a saved repo and record a skip. Returns the swipe it replaced, for undo. */
+export function removeSavedRepo(
+  repoId: number,
+): { previous: SwipeEntry | null } | null {
+  const { saved, swipes, stars } = getState();
+  const entry = saved.saved[String(repoId)];
+  if (!entry) return null;
+  const gain = gainAtRemoval(stars, repoId, entry.repo.stars, sgDate());
+  const removal = removeSaved({ saved, swipes }, repoId, gain, nowIso());
+  if (!removal) return null;
+  commitLocal({ saved: removal.saved, swipes: removal.swipes });
+  return { previous: removal.previousSwipe };
+}
+
+export function undoRemoveSavedRepo(
+  repoId: number,
+  previous: SwipeEntry | null,
+): void {
+  const { saved, swipes } = getState();
+  const restored = restoreSaved({ saved, swipes }, repoId, previous, nowIso());
+  if (restored) commitLocal(restored);
 }
