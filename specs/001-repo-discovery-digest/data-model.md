@@ -117,7 +117,7 @@ The single source of truth for "saved" (R13).
 | `removed`  | `{ value: boolean; updatedAt: string }`  | LWW tombstone. Removing also writes a skip swipe (FR-019a) |
 | `reviewed` | `{ value: boolean; updatedAt: string }?` | LWW per field (FR-021a). Absent = not reviewed             |
 
-`isArchived` and `unavailable` (404) come from the pipeline's `meta/repo-status.json`. The PWA overlays them when showing saved repos.
+`isArchived` and `unavailable` come from the pipeline's `meta/repo-status.json`, rebuilt daily from the `nodes(ids)` refresh. A saved repo whose node no longer resolves (deleted, made private) is `unavailable` and keeps its last known `isArchived`. The PWA overlays both when showing saved repos, and the archived flag in the evaluation export (FR-021c) comes from there too.
 Current stars and the daily trend (FR-021b) come from the pipeline's `snapshots/stars.json`, which already refreshes saved repos every day (FR-008).
 
 **Status transitions**: `to-try` is the default. Any status can move to any other. No transition is blocked.

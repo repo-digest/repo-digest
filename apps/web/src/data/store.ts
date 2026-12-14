@@ -31,6 +31,8 @@ let state: AppState = {
   digestEtag: null,
   stars: null,
   starsEtag: null,
+  repoStatus: null,
+  repoStatusEtag: null,
   revealedExtra: null,
   lastDispatchDate: null,
   accessExpired: false,
@@ -59,6 +61,8 @@ export function setState(patch: Partial<AppState>): void {
     digestEtag: state.digestEtag,
     stars: state.stars,
     starsEtag: state.starsEtag,
+    repoStatus: state.repoStatus,
+    repoStatusEtag: state.repoStatusEtag,
     revealedExtra: state.revealedExtra,
     lastDispatchDate: state.lastDispatchDate,
   });

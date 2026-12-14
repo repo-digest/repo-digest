@@ -1,6 +1,6 @@
 // T043: one saved repo row. Stars and trend (FR-021b), the reviewed mark (FR-021a), and inline
 // editing of its status and note (FR-019, FR-020), each saved as its own LWW field through the outbox.
-// Remove (T044, FR-019a) is handled by the list, which offers undo.
+// Remove (T044, FR-019a) is handled by the list, which offers undo. Archived and unavailable badges (T042).
 import { useId, useState } from 'react';
 import {
   STATUS_LABELS,
@@ -78,6 +78,7 @@ export function SavedItem({
   entry,
   trend,
   reviewed,
+  unavailable,
   selected,
   onToggleSelect,
   onRemove,
@@ -85,6 +86,8 @@ export function SavedItem({
   entry: SavedEntry;
   trend: StarTrend;
   reviewed: boolean;
+  /** T042: the repo no longer resolves on GitHub (deleted, private, or out of reach). */
+  unavailable: boolean;
   selected: boolean;
   onToggleSelect: () => void;
   onRemove: () => void;
@@ -109,13 +112,31 @@ export function SavedItem({
       />
       <div className="saved-body">
         <div className="saved-head">
-          <a
-            href={`https://github.com/${name}`}
-            target="_blank"
-            rel="noreferrer noopener"
-          >
-            {name}
-          </a>
+          <div className="saved-title">
+            <a
+              href={`https://github.com/${name}`}
+              target="_blank"
+              rel="noreferrer noopener"
+            >
+              {name}
+            </a>
+            {repo.isArchived && (
+              <span
+                className="badge repo-state archived"
+                title="Archived on GitHub: read-only, no longer maintained"
+              >
+                Archived
+              </span>
+            )}
+            {unavailable && (
+              <span
+                className="badge repo-state unavailable"
+                title="No longer on GitHub, or made private"
+              >
+                Unavailable
+              </span>
+            )}
+          </div>
           <span className="saved-stars" title="Stars">
             <span aria-hidden="true">★</span> {count(trend.stars)}
           </span>
@@ -139,32 +160,34 @@ export function SavedItem({
         )}
         <div className="saved-foot">
           <Trend perDay={trend.perDay} />
-          <label className="visually-hidden" htmlFor={statusId}>
-            Status of {name}
-          </label>
-          <select
-            id={statusId}
-            className={`status-select ${status}`}
-            value={status}
-            onChange={(e) =>
-              editSavedRepo(repo.id, { status: e.target.value as Status })
-            }
-          >
-            {STATUSES.map((s) => (
-              <option key={s} value={s}>
-                {STATUS_LABELS[s]}
-              </option>
-            ))}
-          </select>
-          <button
-            type="button"
-            className="reviewed-toggle"
-            aria-pressed={reviewed}
-            aria-label={`Reviewed ${name}`}
-            onClick={() => setReviewed([repo.id], !reviewed)}
-          >
-            <span aria-hidden="true">{reviewed ? '✓' : '○'}</span> Reviewed
-          </button>
+          <div className="saved-controls">
+            <label className="visually-hidden" htmlFor={statusId}>
+              Status of {name}
+            </label>
+            <select
+              id={statusId}
+              className={`status-select ${status}`}
+              value={status}
+              onChange={(e) =>
+                editSavedRepo(repo.id, { status: e.target.value as Status })
+              }
+            >
+              {STATUSES.map((s) => (
+                <option key={s} value={s}>
+                  {STATUS_LABELS[s]}
+                </option>
+              ))}
+            </select>
+            <button
+              type="button"
+              className="reviewed-toggle"
+              aria-pressed={reviewed}
+              aria-label={`Reviewed ${name}`}
+              onClick={() => setReviewed([repo.id], !reviewed)}
+            >
+              <span aria-hidden="true">{reviewed ? '✓' : '○'}</span> Reviewed
+            </button>
+          </div>
         </div>
         {!editingNote && (
           <div className="saved-actions">

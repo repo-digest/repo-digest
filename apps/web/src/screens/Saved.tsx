@@ -2,11 +2,15 @@
 // and a JSON export of the picked repos for evaluation in a chat. Rows edit inline (T043, SavedItem),
 // and the chat's verdicts paste back in (FR-021d, PasteVerdicts).
 import { useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 import {
   evaluationExport,
   starTrend,
+  STATUS_LABELS,
+  STATUSES,
   type SavedEntry,
   type StarTrend,
+  type Status,
 } from '@repo-digest/domain';
 import { PasteVerdicts } from '../components/PasteVerdicts';
 import { SavedItem } from '../components/SavedItem';
@@ -23,10 +27,15 @@ interface Notice {
 }
 
 interface Row {
+  /** With `repo.isArchived` overlaid from meta/repo-status.json, so the badge and export agree. */
   entry: SavedEntry;
   trend: StarTrend;
   reviewed: boolean;
+  unavailable: boolean;
 }
+
+const isStatus = (v: string | null): v is Status =>
+  STATUSES.includes(v as Status);
 
 function NoticeLine({
   notice,
@@ -56,22 +65,31 @@ function NoticeLine({
 export function Saved() {
   const saved = useAppState((s) => s.saved.saved);
   const stars = useAppState((s) => s.stars);
+  const repoStatus = useAppState((s) => s.repoStatus);
   const tags = useAppState((s) => s.profile.tags);
+  // FR-021: the status filter lives in the URL, so it survives a reload and the back button.
+  const [params, setParams] = useSearchParams();
+  const raw = params.get('status');
+  const filter = isStatus(raw) ? raw : null;
   const [selected, setSelected] = useState<ReadonlySet<number>>(new Set());
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pasting, setPasting] = useState(false);
   const selectAll = useRef<HTMLInputElement>(null);
 
-  const rows: Row[] = Object.values(saved)
+  const all: Row[] = Object.values(saved)
     .filter((entry) => !entry.removed.value)
-    .map((entry) => ({
-      entry,
-      trend: starTrend(
-        stars?.repos[String(entry.repo.id)]?.history,
-        entry.repo.stars,
-      ),
-      reviewed: entry.reviewed?.value ?? false,
-    }))
+    .map((entry) => {
+      const key = String(entry.repo.id);
+      const status = repoStatus?.repos[key];
+      return {
+        entry: status
+          ? { ...entry, repo: { ...entry.repo, isArchived: status.isArchived } }
+          : entry,
+        trend: starTrend(stars?.repos[key]?.history, entry.repo.stars),
+        reviewed: entry.reviewed?.value ?? false,
+        unavailable: status?.unavailable ?? false,
+      };
+    })
     // Reviewed repos sink to the bottom; each group is by stars, highest first.
     .sort(
       (a, b) =>
@@ -79,6 +97,9 @@ export function Saved() {
         b.trend.stars - a.trend.stars ||
         a.entry.repo.nameWithOwner.localeCompare(b.entry.repo.nameWithOwner),
     );
+  const rows = filter
+    ? all.filter((r) => r.entry.status.value === filter)
+    : all;
   const picked = rows.filter((r) => selected.has(r.entry.repo.id));
   const allPicked = rows.length > 0 && picked.length === rows.length;
 
@@ -87,7 +108,7 @@ export function Saved() {
       selectAll.current.indeterminate = picked.length > 0 && !allPicked;
   }, [picked.length, allPicked]);
 
-  if (rows.length === 0)
+  if (all.length === 0)
     return (
       <>
         <p className="empty">
@@ -101,6 +122,11 @@ export function Saved() {
     const next = new Set(selected);
     if (!next.delete(id)) next.add(id);
     setSelected(next);
+    setNotice(null);
+  };
+  const setFilter = (next: Status | null) => {
+    setParams(next ? { status: next } : {}, { replace: true });
+    setSelected(new Set());
     setNotice(null);
   };
   const pick = (ids: number[]) => {
@@ -182,12 +208,36 @@ export function Saved() {
         />
       )}
       <div className="saved-toolbar">
+        <div
+          className="status-filter"
+          role="group"
+          aria-label="Filter by status"
+        >
+          {[null, ...STATUSES].map((s) => {
+            const n = s
+              ? all.filter((r) => r.entry.status.value === s).length
+              : all.length;
+            return (
+              <button
+                key={s ?? 'all'}
+                type="button"
+                className="filter-chip"
+                aria-pressed={filter === s}
+                onClick={() => setFilter(s)}
+              >
+                {s ? STATUS_LABELS[s] : 'All'}{' '}
+                <span className="filter-count">{n}</span>
+              </button>
+            );
+          })}
+        </div>
         <div className="saved-toolbar-row">
           <label className="select-all">
             <input
               ref={selectAll}
               type="checkbox"
               checked={allPicked}
+              disabled={rows.length === 0}
               onChange={() =>
                 pick(allPicked ? [] : rows.map((r) => r.entry.repo.id))
               }
@@ -225,13 +275,19 @@ export function Saved() {
         </div>
         <NoticeLine notice={notice} />
       </div>
+      {rows.length === 0 && filter && (
+        <p className="empty filtered">
+          No repos are marked {STATUS_LABELS[filter].toLowerCase()}.
+        </p>
+      )}
       <ul className="saved-list">
-        {rows.map(({ entry, trend, reviewed }) => (
+        {rows.map(({ entry, trend, reviewed, unavailable }) => (
           <SavedItem
             key={entry.repo.id}
             entry={entry}
             trend={trend}
             reviewed={reviewed}
+            unavailable={unavailable}
             selected={selected.has(entry.repo.id)}
             onToggleSelect={() => toggle(entry.repo.id)}
             onRemove={() => remove(entry)}

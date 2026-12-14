@@ -5,6 +5,7 @@ import type {
   DigestDate,
   DigestFile,
   ProfileFile,
+  RepoStatusFile,
   SavedFile,
   StarsFile,
   SwipesFile,
@@ -24,6 +25,9 @@ export interface PersistedState {
   stars: StarsFile | null;
   /** ETag of that file, so it is only downloaded again after the pipeline rewrites it. */
   starsEtag: string | null;
+  /** T042: archived / unavailable flags for saved repos, from the pipeline's meta/repo-status.json. */
+  repoStatus: RepoStatusFile | null;
+  repoStatusEtag: string | null;
   /** FR-005b: how many of that digest's extra cards this device has revealed. */
   revealedExtra: { date: DigestDate; count: number } | null;
   /** R2: at most one fallback dispatch per day per device. */

@@ -1,6 +1,7 @@
-// T032: collect → enrich → merge → refresh → snapshot → filter → score → summaries → write.
+// T032: collect → enrich → merge → refresh (+ repo status, T041) → snapshot → filter → score → summaries → write.
 import {
   emptyProfile,
+  emptyRepoStatus,
   emptySaved,
   emptyStars,
   emptySwipes,
@@ -25,6 +26,7 @@ import {
 } from '@repo-digest/domain';
 import { readData, writeData } from './data-files.js';
 import type { FetchLike, GitHubClient } from './github.js';
+import { buildRepoStatus } from './repo-status.js';
 import { errorMessage } from './result.js';
 import { updateSnapshots } from './snapshots.js';
 import { fetchGitHubTrending } from './sources/github-trending.js';
@@ -87,11 +89,12 @@ async function buildDigest(
   log: (m: string) => void,
 ): Promise<DigestFile> {
   const { dataDir, date, github } = opts;
-  const [profile, swipes, saved, stars] = await Promise.all([
+  const [profile, swipes, saved, stars, repoStatus] = await Promise.all([
     readData(dataDir, PATHS.profile, emptyProfile),
     readData(dataDir, PATHS.swipes, emptySwipes),
     readData(dataDir, PATHS.saved, emptySaved),
     readData(dataDir, PATHS.stars, emptyStars),
+    readData(dataDir, PATHS.repoStatus, emptyRepoStatus),
   ]);
   const weights = baseTagWeights(profile);
 
@@ -156,9 +159,12 @@ async function buildDigest(
         saved.saved[String(id)]?.repo.nodeId ?? stars.repos[String(id)]?.nodeId,
     )
     .filter((nodeId): nodeId is string => typeof nodeId === 'string');
-  const refreshed = [...(await github.reposByNodeIds(nodeIds)).values()].filter(
+  const byNodeId = await github.reposByNodeIds(nodeIds);
+  const refreshed = [...byNodeId.values()].filter(
     (r): r is Repository => r !== null,
   );
+  // Archived / unavailable for the saved list (T041); null = the node no longer resolves.
+  const nextRepoStatus = buildRepoStatus(saved, byNodeId, repoStatus);
 
   // Snapshot, then compute gains (the window excludes today, so order doesn't matter)
   const nextStars = updateSnapshots(
@@ -207,6 +213,7 @@ async function buildDigest(
   };
   if (!opts.dryRun) {
     await writeData(dataDir, PATHS.stars, nextStars);
+    await writeData(dataDir, PATHS.repoStatus, nextRepoStatus);
     await writeData(dataDir, PATHS.digest(date), digest);
   }
   return digest;

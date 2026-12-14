@@ -2,6 +2,7 @@
 import {
   addDays,
   emptyProfile,
+  emptyRepoStatus,
   emptySaved,
   emptyStars,
   emptySwipes,
@@ -13,6 +14,8 @@ import {
   sgDate,
   stableStringify,
   type DigestFile,
+  type RepoStatusFile,
+  type StarsFile,
 } from '@repo-digest/domain';
 import { maybeDispatchDigest } from './digest-fallback';
 import {
@@ -73,6 +76,7 @@ async function run(): Promise<void> {
     await pushLocalChanges(client);
     await refreshDigest(client);
     await refreshStars(client);
+    await refreshRepoStatus(client);
     await maybeDispatchDigest(client);
     setState({ syncStatus: 'idle', lastSyncedAt: nowIso() });
   } catch (error) {
@@ -202,20 +206,46 @@ async function refreshDigest(client: DataRepoClient): Promise<void> {
   }
 }
 
-/** FR-021b: the pipeline rewrites stars.json once a day, so a conditional read is usually a free 304. */
-async function refreshStars(client: DataRepoClient): Promise<void> {
-  const { stars, starsEtag } = getState();
+/**
+ * Pipeline-written files the PWA only reads. The pipeline rewrites them once a day, so a conditional
+ * read is usually a free 304. A missing file clears the cached copy.
+ */
+async function refreshPipelineFile<T extends { version: number }>(
+  client: DataRepoClient,
+  path: string,
+  empty: () => T,
+  cached: { value: T | null; etag: string | null },
+  store: (value: T | null, etag: string | null) => void,
+): Promise<void> {
   const found = await client.readFileIfChanged(
-    PATHS.stars,
-    stars ? starsEtag : null,
+    path,
+    cached.value ? cached.etag : null,
   );
   if (found === 'unchanged') return;
-  setState(
-    found === null
-      ? { stars: null, starsEtag: null }
-      : {
-          stars: parseFile(PATHS.stars, found.text, emptyStars),
-          starsEtag: found.etag,
-        },
+  if (found === null) store(null, null);
+  else store(parseFile(path, found.text, empty), found.etag);
+}
+
+/** FR-021b: current stars and the daily trend of saved repos. */
+function refreshStars(client: DataRepoClient): Promise<void> {
+  const { stars, starsEtag } = getState();
+  return refreshPipelineFile<StarsFile>(
+    client,
+    PATHS.stars,
+    emptyStars,
+    { value: stars, etag: starsEtag },
+    (value, etag) => setState({ stars: value, starsEtag: etag }),
+  );
+}
+
+/** T042: archived / unavailable badges on saved repos. */
+function refreshRepoStatus(client: DataRepoClient): Promise<void> {
+  const { repoStatus, repoStatusEtag } = getState();
+  return refreshPipelineFile<RepoStatusFile>(
+    client,
+    PATHS.repoStatus,
+    emptyRepoStatus,
+    { value: repoStatus, etag: repoStatusEtag },
+    (value, etag) => setState({ repoStatus: value, repoStatusEtag: etag }),
   );
 }

@@ -742,3 +742,211 @@ test('removing the last saved repo still offers undo', async ({ page }) => {
     'acme/small',
   ]);
 });
+
+/** acme/falling (2) is archived upstream, acme/no-snapshot (4) is gone, acme/small (1) was tried. */
+async function withRepoStatus(files: Map<string, string>): Promise<void> {
+  files.set(
+    'meta/repo-status.json',
+    JSON.stringify({
+      version: 1,
+      repos: {
+        '1': { isArchived: false, unavailable: false },
+        '2': { isArchived: true, unavailable: false },
+        '3': { isArchived: false, unavailable: false },
+        '4': { isArchived: false, unavailable: true },
+      },
+    }),
+  );
+  const saved = JSON.parse(files.get('state/saved.json') ?? '{}') as {
+    saved: Record<string, { status: { value: string; updatedAt: string } }>;
+  };
+  const small = saved.saved['1'];
+  if (small) small.status = { value: 'tried', updatedAt: t0 };
+  files.set('state/saved.json', JSON.stringify(saved));
+}
+
+test('archived and unavailable repos are badged, and the list filters by status (T042)', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const files = await mockDataRepo(page);
+  await withRepoStatus(files);
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+
+  const row = (name: string) =>
+    page.locator('.saved-item').filter({ hasText: name });
+  await expect(row('acme/falling').locator('.badge.archived')).toHaveText(
+    'Archived',
+  );
+  await expect(
+    row('acme/no-snapshot').locator('.badge.unavailable'),
+  ).toHaveText('Unavailable');
+  await expect(row('acme/small').locator('.badge')).toHaveCount(0);
+  await expect(row('acme/rising').locator('.badge')).toHaveCount(0);
+
+  const filters = page.getByRole('group', { name: 'Filter by status' });
+  await expect(filters.getByRole('button')).toHaveText([
+    'All 4',
+    'To try 3',
+    'Tried 1',
+    'Using 0',
+    'Dropped 0',
+  ]);
+  await expect(filters.getByRole('button', { name: /^All/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await page.screenshot({ path: 'test-results/saved-badges.png' });
+
+  // The export reports the current archived flag, not the one at save time.
+  await page.getByRole('checkbox', { name: 'Select acme/falling' }).check();
+  await page.getByRole('button', { name: 'Copy JSON' }).click();
+  const exported = JSON.parse(
+    await page.evaluate(() => navigator.clipboard.readText()),
+  ) as { repos: { name: string; archived: boolean }[] };
+  expect(exported.repos).toEqual([
+    expect.objectContaining({ name: 'acme/falling', archived: true }),
+  ]);
+
+  const names = page.locator('.saved-item .saved-head a');
+  await filters.getByRole('button', { name: /^Tried/ }).click();
+  await expect(names).toHaveText(['acme/small']);
+  // Changing the filter clears the selection, and select all only takes what is shown.
+  await expect(page.locator('.select-all')).toHaveText('Select all');
+  await page.locator('.select-all input').check();
+  await expect(page.locator('.select-all')).toHaveText('1 selected');
+  expect(page.url()).toContain('status=tried');
+
+  // The filter survives a reload.
+  await page.reload();
+  await expect(names).toHaveText(['acme/small']);
+  await expect(filters.getByRole('button', { name: /^Tried/ })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+
+  await filters.getByRole('button', { name: /^Using/ }).click();
+  await expect(names).toHaveCount(0);
+  await expect(page.locator('.empty.filtered')).toHaveText(
+    'No repos are marked using.',
+  );
+  await expect(page.locator('.select-all input')).toBeDisabled();
+  await page.screenshot({ path: 'test-results/saved-filter-empty.png' });
+
+  // A status change moves the repo between filters right away.
+  await filters.getByRole('button', { name: /^To try/ }).click();
+  await expect(names).toHaveText([
+    'acme/falling',
+    'acme/no-snapshot',
+    'acme/rising',
+  ]);
+  await page
+    .getByRole('combobox', { name: 'Status of acme/falling' })
+    .selectOption('using');
+  await expect(names).toHaveText(['acme/no-snapshot', 'acme/rising']);
+  await expect(filters.getByRole('button')).toHaveText([
+    'All 4',
+    'To try 2',
+    'Tried 1',
+    'Using 1',
+    'Dropped 0',
+  ]);
+  await page.screenshot({ path: 'test-results/saved-filter.png' });
+
+  await filters.getByRole('button', { name: /^All/ }).click();
+  await expect(names).toHaveCount(4);
+  expect(page.url()).not.toContain('status=');
+});
+
+test('filter chips and badges lay out cleanly on mobile', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  const files = await mockDataRepo(page);
+  await withRepoStatus(files);
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+
+  const chips = page.locator('.filter-chip');
+  await expect(chips).toHaveCount(5);
+  // All five chips fit on one line inside the content width, no scrolling needed.
+  const list = await page.locator('.saved-list').boundingBox();
+  const boxes = await Promise.all(
+    (await chips.all()).map((c) => c.boundingBox()),
+  );
+  if (!list || boxes.some((b) => !b)) throw new Error('chips not laid out');
+  const [first, last] = [boxes[0], boxes.at(-1)];
+  if (!first || !last) throw new Error('chips not laid out');
+  expect(Math.abs(first.x - list.x)).toBeLessThanOrEqual(1);
+  expect(
+    Math.abs(last.x + last.width - (list.x + list.width)),
+  ).toBeLessThanOrEqual(1);
+  for (const b of boxes)
+    expect(Math.abs((b?.y ?? 0) - first.y)).toBeLessThanOrEqual(1);
+
+  // A badge sits on the name's line and the stars stay right-aligned.
+  const falling = page
+    .locator('.saved-item')
+    .filter({ hasText: 'acme/falling' });
+  const name = await falling.locator('.saved-head a').boundingBox();
+  const badge = await falling.locator('.badge.archived').boundingBox();
+  const starsBox = await falling.locator('.saved-stars').boundingBox();
+  const card = await falling.boundingBox();
+  if (!name || !badge || !starsBox || !card)
+    throw new Error('row not laid out');
+  expect(badge.x).toBeGreaterThan(name.x + name.width);
+  expect(
+    Math.abs(badge.y + badge.height / 2 - (name.y + name.height / 2)),
+  ).toBeLessThanOrEqual(3);
+  expect(badge.x + badge.width).toBeLessThan(starsBox.x);
+  expect(
+    card.x + card.width - (starsBox.x + starsBox.width),
+  ).toBeLessThanOrEqual(18);
+
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - window.innerWidth,
+  );
+  expect(overflow).toBeLessThanOrEqual(0);
+
+  // On a narrower phone the chips wrap instead of overflowing.
+  await page.setViewportSize({ width: 320, height: 700 });
+  const group = await page.locator('.status-filter').boundingBox();
+  const narrowList = await page.locator('.saved-list').boundingBox();
+  if (!group || !narrowList) throw new Error('filter not laid out');
+  expect(group.x + group.width).toBeLessThanOrEqual(
+    narrowList.x + narrowList.width + 1,
+  );
+  for (const chip of await chips.all()) {
+    const b = await chip.boundingBox();
+    expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual(
+      narrowList.x + narrowList.width + 1,
+    );
+  }
+  // Toolbar buttons stay on one line, and row controls stay inside their cards.
+  const copyBox = await page
+    .getByRole('button', { name: 'Copy JSON' })
+    .boundingBox();
+  const markBox = await page
+    .getByRole('button', { name: 'Mark reviewed', exact: true })
+    .boundingBox();
+  expect(markBox?.height).toBe(copyBox?.height);
+  for (const item of await page.locator('.saved-item').all()) {
+    const cardBox = await item.boundingBox();
+    for (const control of await item
+      .locator('.trend, .status-select, .reviewed-toggle')
+      .all()) {
+      const b = await control.boundingBox();
+      expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual(
+        (cardBox?.x ?? 0) + (cardBox?.width ?? 0),
+      );
+      expect(b?.height).toBeLessThanOrEqual(30); // not wrapped onto two lines
+    }
+  }
+  await page.screenshot({ path: 'test-results/saved-filter-320.png' });
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+});
