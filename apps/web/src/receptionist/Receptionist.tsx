@@ -107,7 +107,7 @@ export function Receptionist({ placement }: { placement: 'tabs' | 'bottom' }) {
   return (
     <aside
       ref={dock}
-      className={`receptionist at-${placement}${minimized ? ' minimized' : ''}`}
+      className={`receptionist at-${placement} avatar-${avatar}${minimized ? ' minimized' : ''}`}
       aria-label="Guild receptionist"
     >
       <p className="visually-hidden" aria-live="polite">

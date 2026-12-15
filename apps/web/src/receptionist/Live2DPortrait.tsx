@@ -40,6 +40,7 @@ export function Live2DPortrait({
         avatarRef.current = loaded;
         loaded.say(latest.current.mood, latest.current.lineId);
         loaded.setTalking(latest.current.talking);
+        loaded.resize();
       })
       .catch((error: unknown) => {
         console.warn('Live2D receptionist failed to load', error);
@@ -49,8 +50,11 @@ export function Live2DPortrait({
       avatar?.lookAt(event.clientX, event.clientY);
     if (!reducedMotion)
       window.addEventListener('pointermove', onMove, { passive: true });
+    const resized = new ResizeObserver(() => avatar?.resize());
+    resized.observe(host);
     return () => {
       cancelled = true;
+      resized.disconnect();
       window.removeEventListener('pointermove', onMove);
       avatar?.destroy();
       avatarRef.current = null;

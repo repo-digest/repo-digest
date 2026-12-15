@@ -1,15 +1,12 @@
 /* Mira stands behind the counter: the tab bar on app screens, a plank of her own on setup. */
 :root {
   --tabs-h: calc(4rem + 2px + env(safe-area-inset-bottom));
-  --mira-w: 7.25rem;
+  /* Her width: as big as the screen allows while leaving her bubble room (and, on a short screen such
+     as a phone held sideways, leaving room for the content), up to 13rem on a tablet. */
+  --mira-w: clamp(7.5rem, min(36vw, 28dvh), 13rem);
   /* How much of her sits behind the counter. */
   --mira-tuck: 1rem;
-  --mira-setup-w: 8.5rem; /* setup has room to spare */
-}
-@media (min-width: 48rem) {
-  :root {
-    --mira-w: 8rem;
-  }
+  --mira-setup-w: clamp(8.5rem, 40vw, 11rem); /* setup has room to spare */
 }
 
 .receptionist {
@@ -21,7 +18,11 @@
   display: flex;
   align-items: flex-end;
   gap: 0.35rem;
-  padding: 0 0.75rem;
+  /* Her stage's height (declared here, so it follows the placement's own --mira-w), and where she
+     stands from the dock's left edge. */
+  --mira-h: calc(var(--mira-w) * 1.2);
+  --dock-pad: 0.75rem;
+  padding: 0 var(--dock-pad);
   pointer-events: none;
 }
 .receptionist.at-tabs {
@@ -63,7 +64,7 @@
   border: 0;
   background: none;
   cursor: pointer;
-  height: calc(var(--mira-w) * 1.2);
+  height: var(--mira-h);
   -webkit-tap-highlight-color: transparent;
   transition: height 420ms var(--ease);
 }
@@ -83,16 +84,26 @@
 /* The Live2D model's stage: full height even when the button clips it while she's tucked away. */
 .mira-stage {
   width: 100%;
-  height: calc(var(--mira-w) * 1.2);
+  height: var(--mira-h);
 }
 .mira-canvas {
   display: block;
   width: 100%;
   height: 100%;
+  /* Her wand and spells can swing past the stage's sides: fade them out rather than cut them off. */
+  mask-image: linear-gradient(
+    to right,
+    transparent,
+    #000 9%,
+    #000 93%,
+    transparent
+  );
   filter: drop-shadow(0 6px 10px rgb(0 0 0 / 0.45));
 }
 .mira-bounce {
   display: block;
+  /* The drawing is 1.2 times as tall as wide: on a taller stage she stands on its floor. */
+  padding-top: calc(var(--mira-h) - var(--mira-w) * 1.2);
   animation: mira-bounce 420ms var(--ease);
 }
 .mira {
@@ -283,8 +294,8 @@
 
 .mira-hide {
   position: absolute;
-  left: calc(0.75rem + var(--mira-w) - 1.6rem);
-  bottom: calc(var(--mira-w) * 1.2 - var(--mira-tuck) - 1.4rem);
+  left: calc(var(--dock-pad) + var(--mira-w) - 1.6rem);
+  bottom: calc(var(--mira-h) - var(--mira-tuck) - 1.4rem);
   display: grid;
   place-items: center;
   width: 1.6rem;
@@ -314,6 +325,53 @@
 }
 .setup-page {
   padding-bottom: calc(var(--dock-h, calc(var(--mira-setup-w) * 1.2)) + 1rem);
+}
+
+/* Wide screens have room beside the content: she stands there, tall, behind the counter, with her
+   bubble over her head, and the content needs no room kept for her. */
+@media (min-width: 72rem) {
+  .receptionist,
+  .receptionist.at-bottom {
+    --mira-w: min(
+      22rem,
+      50vw - 17rem - 2.5rem,
+      (100dvh - var(--tabs-h) - 14rem) / 1.5
+    );
+    --mira-h: calc(var(--mira-w) * 1.5);
+    --dock-pad: calc(50vw - 17rem - var(--mira-w) - 1rem);
+    left: 0;
+    right: 0;
+    translate: none;
+    width: auto;
+    flex-direction: column-reverse;
+    align-items: flex-start;
+    gap: 0.6rem;
+  }
+  .receptionist .mira-bubble {
+    flex: none;
+    width: var(--mira-w);
+    margin: 0;
+  }
+  /* The tail points down at her. */
+  .receptionist .mira-bubble::before {
+    left: calc(50% - 0.4rem);
+    bottom: -0.45rem;
+    border-left: 0;
+    border-right: 1px solid var(--parch-edge);
+  }
+  /* Tucked away, her hat and eyes still peek over the counter. */
+  .receptionist.minimized .mira-portrait {
+    height: calc(var(--mira-w) * 0.45 + var(--mira-tuck));
+  }
+  .receptionist.avatar-svg.minimized .mira-portrait {
+    height: calc(var(--mira-h) - var(--mira-w) * 0.65 + var(--mira-tuck));
+  }
+  .app.with-mira main {
+    padding-bottom: 6.5rem;
+  }
+  .setup-page {
+    padding-bottom: 1rem;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

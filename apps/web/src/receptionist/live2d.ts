@@ -35,7 +35,12 @@ const GESTURES = [0, 1, 2];
 const MAGIC = [3, 4, 5];
 
 /** Part of the model shown in the dock: from the hat down to the chest, as fractions of its height. */
-const FRAME = { top: 0.06, height: 0.44 };
+/**
+ * How to frame her, as fractions of the model's height: what's cut off above her hat, and how much of
+ * her the canvas shows, from a close bust in the squat dock (height/width 1.2) to down past her waist
+ * on the tall stage beside the content on wide screens (1.5).
+ */
+const FRAME = { top: 0.05, bust: 0.38, tall: 0.62 };
 
 /** Live2D renders with WebGL 2. */
 export const supportsLive2D = () =>
@@ -47,6 +52,8 @@ export interface Live2DAvatar {
   setTalking(talking: boolean): void;
   /** Look toward a point on screen, in client coordinates. */
   lookAt(clientX: number, clientY: number): void;
+  /** Fit the stage's new size (it changes with the viewport). */
+  resize(): void;
   destroy(): void;
 }
 
@@ -109,12 +116,19 @@ export async function mountLive2D(
   model.setRenderer(app.renderer);
   app.stage.addChild(model);
 
-  // Frame the bust: scale so FRAME.height of the model fills the canvas, centered.
   const natural = { w: model.width, h: model.height };
-  const scale = height / (natural.h * FRAME.height);
-  model.scale.set(scale);
   model.anchor.set(0.5, 0);
-  model.position.set(width / 2, -natural.h * scale * FRAME.top);
+  let size = { width, height };
+  const frame = () => {
+    const shown = Math.min(
+      FRAME.tall,
+      Math.max(FRAME.bust, FRAME.bust + (size.height / size.width - 1.2) * 0.8),
+    );
+    const scale = size.height / (natural.h * shown);
+    model.scale.set(scale);
+    model.position.set(size.width / 2, -natural.h * scale * FRAME.top);
+  };
+  frame();
 
   // Lip sync: drive the mouth's "A" shape every frame, after motions have set their values.
   const core = model.internalModel?.coreModel as
@@ -159,6 +173,14 @@ export async function mountLive2D(
       const box = canvas.getBoundingClientRect();
       // focus() takes stage coordinates; aim at a point relative to her face.
       model.focus(clientX - box.left, clientY - box.top);
+    },
+    resize() {
+      const next = { width: canvas.clientWidth, height: canvas.clientHeight };
+      if (!next.width || !next.height) return; // hidden: keep the last size
+      if (next.width === size.width && next.height === size.height) return;
+      size = next;
+      app.renderer.resize(size.width, size.height);
+      frame();
     },
     destroy() {
       // The model first, while the ticker it unregisters from still exists. Its texture stays in Pixi's
