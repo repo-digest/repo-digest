@@ -163,6 +163,23 @@ for (const [name, width, height] of [
     if (!mira || !save) throw new Error('not laid out');
     expect(save.y + save.height).toBeLessThanOrEqual(mira.y);
 
+    // A long line stands taller than she does, and the page still scrolls clear of it: after a
+    // skip, her five-line remark on the wildcard doesn't cover the Undo button. (Retried: the room
+    // for her catches up a frame after the bubble resizes.)
+    await page.getByRole('button', { name: 'Skip', exact: true }).click();
+    await expect(receptionist(page).locator('[aria-live]')).toContainText(
+      'wildcard',
+    );
+    await expect(async () => {
+      await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+      const bubble = await page.locator('.mira-bubble').boundingBox();
+      const undo = await page
+        .getByRole('button', { name: 'Undo skip' })
+        .boundingBox();
+      if (!bubble || !undo) throw new Error('not laid out');
+      expect(undo.y + undo.height).toBeLessThanOrEqual(bubble.y);
+    }).toPass({ timeout: 3000 });
+
     // She stays inside the viewport and never causes sideways scrolling.
     expect(mira.x).toBeGreaterThanOrEqual(0);
     expect(

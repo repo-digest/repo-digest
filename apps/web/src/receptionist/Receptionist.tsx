@@ -2,7 +2,7 @@
 // when its licensed files are present locally, otherwise the drawn one (Mira). A line types out while her
 // mouth moves, then the bubble fades after a reading pause so it never sits on top of the page for long.
 // Tapping her brings the line back (or, while it's showing, gets a reaction); she can be tucked away.
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useReducedMotion } from 'motion/react';
 import { lines } from './lines';
 import { useAppState } from '../data/store';
@@ -30,6 +30,23 @@ export function Receptionist({ placement }: { placement: 'tabs' | 'bottom' }) {
   const shown = reduced ? length : typed.id === line.id ? typed.count : 0;
   const done = shown >= length;
   const bubbleUp = fadedId !== line.id;
+  const dock = useRef<HTMLElement>(null);
+
+  // Publish her real height, speech bubble included (a long line stands taller than she does), so
+  // screens can reserve room to scroll their content clear of her.
+  useEffect(() => {
+    const el = dock.current;
+    if (!el) return;
+    const root = document.documentElement.style;
+    const observer = new ResizeObserver(() =>
+      root.setProperty('--dock-h', `${el.offsetHeight}px`),
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      root.removeProperty('--dock-h');
+    };
+  }, []);
 
   useEffect(() => {
     if (reduced) return;
@@ -70,6 +87,7 @@ export function Receptionist({ placement }: { placement: 'tabs' | 'bottom' }) {
 
   return (
     <aside
+      ref={dock}
       className={`receptionist at-${placement}${minimized ? ' minimized' : ''}`}
       aria-label="Guild receptionist"
     >

@@ -305,12 +305,15 @@
   background: var(--wood-700);
 }
 
-/* Room for her at the bottom of every screen, so content can always scroll clear of her. */
+/* Room for her at the bottom of every screen, so content can always scroll clear of her and her
+   speech bubble. --dock-h is her measured height (see Receptionist.tsx); the fallback is her own. */
 .app.with-mira main {
-  padding-bottom: calc(var(--tabs-h) + var(--mira-w) * 1.2);
+  padding-bottom: calc(
+    var(--tabs-h) + var(--dock-h, calc(var(--mira-w) * 1.2))
+  );
 }
 .setup-page {
-  padding-bottom: calc(var(--mira-setup-w) * 1.2 + 1rem);
+  padding-bottom: calc(var(--dock-h, calc(var(--mira-setup-w) * 1.2)) + 1rem);
 }
 
 @media (prefers-reduced-motion: reduce) {
