@@ -1,6 +1,7 @@
 // T019 (token) + T035 (tags) / FR-030, FR-030a
-import { useState, type FormEvent } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { useNavigate } from 'react-router';
+import { CrestIcon } from '../components/Icons';
 import { TagEditor, useActiveTags } from '../components/TagEditor';
 import {
   AccessError,
@@ -10,10 +11,18 @@ import {
 } from '../data/github-client';
 import { getState, setState, useAppState } from '../data/store';
 import { syncNow } from '../data/sync';
+import { lines } from '../receptionist/lines';
+import { Receptionist } from '../receptionist/Receptionist';
+import { say } from '../receptionist/store';
 
 export function Setup() {
   const token = useAppState((s) => s.token);
-  return token ? <TagStep /> : <TokenStep />;
+  return (
+    <div className="setup-page">
+      {token ? <TagStep /> : <TokenStep />}
+      <Receptionist placement="bottom" />
+    </div>
+  );
 }
 
 function TokenStep() {
@@ -21,6 +30,7 @@ function TokenStep() {
   const [value, setValue] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  useEffect(() => say(lines.setupToken(accessExpired)), [accessExpired]);
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
@@ -43,7 +53,11 @@ function TokenStep() {
 
   return (
     <form className="setup" onSubmit={submit}>
-      <h1>{accessExpired ? 'Access expired' : 'Set up this device'}</h1>
+      <div className="screen-header">
+        <CrestIcon />
+        <span className="eyebrow">Guild registration</span>
+        <h1>{accessExpired ? 'Access expired' : 'Set up this device'}</h1>
+      </div>
       {accessExpired && (
         <p className="note">
           Paste a new token. Changes made meanwhile are kept and will sync.
@@ -78,10 +92,15 @@ function TokenStep() {
 function TagStep() {
   const navigate = useNavigate();
   const active = useActiveTags();
+  useEffect(() => say(lines.setupTags()), []);
 
   return (
     <div className="setup">
-      <h1>Your interests</h1>
+      <div className="screen-header">
+        <CrestIcon />
+        <span className="eyebrow">Choose your calling</span>
+        <h1>Your interests</h1>
+      </div>
       <p>
         Search and pick the GitHub topics you care about, e.g. react, nestjs,
         typescript. Cards show which ones match.

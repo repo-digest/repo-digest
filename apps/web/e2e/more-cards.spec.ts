@@ -106,6 +106,8 @@ test('after the daily cards, the user can ask for more, 10 at a time', async ({
   const skip = page.getByRole('button', { name: 'Skip', exact: true });
 
   await expect(left).toHaveText('2 left');
+  // +50 stars a week is a rank D quest.
+  await expect(page.getByRole('img', { name: 'Rank D quest' })).toBeVisible();
   await expect(more).toHaveCount(0); // only offered once today's cards are done
   await skip.click();
   await skip.click();

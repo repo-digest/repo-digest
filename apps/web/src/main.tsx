@@ -1,5 +1,5 @@
 // T018: app shell. Hash routing so GitHub Pages deep links work without a 404 fallback.
-import { StrictMode } from 'react';
+import { StrictMode, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
   createHashRouter,
@@ -8,28 +8,44 @@ import {
   Outlet,
   RouterProvider,
 } from 'react-router';
+import {
+  BannerIcon,
+  ChestIcon,
+  CrestIcon,
+  ScrollIcon,
+} from './components/Icons';
 import { hydrate, useAppState } from './data/store';
+import { lines } from './receptionist/lines';
+import { Receptionist } from './receptionist/Receptionist';
+import { say, useReceptionist } from './receptionist/store';
 import { startSyncTriggers } from './data/sync';
 import { NotYet } from './screens/NotYet';
 import { Saved } from './screens/Saved';
 import { Setup } from './screens/Setup';
 import { Tags } from './screens/Tags';
 import { Today } from './screens/Today';
+import '@fontsource-variable/cinzel/wght.css';
+import '@fontsource-variable/crimson-pro/wght.css';
+import '@fontsource-variable/crimson-pro/wght-italic.css';
 import './styles.css';
 
 function Layout() {
   const syncStatus = useAppState((s) => s.syncStatus);
+  const { minimized } = useReceptionist();
+  useEffect(() => {
+    if (syncStatus === 'offline' || syncStatus === 'error')
+      say(lines.sync(syncStatus));
+  }, [syncStatus]);
   return (
-    <div className="app">
-      <main>
-        <Outlet />
-      </main>
-      <nav className="tabs">
-        <NavLink to="/" end>
-          Today
-        </NavLink>
-        <NavLink to="/saved">Saved</NavLink>
-        <NavLink to="/tags">Tags</NavLink>
+    <div className={`app${minimized ? '' : ' with-mira'}`}>
+      <header className="guild-sign">
+        <span className="guild-mark">
+          <CrestIcon />
+        </span>
+        <span className="guild-name">
+          Repo Digest
+          <span className="guild-sub">Adventurers&apos; Guild</span>
+        </span>
         <span className={`sync ${syncStatus}`} aria-live="polite">
           {syncStatus === 'syncing'
             ? 'Syncing…'
@@ -39,7 +55,25 @@ function Layout() {
                 ? 'Sync failed'
                 : ''}
         </span>
+      </header>
+      <main>
+        <Outlet />
+      </main>
+      <nav className="tabs">
+        <NavLink to="/" end>
+          <ScrollIcon />
+          Today
+        </NavLink>
+        <NavLink to="/saved">
+          <ChestIcon />
+          Saved
+        </NavLink>
+        <NavLink to="/tags">
+          <BannerIcon />
+          Tags
+        </NavLink>
       </nav>
+      <Receptionist placement="tabs" />
     </div>
   );
 }

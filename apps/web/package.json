@@ -4,9 +4,13 @@
   "private": true,
   "type": "module",
   "dependencies": {
+    "@fontsource-variable/cinzel": "^5.3.1",
+    "@fontsource-variable/crimson-pro": "^5.3.1",
+    "@naari3/pixi-live2d-display": "^1.2.5",
     "@repo-digest/domain": "*",
     "idb-keyval": "^6.2.0",
     "motion": "^12.0.0",
+    "pixi.js": "^8.23.0",
     "react": "^19.0.0",
     "react-dom": "^19.0.0",
     "react-router": "^7.0.0"

@@ -1,5 +1,7 @@
 // T036 / FR-010–FR-013. All repo text is rendered as plain text (R14).
 import type { Card, Sighting, Source, StarGain } from '@repo-digest/domain';
+import { CoinIcon, ExternalIcon, SparkleIcon } from './Icons';
+import { QuestRank } from './QuestRank';
 
 const SOURCE_LABEL: Record<Source, string> = {
   'github-trending': 'GitHub Trending',
@@ -37,10 +39,26 @@ export function SwipeCard({ card }: { card: Card }) {
   const { repo } = card;
   return (
     <article className="card">
-      {card.isWildcard && <span className="badge wildcard">Wildcard</span>}
+      <div className="card-head">
+        {card.isWildcard ? (
+          <span className="badge wildcard">
+            <SparkleIcon />
+            Wildcard
+          </span>
+        ) : (
+          <span className="card-kind">Guild request</span>
+        )}
+        <QuestRank gain={card.gain} />
+      </div>
       <h2 className="card-title">{repo.nameWithOwner}</h2>
       <p className="card-summary">{card.summary}</p>
-      <p className="card-gain">{gainLabel(card.gain, card.sightings)}</p>
+      <p className="card-gain">
+        <CoinIcon />
+        <span>
+          <span className="card-gain-label">Bounty </span>
+          {gainLabel(card.gain, card.sightings)}
+        </span>
+      </p>
       <ul className="chips" aria-label="Spotted on">
         {card.sightings.map((s) => (
           <li key={s.source} className="chip source">
@@ -66,7 +84,8 @@ export function SwipeCard({ card }: { card: Card }) {
         target="_blank"
         rel="noreferrer noopener"
       >
-        Open on GitHub ↗
+        Open on GitHub
+        <ExternalIcon />
       </a>
     </article>
   );

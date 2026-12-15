@@ -20,6 +20,8 @@ import {
   undoRemoveSavedRepo,
 } from '../data/actions';
 import { nowIso, useAppState } from '../data/store';
+import { lines } from '../receptionist/lines';
+import { say } from '../receptionist/store';
 
 interface Notice {
   text: string;
@@ -75,6 +77,7 @@ export function Saved() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [pasting, setPasting] = useState(false);
   const selectAll = useRef<HTMLInputElement>(null);
+  const greeted = useRef(false);
 
   const all: Row[] = Object.values(saved)
     .filter((entry) => !entry.removed.value)
@@ -102,6 +105,13 @@ export function Saved() {
     : all;
   const picked = rows.filter((r) => selected.has(r.entry.repo.id));
   const allPicked = rows.length > 0 && picked.length === rows.length;
+
+  const unreviewed = all.filter((r) => !r.reviewed).length;
+  useEffect(() => {
+    if (greeted.current) return;
+    greeted.current = true;
+    say(lines.saved(all.length, unreviewed));
+  }, [all.length, unreviewed]);
 
   useEffect(() => {
     if (selectAll.current)
@@ -182,7 +192,10 @@ export function Saved() {
   return (
     <>
       <header className="screen-header saved-header">
-        <h1>Saved</h1>
+        <div>
+          <span className="eyebrow">Treasure ledger</span>
+          <h1>Saved</h1>
+        </div>
         {!pasting && (
           <button
             type="button"

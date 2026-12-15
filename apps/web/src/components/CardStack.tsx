@@ -1,9 +1,12 @@
 // T037 / FR-014, FR-015: drag right to save, left to skip; buttons for the same; one-level undo.
 import { useState } from 'react';
-import { motion, type PanInfo } from 'motion/react';
+import { MotionConfig, motion, type PanInfo } from 'motion/react';
 import type { Card } from '@repo-digest/domain';
 import { recordSwipe, undoSwipe, type SwipeChoice } from '../data/actions';
+import { SaveIcon, SkipIcon, TankardIcon, UndoIcon } from './Icons';
 import { SwipeCard } from './SwipeCard';
+import { lines } from '../receptionist/lines';
+import { say } from '../receptionist/store';
 
 const DISTANCE = 110;
 const VELOCITY = 600;
@@ -27,6 +30,7 @@ export function CardStack({
   const choose = (card: Card, choice: SwipeChoice) => {
     recordSwipe(card, choice);
     setLast({ repoId: card.repo.id, choice });
+    say(lines.chose(choice, cards[1], moreLabel !== null));
   };
 
   const onDragEnd = (card: Card, info: PanInfo) => {
@@ -37,61 +41,72 @@ export function CardStack({
   };
 
   return (
-    <section className="stack">
-      {top ? (
-        <>
-          <p className="stack-count">{cards.length} left</p>
-          <motion.div
-            key={top.repo.id}
-            className="stack-top"
-            drag="x"
-            dragSnapToOrigin
-            whileDrag={{ scale: 1.02 }}
-            initial={{ opacity: 0, y: 12 }}
-            animate={{ opacity: 1, y: 0 }}
-            onDragEnd={(_, info) => onDragEnd(top, info)}
-          >
-            <SwipeCard card={top} />
-          </motion.div>
-          <div className="actions">
-            <button
-              type="button"
-              className="btn skip"
-              onClick={() => choose(top, 'skip')}
+    <MotionConfig reducedMotion="user">
+      <section className="stack">
+        {top ? (
+          <>
+            <p className="stack-count">{cards.length} left</p>
+            <motion.div
+              key={top.repo.id}
+              className="stack-top"
+              drag="x"
+              dragSnapToOrigin
+              whileDrag={{ scale: 1.02 }}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              onDragEnd={(_, info) => onDragEnd(top, info)}
             >
-              Skip
-            </button>
-            <button
-              type="button"
-              className="btn save"
-              onClick={() => choose(top, 'save')}
-            >
-              Save
-            </button>
+              <SwipeCard card={top} />
+            </motion.div>
+            <div className="actions">
+              <button
+                type="button"
+                className="btn skip"
+                onClick={() => choose(top, 'skip')}
+              >
+                <SkipIcon />
+                Skip
+              </button>
+              <button
+                type="button"
+                className="btn save"
+                onClick={() => choose(top, 'save')}
+              >
+                <SaveIcon />
+                Save
+              </button>
+            </div>
+          </>
+        ) : (
+          <div className="stack-done">
+            <TankardIcon />
+            <p className="empty">All done for today.</p>
+            <p className="stack-done-note">
+              The quest board is clear. Rest at the tavern until the next
+              posting.
+            </p>
+            {moreLabel && (
+              <button type="button" className="btn more" onClick={onMore}>
+                {moreLabel}
+              </button>
+            )}
           </div>
-        </>
-      ) : (
-        <div className="stack-done">
-          <p className="empty">All done for today.</p>
-          {moreLabel && (
-            <button type="button" className="btn more" onClick={onMore}>
-              {moreLabel}
-            </button>
-          )}
-        </div>
-      )}
-      {last && (
-        <button
-          type="button"
-          className="btn undo"
-          onClick={() => {
-            undoSwipe(last.repoId, last.choice);
-            setLast(null);
-          }}
-        >
-          Undo {last.choice}
-        </button>
-      )}
-    </section>
+        )}
+        {last && (
+          <button
+            type="button"
+            className="btn undo"
+            onClick={() => {
+              undoSwipe(last.repoId, last.choice);
+              say(lines.undo());
+              setLast(null);
+            }}
+          >
+            <UndoIcon />
+            Undo {last.choice}
+          </button>
+        )}
+      </section>
+    </MotionConfig>
   );
 }

@@ -12,6 +12,7 @@ export default tseslint.config(
       '**/dev-dist/**',
       '**/test-results/**',
       '**/playwright-report/**',
+      'apps/web/public/live2d/**', // Live2D's licensed runtime and model, local-only
       '**/test/fixtures/**',
     ],
   },

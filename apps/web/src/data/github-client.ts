@@ -96,6 +96,17 @@ export class DataRepoClient {
     return res.text();
   }
 
+  /** Raw file bytes (for binary files), or null when the file doesn't exist. */
+  async readFileBytes(path: string): Promise<Blob | null> {
+    const res = await this.request(
+      `/repos/${this.repo}/contents/${path}?ref=${BRANCH}`,
+      { headers: { accept: 'application/vnd.github.raw+json' } },
+    );
+    if (res.status === 404) return null;
+    await assertOk(res);
+    return res.blob();
+  }
+
   /**
    * Like readFile, but conditional: 'unchanged' when the file still matches `etag`.
    * A 304 doesn't count against the rate limit, so this is cheap to call on every sync.
