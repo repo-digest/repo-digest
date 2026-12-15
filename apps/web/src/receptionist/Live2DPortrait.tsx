@@ -15,7 +15,7 @@ export function Live2DPortrait({
   lineId: number;
   talking: boolean;
   reducedMotion: boolean;
-  onFail: () => void;
+  onFail: (error: unknown) => void;
 }) {
   const hostRef = useRef<HTMLDivElement>(null);
   const avatarRef = useRef<Live2DAvatar | null>(null);
@@ -43,7 +43,7 @@ export function Live2DPortrait({
       })
       .catch((error: unknown) => {
         console.warn('Live2D receptionist failed to load', error);
-        if (!cancelled) latest.current.onFail();
+        if (!cancelled) latest.current.onFail(error);
       });
     const onMove = (event: PointerEvent) =>
       avatar?.lookAt(event.clientX, event.clientY);

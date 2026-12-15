@@ -206,9 +206,12 @@ test('without the Live2D files, the drawn receptionist stands in', async ({
   ).toBeVisible();
   await expect(page.locator('canvas')).toHaveCount(0);
 
-  // No Live2D model, so no Live2D credit.
+  // No Live2D model, so no Live2D credit, but word of why she isn't in.
   await page.getByRole('link', { name: 'Tags' }).click();
-  await expect(page.locator('.credit')).toHaveCount(0);
+  await expect(page.getByRole('status')).toContainText(
+    "Mao couldn't come in. Her files aren't in the data repo",
+  );
+  await expect(page.getByText('Live2D Inc.')).toHaveCount(0);
 });
 
 test('with the Live2D files present, Mao is on duty, animated and credited', async ({
@@ -296,4 +299,45 @@ test('on the deployed site, Mao is fetched once from the private data repo and t
       .locator('canvas'),
   ).toBeVisible();
   expect(fetched).toEqual([]);
+});
+
+test("when Mao's download fails, the Tags screen says why, and trying again brings her in", async ({
+  page,
+}) => {
+  test.skip(!hasLive2D, 'Live2D sample model not downloaded (local-only)');
+  await page
+    .context()
+    .route('http://localhost:4173/live2d/**', (route) =>
+      route.fulfill({ status: 404, body: 'Not found' }),
+    );
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockDataRepo(page);
+  let outage = true;
+  await page.route(
+    (url) =>
+      url.hostname === 'api.github.com' &&
+      url.pathname.includes('/contents/live2d/'),
+    (route) => {
+      const path = decodeURIComponent(new URL(route.request().url()).pathname);
+      const file = path.slice(path.indexOf('/contents/live2d/') + 17);
+      if (outage && file.endsWith('.png'))
+        return route.fulfill({ status: 502, body: 'Bad gateway' });
+      return route.fulfill({
+        body: readFileSync(
+          new URL(`../public/live2d/${file}`, import.meta.url),
+        ),
+      });
+    },
+  );
+  await setUp(page);
+  await page.getByRole('link', { name: 'Tags' }).click();
+  await expect(page.getByRole('status')).toContainText(
+    "Mao couldn't come in. The download failed: GitHub HTTP 502",
+  );
+  await expect(page.locator('.mira-name')).toContainText('Mira');
+
+  outage = false;
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.mira-name')).toContainText('Mao');
+  await expect(page.locator('.credit')).toContainText('Live2D Inc.');
 });

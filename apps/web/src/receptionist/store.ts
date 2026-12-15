@@ -12,10 +12,20 @@ export interface SpokenLine extends Line {
 /** Which receptionist is shown: the Live2D model when its licensed files are present, else the drawn one. */
 export type AvatarKind = 'checking' | 'live2d' | 'svg';
 
+/** How getting the Live2D receptionist on duty is going, shown on the Tags screen. */
+export type Live2DStatus =
+  | { kind: 'checking' }
+  | { kind: 'downloading'; done: number; total: number }
+  | { kind: 'ready' }
+  | { kind: 'failed'; reason: string };
+
 interface ReceptionistState {
   line: SpokenLine;
   minimized: boolean;
   avatar: AvatarKind;
+  live2d: Live2DStatus;
+  /** Bumped by a retry, to start the Live2D loading over. */
+  live2dAttempt: number;
 }
 
 const MINIMIZED_KEY = 'repo-digest.receptionist.minimized';
@@ -54,6 +64,8 @@ let state: ReceptionistState = {
   line: { id: 0, text: 'Welcome to the guild hall!', mood: 'smile' },
   minimized: readMinimized(),
   avatar: 'checking',
+  live2d: { kind: 'checking' },
+  live2dAttempt: 0,
 };
 const listeners = new Set<() => void>();
 
@@ -82,8 +94,26 @@ export function setMinimized(minimized: boolean): void {
   update({ minimized });
 }
 
-export function setAvatar(avatar: AvatarKind): void {
-  if (state.avatar !== avatar) update({ avatar });
+export function getReceptionist(): ReceptionistState {
+  return state;
+}
+
+export function setAvatar(avatar: AvatarKind, live2d?: Live2DStatus): void {
+  if (state.avatar !== avatar || live2d)
+    update({ avatar, ...(live2d && { live2d }) });
+}
+
+export function setLive2DStatus(live2d: Live2DStatus): void {
+  update({ live2d });
+}
+
+/** Start getting the Live2D receptionist on duty over, e.g. after a failed download. */
+export function retryLive2D(): void {
+  update({
+    avatar: 'checking',
+    live2d: { kind: 'checking' },
+    live2dAttempt: state.live2dAttempt + 1,
+  });
 }
 
 function subscribe(listener: () => void): () => void {

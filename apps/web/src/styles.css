@@ -1090,7 +1090,8 @@ main {
   cursor: default;
 }
 /* Link buttons on parchment use ink colors. */
-.saved-item .link-btn {
+.saved-item .link-btn,
+.setup .credit .link-btn {
   font-size: 0.95rem;
   color: var(--link);
 }
@@ -1314,4 +1315,10 @@ main {
   font-size: 0.85rem;
   font-style: italic;
   line-height: 1.4;
+}
+.setup .credit .link-btn {
+  padding: 0; /* inline in the sentence, so it keeps the line height */
+  font-style: normal;
+  text-decoration: underline;
+  white-space: nowrap;
 }

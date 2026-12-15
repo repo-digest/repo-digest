@@ -7,10 +7,17 @@ import { useReducedMotion } from 'motion/react';
 import { lines } from './lines';
 import { useAppState } from '../data/store';
 import { supportsLive2D } from './live2d';
-import { ensureLive2DAssets } from './live2d-assets';
+import { clearLive2DAssets, ensureLive2DAssets } from './live2d-assets';
 import { Live2DPortrait } from './Live2DPortrait';
 import { Mira } from './Mira';
-import { say, setAvatar, setMinimized, useReceptionist } from './store';
+import {
+  getReceptionist,
+  say,
+  setAvatar,
+  setLive2DStatus,
+  setMinimized,
+  useReceptionist,
+} from './store';
 import './receptionist.css';
 
 const TYPE_MS = 24;
@@ -20,7 +27,8 @@ const SYLLABLE = 3;
 const readMs = (text: string) => 3000 + text.length * 45;
 
 export function Receptionist({ placement }: { placement: 'tabs' | 'bottom' }) {
-  const { line, minimized, avatar } = useReceptionist();
+  const { line, minimized, avatar, live2dAttempt } = useReceptionist();
+  const loaded = useAppState((s) => s.loaded);
   const token = useAppState((s) => s.token);
   const reduced = useReducedMotion() ?? false;
   const [typed, setTyped] = useState({ id: line.id, count: 0 });
@@ -69,18 +77,29 @@ export function Receptionist({ placement }: { placement: 'tabs' | 'bottom' }) {
     return () => clearTimeout(timer);
   }, [done, bubbleUp, minimized, line.id, line.text]);
 
-  // Once per session (and again once a token arrives): Live2D if its files can be had, else the SVG.
+  // Live2D if its files can be had, else the SVG: once the saved state (and so the token) has loaded,
+  // again when a token arrives, and on a retry (which downloads afresh).
   useEffect(() => {
-    if (avatar === 'live2d' || (avatar === 'svg' && !token)) return;
-    if (!supportsLive2D()) return setAvatar('svg');
+    if (!loaded || getReceptionist().avatar === 'live2d') return;
+    if (!supportsLive2D())
+      return setAvatar('svg', {
+        kind: 'failed',
+        reason: "This browser can't run her (it has no WebGL 2).",
+      });
     let cancelled = false;
-    void ensureLive2DAssets(token).then((ok) => {
-      if (!cancelled) setAvatar(ok ? 'live2d' : 'svg');
-    });
+    void (async () => {
+      if (live2dAttempt > 0) await clearLive2DAssets();
+      const failure = await ensureLive2DAssets(token, (done, total) => {
+        if (!cancelled) setLive2DStatus({ kind: 'downloading', done, total });
+      });
+      if (cancelled) return;
+      if (failure === null) setAvatar('live2d', { kind: 'ready' });
+      else setAvatar('svg', { kind: 'failed', reason: failure });
+    })();
     return () => {
       cancelled = true;
     };
-  }, [avatar, token]);
+  }, [loaded, token, live2dAttempt]);
 
   const talking = !done && Math.floor(shown / SYLLABLE) % 2 === 0;
   const name = avatar === 'live2d' ? 'Mao' : 'Mira';
@@ -113,7 +132,12 @@ export function Receptionist({ placement }: { placement: 'tabs' | 'bottom' }) {
             lineId={line.id}
             talking={!done}
             reducedMotion={reduced}
-            onFail={() => setAvatar('svg')}
+            onFail={(error) =>
+              setAvatar('svg', {
+                kind: 'failed',
+                reason: `She couldn't be drawn: ${error instanceof Error ? error.message : String(error)}`,
+              })
+            }
           />
         ) : avatar === 'svg' ? (
           <span key={line.id} className="mira-bounce">

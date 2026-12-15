@@ -6,11 +6,11 @@
 import { DataRepoClient } from '../data/github-client';
 
 const CACHE = 'live2d';
+/** Downloads land here first, and move into CACHE only once every file has arrived. */
+const STAGING = 'live2d-download';
 const BASE = `${import.meta.env.BASE_URL}live2d/`;
 const MODEL_PATH = 'mao/mao_pro.model3.json';
 const CORE_PATH = 'live2dcubismcore.min.js';
-/** Written last, so a download interrupted halfway is retried rather than used. */
-const COMPLETE_PATH = '.complete';
 /** Parallel downloads: enough to be quick, few enough to be polite to the API. */
 const PARALLEL = 4;
 
@@ -93,36 +93,78 @@ async function download(
   );
 }
 
+type Progress = (done: number, total: number) => void;
+
 /**
- * True when the Live2D files can be loaded from /live2d/: already there, or now fetched from the
- * private data repo. False (the drawn receptionist stands in) when they can't be.
+ * Makes the Live2D files loadable from /live2d/: already there, or now fetched from the private data
+ * repo. Returns null when they are, else why not (in words for the user; the drawn receptionist
+ * stands in meanwhile).
  */
 export async function ensureLive2DAssets(
   token: string | null,
-): Promise<boolean> {
-  if (await servedHere()) return true;
-  if (!token || !(await controller())) return false;
+  onProgress: Progress,
+): Promise<string | null> {
+  if (await servedHere()) return null;
+  if (!token) return 'Waiting for your token.';
+  if (!(await controller()))
+    return "This browser isn't letting the app keep files offline yet. Reload the app and try again.";
   try {
-    const cache = await caches.open(CACHE);
-    if (await cache.match(urlOf(COMPLETE_PATH))) return servedHere();
+    // A half-finished download must never look like a finished one (the model file being there is
+    // what says she's ready), so files are staged and only move over once they've all arrived.
+    await caches.delete(STAGING);
+    const staging = await caches.open(STAGING);
     const client = new DataRepoClient(token);
     const manifest = await client.readFile(`live2d/${MODEL_PATH}`);
-    if (manifest === null) return false; // not uploaded: nothing to do
+    if (manifest === null)
+      return `Her files aren't in the data repo (live2d/${MODEL_PATH}).`;
     const folder = MODEL_PATH.slice(0, MODEL_PATH.lastIndexOf('/') + 1);
     const queue = [
       CORE_PATH,
       ...modelFiles(JSON.parse(manifest)).map((f) => folder + f),
       MODEL_PATH,
     ];
+    const total = queue.length;
+    let done = 0;
+    onProgress(done, total);
     const workers = Array.from({ length: PARALLEL }, async () => {
-      for (let path = queue.shift(); path; path = queue.shift())
-        await download(client, cache, path);
+      for (let path = queue.shift(); path; path = queue.shift()) {
+        try {
+          await download(client, staging, path);
+        } catch (error) {
+          queue.length = 0; // the others stop after their current file
+          throw error;
+        }
+        onProgress(++done, total);
+      }
     });
-    await Promise.all(workers);
-    await cache.put(urlOf(COMPLETE_PATH), new Response('ok'));
-    return servedHere();
+    // Wait for every download to stop before reporting, so none reports progress after a failure.
+    const failed = (await Promise.allSettled(workers)).find(
+      (r) => r.status === 'rejected',
+    );
+    if (failed) throw failed.reason;
+    const cache = await caches.open(CACHE);
+    const keys = await staging.keys();
+    const isModel = (r: Request) => r.url === urlOf(MODEL_PATH);
+    for (const request of [
+      ...keys.filter((r) => !isModel(r)),
+      ...keys.filter(isModel),
+    ]) {
+      const response = await staging.match(request);
+      if (response) await cache.put(request, response);
+    }
+    await caches.delete(STAGING);
+    return (await servedHere())
+      ? null
+      : "Her files downloaded, but the app can't read them back.";
   } catch (error) {
     console.warn('Could not fetch the Live2D receptionist', error);
-    return false;
+    return `The download failed: ${error instanceof Error ? error.message : String(error)}`;
   }
+}
+
+/** Forget the downloaded files, so the next attempt fetches them afresh. */
+export async function clearLive2DAssets(): Promise<void> {
+  if (!('caches' in window)) return;
+  await caches.delete(CACHE);
+  await caches.delete(STAGING);
 }
