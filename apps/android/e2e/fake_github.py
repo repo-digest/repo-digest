@@ -1,6 +1,6 @@
 """A fake GitHub: the slice of the REST API the app uses, over an in-memory data repo.
 
-The app reaches it at http://127.0.0.1:8787 through `adb reverse`. Tests seed files, read back what the
+The emulator reaches it at http://10.0.2.2:8787, its alias for the host's loopback. Tests seed files, read back what the
 app committed, and inject failures through /_control endpoints or the FakeGitHub object directly.
 """
 from __future__ import annotations

@@ -1,6 +1,6 @@
 """End-to-end scenarios on the emulator, driven through the real UI like a user would, against a fake GitHub.
 
-Run: ANDROID_SERIAL=emulator-5554 uv run --no-project --with pytest python -m pytest e2e -q -p no:cacheprovider
+Run: ANDROID_SERIAL=emulator-5554 uv run --no-project --with pytest --with uiautomator2 python -m pytest e2e -q -p no:cacheprovider
 """
 from __future__ import annotations
 
@@ -361,8 +361,7 @@ def test_mao_is_downloaded_and_drawn(gh):
     set_up(gh)
     # Her name appears once the model is downloaded and the native renderer has loaded it.
     d.find("^Mao, guild receptionist:", timeout=60)
-    shot = d.shot("mao")
-    d.assert_painted(shot, d.find("Talk to the receptionist").bounds)
+    d.assert_painted("mao", d.find("Talk to the receptionist").bounds)
     d.tap("Tuck the receptionist away")
     d.tap("Call the receptionist back")
     d.find("^Mao, guild receptionist:")

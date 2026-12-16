@@ -54,18 +54,34 @@ class Node:
         return self.text or self.desc
 
 
+_u2 = None
+
+
+def _dump() -> str:
+    """The window hierarchy as XML, from one long-lived uiautomator2 server on the device.
+
+    A fresh `uiautomator dump` process takes about 2 s on the emulator (JVM startup), which was most of the
+    suite's run time; the persistent server answers in under 0.1 s with the same XML.
+    """
+    global _u2
+    import uiautomator2
+    for attempt in range(3):
+        try:
+            if _u2 is None:
+                _u2 = uiautomator2.connect(os.environ.get("ANDROID_SERIAL"))
+            return _u2.dump_hierarchy()
+        except Exception as e:  # the server or the adb transport dropped: reconnect
+            if attempt == 2:
+                raise RuntimeError(f"window dump failed: {e}") from e
+            print(f"window dump failed ({e}), reconnecting")
+            _u2 = None
+            subprocess.run([ADB, "wait-for-device"], timeout=60)
+            time.sleep(1)
+    raise AssertionError("unreachable")
+
+
 def nodes() -> list[Node]:
-    # A dump can fail briefly while windows change (activity starting, keyboard opening), so retry a while.
-    end = time.time() + 10
-    while True:
-        out = adb("exec-out", "uiautomator", "dump", "/dev/tty", check=False)
-        start = out.find("<?xml")
-        if start >= 0:
-            xml = out[start: out.rfind(">") + 1]
-            break
-        if time.time() > end:
-            raise RuntimeError(f"uiautomator dump failed: {out.strip()[:200]}")
-        time.sleep(0.5)
+    xml = _dump()
     found = []
 
     def walk(el, parent_enabled: bool) -> None:
@@ -100,7 +116,7 @@ def matches(pattern: str, timeout: float = 8) -> list[Node]:
         found = [n for n in nodes() if visible(n) and (rx.search(n.text) or rx.search(n.desc))]
         if found or time.time() > end:
             return found
-        time.sleep(0.4)
+        time.sleep(0.15)
 
 
 def find(pattern: str, timeout: float = 8) -> Node:
@@ -117,13 +133,26 @@ def absent(pattern: str, timeout: float = 4) -> None:
     while time.time() < end:
         if not any(visible(n) and (rx.search(n.text) or rx.search(n.desc)) for n in nodes()):
             return
-        time.sleep(0.4)
+        time.sleep(0.15)
     raise AssertionError(f"still on screen: {pattern!r}")
+
+
+def settle(timeout: float = 2) -> None:
+    """Wait until the screen stops changing after an action, so the next check sees its result, not the old screen."""
+    time.sleep(0.1)
+    end = time.time() + timeout
+    last = None
+    while time.time() < end:
+        now = [(n.text, n.desc, n.bounds) for n in nodes()]
+        if now == last:
+            return
+        last = now
+        time.sleep(0.1)
 
 
 def tap_at(x: int, y: int) -> None:
     adb("shell", "input", "tap", str(x), str(y))
-    time.sleep(0.6)
+    settle()
 
 
 def tap(pattern: str, timeout: float = 8) -> Node:
@@ -145,7 +174,7 @@ def scroll_to(pattern: str, max_swipes: int = 8) -> Node:
 
 def type_text(text: str) -> None:
     adb("shell", "input", "text", text.replace(" ", "%s").replace("'", "\\'").replace("|", "\\|").replace("&", "\\&"))
-    time.sleep(0.5)
+    settle()
 
 
 def hide_keyboard() -> None:
@@ -156,7 +185,7 @@ def hide_keyboard() -> None:
 
 def swipe(x1: int, y1: int, x2: int, y2: int, ms: int = 250) -> None:
     adb("shell", "input", "swipe", str(x1), str(y1), str(x2), str(y2), str(ms))
-    time.sleep(0.8)
+    settle()
 
 
 def swipe_up(short: bool = False) -> None:
@@ -172,7 +201,7 @@ def scroll_to_top() -> None:
 
 def back() -> None:
     adb("shell", "input", "keyevent", "KEYCODE_BACK")
-    time.sleep(0.6)
+    settle()
 
 
 def shot(name: str) -> Path:
@@ -188,8 +217,8 @@ def debug(**extras: str) -> None:
     args = []
     for k, v in extras.items():
         args += ["--es", k, v]
+    # Returns once the receiver has finished (sync=now holds it with goAsync until the sync is done).
     adb("shell", "am", "broadcast", "-n", f"{PKG}/.debug.DebugReceiver", *args)
-    time.sleep(0.8)
 
 
 def set_online(online: bool) -> None:
@@ -199,9 +228,9 @@ def set_online(online: bool) -> None:
 
 def fresh_start(now: str = "2026-12-15T01:00:00Z") -> None:
     """Clean install state, pointed at the fake GitHub, at a fixed time (09:00 in Singapore)."""
-    adb("reverse", f"tcp:{PORT}", f"tcp:{PORT}")
     adb("shell", "pm", "clear", PKG)
-    debug(api=f"http://127.0.0.1:{PORT}", now=now)
+    # The emulator's alias for the host's loopback: unlike `adb reverse`, it survives adb reconnecting.
+    debug(api=f"http://10.0.2.2:{PORT}", now=now)
     launch()
 
 
@@ -215,7 +244,7 @@ def launch() -> None:
 
 def home() -> None:
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
-    time.sleep(1)
+    settle()
 
 
 def wait_for(check, timeout: float = 15, what: str = "condition"):
@@ -275,7 +304,17 @@ def colours_in(path: Path, box: tuple[int, int, int, int]) -> int:
     return len(seen)
 
 
-def assert_painted(shot: Path, box: tuple[int, int, int, int], min_colours: int = 150) -> None:
-    """The Live2D portrait is drawn: a character has far more colours than the crest stand-in's gold gradient."""
-    n = colours_in(shot, box)
-    assert n >= min_colours, f"only {n} colours in {box}: the portrait looks blank or is the stand-in"
+def assert_painted(name: str, box: tuple[int, int, int, int], min_colours: int = 150, timeout: float = 10) -> Path:
+    """The Live2D portrait gets drawn: a character has far more colours than the crest stand-in's gold gradient.
+
+    Keeps taking screenshots for a while, since the GL view draws its first frame a moment after it appears.
+    """
+    end = time.time() + timeout
+    while True:
+        path = shot(name)
+        n = colours_in(path, box)
+        if n >= min_colours:
+            return path
+        if time.time() > end:
+            raise AssertionError(f"only {n} colours in {box}: the portrait looks blank or is the stand-in")
+        time.sleep(0.5)

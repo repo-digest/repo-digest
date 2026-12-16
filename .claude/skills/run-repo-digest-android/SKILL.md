@@ -20,12 +20,12 @@ All commands run from `apps/android`.
   `"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd repodigest_api36 -no-window -no-audio -no-snapshot-save -gpu swiftshader_indirect -memory 2048`
 - Always `export ANDROID_SERIAL=emulator-5554` before `installDebug` or E2E.
   Without it, if the emulator has died and the phone is connected, `installDebug` silently installs the debug build on the phone.
-- E2E: `./gradlew :app:installDebug`, then `PYTHONIOENCODING=utf-8 uv run --no-project --with pytest python -m pytest e2e -q -p no:cacheprovider` (about 15 min, so run it in the background).
+- E2E: `./gradlew :app:installDebug`, then `PYTHONIOENCODING=utf-8 uv run --no-project --with pytest --with uiautomator2 python -m pytest e2e -q -p no:cacheprovider` (about 15 min, so run it in the background).
   Logs: `adb logcat -d -s RepoDigest:W` shows sync and search failures with stack traces.
 
 ## E2E harness
 
-- `e2e/fake_github.py` is a fake GitHub on port 8787 reached through `adb reverse`; the debug build's `DebugReceiver` points the app at it and sets the clock (`api`, `now`, `sync`, `clip` extras).
+- `e2e/fake_github.py` is a fake GitHub on port 8787, which the emulator reaches as `10.0.2.2` (not `adb reverse`: that tunnel vanishes whenever adb reconnects); the debug build's `DebugReceiver` points the app at it and sets the clock (`api`, `now`, `sync`, `clip` extras).
 - `seed(gh, {path: json})` resets the data repo; pass real paths like `meta/repo-status.json`.
 - Uppercased headings (Cinzel eyebrows) appear uppercased in the dump: match them with `(?i)`.
 - `enabled` comes from the clickable ancestor (a Compose button), and `device.nodes()` inherits it.

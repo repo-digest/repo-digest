@@ -134,6 +134,7 @@ private fun SetupFlow(app: RepoDigestApp, state: AppState, topics: Topics, onDon
                     error = if (e.status == 404) "That token can't see ${BuildConfig.DATA_REPO}." else "GitHub said no (HTTP ${e.status}). Try again."
                 } catch (e: Exception) {
                     if (e is kotlinx.coroutines.CancellationException) throw e
+                    android.util.Log.w("RepoDigest", "setup: access check failed", e)
                     error = "Could not reach GitHub. Check your connection."
                 } finally {
                     busy = false
