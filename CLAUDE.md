@@ -20,3 +20,11 @@
   Update both copies together.
 - The app compiles native Live2D only when the Cubism SDK for Java is in the gitignored `apps/android/live2d-sdk/` (see `apps/android/live2d-sdk.md`); without it a stub builds, which is what CI tests.
 - E2E must pass both with and without the SDK and model (CI has neither); Live2D-only tests skip themselves when they're missing.
+- `.githooks/pre-commit` (enabled by `npm install` through the `prepare` script) and CI run `npm run check:licensed`, which fails if the index holds a Live2D file or a signing key.
+  It also catches `git add -f`; never bypass it with `--no-verify`.
+
+## Agents
+
+- After a change touching `libs/domain`, `apps/android/domain`, `apps/pipeline`, `data-repo-template` or `specs/*/contracts`, and before tagging a `pipeline-v*`, dispatch `domain-parity-reviewer` once with the `git diff --stat` file list.
+  Fix all its findings together, then re-review only the files the fixes touched.
+- Use `Explore` for any search likely to read more than 3 files.

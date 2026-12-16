@@ -1,0 +1,3 @@
+#!/bin/sh
+# Blocks commits that would publish licensed Live2D files or a signing key.
+exec node scripts/check-licensed-assets.mjs

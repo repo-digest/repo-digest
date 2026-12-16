@@ -3,13 +3,15 @@
   "version": "0.0.0",
   "license": "MIT",
   "scripts": {
+    "prepare": "git config core.hooksPath .githooks",
     "lint": "nx run-many -t lint",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "typecheck": "nx run-many -t typecheck",
     "test": "nx run-many -t test",
     "build": "nx run-many -t build",
-    "bundle:pipeline": "nx run pipeline:bundle"
+    "bundle:pipeline": "nx run pipeline:bundle",
+    "check:licensed": "node scripts/check-licensed-assets.mjs"
   },
   "private": true,
   "devDependencies": {
