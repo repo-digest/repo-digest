@@ -4,6 +4,7 @@ Finds elements through `uiautomator dump`, so tests read like a user's actions.
 """
 from __future__ import annotations
 
+import functools
 import os
 import re
 import subprocess
@@ -23,6 +24,8 @@ TRANSPORT_LOST = re.compile(r"device offline|device '.*' not found|no devices|cl
 
 
 def adb(*args: str, check: bool = True) -> str:
+    if args[0] == "shell":
+        return _shell(" ".join(args[1:]), check)
     # The headless emulator's adb transport sometimes reconnects under load; wait for it rather than fail the test.
     for attempt in range(3):
         r = subprocess.run([ADB, *args], capture_output=True, text=True, encoding="utf-8")
@@ -33,6 +36,33 @@ def adb(*args: str, check: bool = True) -> str:
     if check and r.returncode != 0:
         raise subprocess.CalledProcessError(r.returncode, [ADB, *args], r.stdout, r.stderr)
     return r.stdout
+
+
+_device = None
+
+
+def _shell(command: str, check: bool) -> str:
+    """A shell command over a socket to the adb server: about 25 ms less than starting an `adb` process each time.
+
+    Joined with spaces and parsed by the device's shell, exactly as `adb shell a b c` does.
+    """
+    global _device
+    import adbutils
+    for attempt in range(3):
+        try:
+            if _device is None:
+                _device = adbutils.adb.device(os.environ.get("ANDROID_SERIAL"))
+            r = _device.shell2(command, timeout=60)
+            break
+        except adbutils.AdbError as e:  # the transport dropped: wait for the device and retry
+            if attempt == 2:
+                raise
+            print(f"adb transport lost ({e}), waiting for the device")
+            _device = None
+            subprocess.run([ADB, "wait-for-device"], timeout=60)
+    if check and r.returncode != 0:
+        raise subprocess.CalledProcessError(r.returncode, ["adb", "shell", command], r.output)
+    return r.output
 
 
 @dataclass
@@ -99,6 +129,7 @@ def nodes() -> list[Node]:
     return found
 
 
+@functools.cache
 def screen_size() -> tuple[int, int]:
     w, h = re.search(r"(\d+)x(\d+)", adb("shell", "wm", "size")).groups()
     return int(w), int(h)
@@ -213,7 +244,7 @@ def shot(name: str) -> Path:
 
 
 def debug(**extras: str) -> None:
-    """Debug-build hooks: api=<base url|clear>, now=<ISO instant|clear>, sync=now, clip=<text>."""
+    """Debug-build hooks: api=<base url|clear>, now=<ISO instant|clear>, token=<token>, sync=now, clip=<text>."""
     args = []
     for k, v in extras.items():
         args += ["--es", k, v]
@@ -226,11 +257,14 @@ def set_online(online: bool) -> None:
     time.sleep(3)
 
 
-def fresh_start(now: str = "2026-12-15T01:00:00Z") -> None:
-    """Clean install state, pointed at the fake GitHub, at a fixed time (09:00 in Singapore)."""
+def fresh_start(now: str = "2026-12-15T01:00:00Z", token: str | None = None) -> None:
+    """Clean install state, pointed at the fake GitHub, at a fixed time (09:00 in Singapore).
+
+    With a token, the app is already set up: the token is stored and the data repo synced before it opens.
+    """
     adb("shell", "pm", "clear", PKG)
     # The emulator's alias for the host's loopback: unlike `adb reverse`, it survives adb reconnecting.
-    debug(api=f"http://10.0.2.2:{PORT}", now=now)
+    debug(api=f"http://10.0.2.2:{PORT}", now=now, **({"token": token, "sync": "now"} if token else {}))
     launch()
 
 

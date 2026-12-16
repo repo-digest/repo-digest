@@ -4,6 +4,7 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import app.repodigest.app
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import java.time.Instant
 import androidx.core.content.edit
@@ -13,6 +14,7 @@ import androidx.core.content.edit
  *   adb shell am broadcast -n app.repodigest/.debug.DebugReceiver --es api http://10.0.2.2:8787   (fake GitHub; "clear" for the real one)
  *   adb shell am broadcast -n app.repodigest/.debug.DebugReceiver --es now 2026-12-15T01:00:00Z    (travel; "clear" to return)
  *   adb shell am broadcast -n app.repodigest/.debug.DebugReceiver --es sync now                    (sync and wait)
+ *   adb shell am broadcast -n app.repodigest/.debug.DebugReceiver --es token <token> --es sync now  (set up without the setup screens)
  *   adb shell am broadcast -n app.repodigest/.debug.DebugReceiver --es clip <base64 text>          (put text on the clipboard)
  */
 class DebugReceiver : BroadcastReceiver() {
@@ -26,11 +28,16 @@ class DebugReceiver : BroadcastReceiver() {
             context.getSystemService(android.content.ClipboardManager::class.java).setPrimaryClip(android.content.ClipData.newPlainText("test", text))
         }
         intent.getStringExtra("now")?.let { app.clock.travel(if (it == "clear") null else Instant.parse(it)) }
-        if (intent.getStringExtra("sync") != null) {
+        val token = intent.getStringExtra("token")
+        val sync = intent.getStringExtra("sync") != null
+        if (token != null || sync) {
             val pending = goAsync()
             app.scope.launch {
                 try {
-                    app.syncer.syncNow()
+                    // Right after `pm clear` the store is still loading, and loading would overwrite the token.
+                    app.store.state.first { it.loaded }
+                    token?.let(app.store::setToken)
+                    if (sync) app.syncer.syncNow()
                 } finally {
                     pending.finish()
                 }

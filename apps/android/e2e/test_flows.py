@@ -5,61 +5,13 @@ Run: ANDROID_SERIAL=emulator-5554 uv run --no-project --with pytest --with uiaut
 from __future__ import annotations
 
 import base64
-import time
 
 import pytest
 
 import data
 import device as d
 import fake_github
-
-TOKEN = fake_github.GOOD_TOKEN
-
-
-def seed(gh, files: dict[str, str | None] | None = None) -> None:
-    """Reset the data repo to a profile with tag react and today's digest, overridden by `files` (path -> JSON, None to delete)."""
-    base: dict[str, str | None] = {
-        "profile.json": data.profile("react"),
-        f"digests/{data.DAY}.json": data.digest(data.DAY, data.CARDS, data.EXTRA),
-    }
-    base.update(files or {})
-    gh.reset({k: v for k, v in base.items() if v is not None})
-
-
-def enter_token(token: str = TOKEN) -> None:
-    d.tap("^Token$")
-    d.type_text(token)
-    d.hide_keyboard()
-    d.tap("^Continue$")
-
-
-def set_up(gh, lands_on: str = "(?i)quest board") -> None:
-    """A device already set up: token entered, tags synced from the data repo."""
-    d.fresh_start()
-    enter_token()
-    d.find("Your interests", timeout=15)
-    d.find("Remove react", timeout=15)  # the tags this user already has arrive from the data repo
-    d.tap("^Done$")
-    d.find(lands_on, timeout=15)
-
-
-def sync(gh) -> None:
-    d.debug(sync="now")
-
-
-def swipe_card(direction: str) -> None:
-    card = d.find("^Open on GitHub$")
-    w, _ = d.screen_size()
-    y = card.bounds[1] - 300
-    if direction == "right":
-        d.swipe(int(w * 0.2), y, int(w * 0.9), y, 200)
-    else:
-        d.swipe(int(w * 0.8), y, int(w * 0.1), y, 200)
-
-
-def saved_ids(gh) -> dict[str, dict]:
-    return {k: v for k, v in (gh.json("state/saved.json") or {"saved": {}})["saved"].items() if not v["removed"]["value"]}
-
+from flows import enter_token, saved_ids, seed, set_up, swipe_card, sync
 
 # ---------- Setup ----------
 
@@ -96,6 +48,16 @@ def test_setup_rejects_a_bad_token_then_picks_real_topics(gh):
     d.shot("today-first")
     d.wait_for(lambda: "react" in (gh.json("profile.json") or {}).get("tags", {}), what="profile pushed")
     assert chip
+
+
+def test_setup_on_a_new_device_brings_the_users_tags(gh):
+    seed(gh)
+    d.fresh_start()
+    enter_token()
+    d.find("Your interests", timeout=15)
+    d.find("Remove react", timeout=15)  # the tags this user already has arrive from the data repo
+    d.tap("^Done$")
+    d.find("(?i)quest board", timeout=15)
 
 
 def test_wildcard_pattern_tag_and_unknown_tag_warning(gh):
