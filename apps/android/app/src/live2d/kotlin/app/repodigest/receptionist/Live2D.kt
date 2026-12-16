@@ -78,7 +78,16 @@ object Live2D {
             renderMode = if (animate) RENDERMODE_CONTINUOUSLY else RENDERMODE_WHEN_DIRTY
         }
 
+        override fun onAttachedToWindow() {
+            super.onAttachedToWindow()
+            // The surface only comes with the window's next layout pass. With animations off nothing else
+            // asks for one, so she stayed blank after downloading until something on screen changed.
+            post { requestLayout() }
+        }
+
         fun say(mood: Mood, lineId: Int) = queueEvent {
+            // The first line usually arrives before the model has loaded: keep its mood for when it has.
+            renderer.mood = mood
             val model = renderer.model ?: return@queueEvent
             model.express(EXPRESSION.getValue(mood))
             // A new line gets a gesture; the variety comes from the line, so it's deterministic.
@@ -95,6 +104,7 @@ object Live2D {
 
         private inner class StageRenderer : Renderer {
             var model: MaoModel? = null
+            var mood: Mood? = null
             private var last = 0L
             private val projection = CubismMatrix44.create()
 
@@ -102,7 +112,7 @@ object Live2D {
                 try {
                     if (!CubismFramework.isInitialized()) CubismFramework.initialize()
                     CubismShaderAndroid.deleteInstance() // reload shaders into this context
-                    if (model == null) model = MaoModel(dir).apply { load() }
+                    if (model == null) model = MaoModel(dir).apply { load(); mood?.let { express(EXPRESSION.getValue(it)) } }
                     last = SystemClock.elapsedRealtime()
                 } catch (e: Throwable) {
                     Log.w("Live2D", "load failed", e)
