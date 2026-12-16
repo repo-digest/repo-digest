@@ -11,6 +11,15 @@ import {
 const API = 'https://api.github.com';
 const NAME_BATCH = 40;
 const NODE_BATCH = 100;
+/** GitHub's edge answers 5xx now and then (one 502 once emptied a day's digest): retry those and dropped connections. */
+const RETRY_DELAYS_MS = [2_000, 8_000];
+const TRANSIENT_STATUS = new Set([500, 502, 503, 504]);
+/**
+ * Search allows 30 requests a minute, and topic search makes one per tag: when GitHub says a limit is spent,
+ * wait for it to reset, as its docs ask. A limit that resets further off than this (the hourly one) fails instead.
+ */
+const MAX_RATE_LIMIT_WAIT_MS = 65_000;
+const MAX_RATE_LIMIT_WAITS = 5;
 
 const REPO_FIELDS = `
   databaseId id nameWithOwner description stargazerCount isArchived
@@ -57,6 +66,9 @@ export class GitHubClient {
   constructor(
     private readonly token: string,
     private readonly fetchImpl: FetchLike = fetch,
+    private readonly sleep: (ms: number) => Promise<void> = (ms) =>
+      new Promise((resolve) => setTimeout(resolve, ms)),
+    private readonly now: () => number = Date.now,
   ) {}
 
   /** Look up repos by owner/name. Keys of the result are lowercased owner/name; value null = not found. */
@@ -149,7 +161,7 @@ export class GitHubClient {
     query: string,
     variables?: Record<string, unknown>,
   ): Promise<T> {
-    const res = await this.fetchImpl(`${API}/graphql`, {
+    const res = await this.send(`${API}/graphql`, {
       method: 'POST',
       headers: {
         authorization: `Bearer ${this.token}`,
@@ -167,11 +179,47 @@ export class GitHubClient {
     return body.data;
   }
 
+  /** Every request is a read (GraphQL queries too), so a retry can't apply anything twice. */
+  private async send(url: string, init: RequestInit): Promise<Response> {
+    let retries = 0;
+    let rateLimitWaits = 0;
+    for (;;) {
+      const delay = RETRY_DELAYS_MS[retries];
+      let res: Response;
+      try {
+        res = await this.fetchImpl(url, init);
+      } catch (error) {
+        if (delay === undefined) throw error; // the connection keeps dropping
+        retries++;
+        await this.sleep(delay);
+        continue;
+      }
+      if (TRANSIENT_STATUS.has(res.status) && delay !== undefined) {
+        retries++;
+        await res.body?.cancel();
+        await this.sleep(delay);
+        continue;
+      }
+      const wait = rateLimitWait(res, this.now());
+      if (
+        wait !== null &&
+        wait <= MAX_RATE_LIMIT_WAIT_MS &&
+        rateLimitWaits < MAX_RATE_LIMIT_WAITS
+      ) {
+        rateLimitWaits++;
+        await res.body?.cancel();
+        await this.sleep(wait);
+        continue;
+      }
+      return res;
+    }
+  }
+
   private rest(
     path: string,
     accept = 'application/vnd.github+json',
   ): Promise<Response> {
-    return this.fetchImpl(`${API}${path}`, {
+    return this.send(`${API}${path}`, {
       headers: {
         authorization: `Bearer ${this.token}`,
         accept,
@@ -179,6 +227,17 @@ export class GitHubClient {
       },
     });
   }
+}
+
+/** How long GitHub asks us to wait before trying again, or null when the response isn't a rate limit. */
+function rateLimitWait(res: Response, nowMs: number): number | null {
+  if (res.status !== 403 && res.status !== 429) return null;
+  const retryAfter = res.headers.get('retry-after');
+  if (retryAfter !== null) return Number(retryAfter) * 1000;
+  const reset = res.headers.get('x-ratelimit-reset');
+  if (res.headers.get('x-ratelimit-remaining') === '0' && reset !== null)
+    return Math.max(0, Number(reset) * 1000 - nowMs) + 1000; // a second's margin for clock skew
+  return null;
 }
 
 async function assertOk(res: Response, what: string): Promise<void> {

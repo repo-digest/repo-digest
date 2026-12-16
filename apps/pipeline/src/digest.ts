@@ -24,7 +24,7 @@ import {
   type Source,
   type TagWeights,
 } from '@repo-digest/domain';
-import { readData, writeData } from './data-files.js';
+import { dataExists, readData, writeData } from './data-files.js';
 import type { FetchLike, GitHubClient } from './github.js';
 import { buildRepoStatus } from './repo-status.js';
 import { errorMessage } from './result.js';
@@ -35,7 +35,14 @@ import { fetchTopicSearch } from './sources/topic-search.js';
 import { fetchTrendshift } from './sources/trendshift.js';
 import type { RawSighting, SourceContext, SourceFn } from './sources/types.js';
 
-const SOURCE_TIMEOUT_MS = 30_000;
+/** Long enough for each source to finish, so only a hung one fails. */
+const SOURCE_TIMEOUT_MS: Record<Source, number> = {
+  'github-trending': 30_000,
+  trendshift: 30_000,
+  'hacker-news': 30_000,
+  // One search per tag, and search allows 30 a minute: past 30 tags it waits for the limit to reset.
+  'topic-search': 5 * 60_000,
+};
 
 export const DEFAULT_SOURCES: Record<Source, SourceFn> = {
   'github-trending': fetchGitHubTrending,
@@ -57,7 +64,7 @@ export interface DigestOptions {
 
 export interface DigestRun {
   digest: DigestFile;
-  /** Set when the run hit a fatal error and wrote an empty digest instead (FR-009a). */
+  /** Set when the run hit a fatal error and kept the day's digest, or wrote an empty one (FR-009a). */
   fatal: string | null;
 }
 
@@ -76,10 +83,18 @@ export async function runDigest(opts: DigestOptions): Promise<DigestRun> {
     return { digest, fatal: null };
   } catch (error) {
     const fatal = errorMessage(error);
-    log(`fatal: ${fatal} — writing an empty digest`);
-    const digest = emptyDigest(opts.date, opts.now, [...SOURCES]);
-    if (!opts.dryRun)
-      await writeData(opts.dataDir, PATHS.digest(opts.date), digest);
+    const path = PATHS.digest(opts.date);
+    const empty = () => emptyDigest(opts.date, opts.now, [...SOURCES]);
+    // A rerun that fails keeps the day's digest rather than emptying it: there is still one for the day (FR-009a).
+    if (await dataExists(opts.dataDir, path)) {
+      log(
+        `fatal: ${fatal} - keeping the digest already written for ${opts.date}`,
+      );
+      return { digest: await readData(opts.dataDir, path, empty), fatal };
+    }
+    log(`fatal: ${fatal} - writing an empty digest`);
+    const digest = empty();
+    if (!opts.dryRun) await writeData(opts.dataDir, path, digest);
     return { digest, fatal };
   }
 }
@@ -114,7 +129,7 @@ async function buildDigest(
       try {
         const found = await withTimeout(
           sources[source](ctx),
-          SOURCE_TIMEOUT_MS,
+          SOURCE_TIMEOUT_MS[source],
           source,
         );
         log(`${source}: ${found.length} sightings`);
