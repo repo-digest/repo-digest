@@ -1,5 +1,8 @@
 # Feature Specification: Personal Repo Discovery Digest
 
+> **Platform change (2026-12-16):** the PWA was retired for a native Android app in `apps/android` (Kotlin, Jetpack Compose).
+> Where this document says PWA, web app or browser, read the Android app; the data repo contract and the pipeline are unchanged.
+
 **Feature Branch**: `001-repo-discovery-digest`
 
 **Created**: 2026-12-13

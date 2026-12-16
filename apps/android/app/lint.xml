@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<lint>
+    <!-- Live2D's vendored Cubism Framework (licensed, gitignored, compiled only when present): not ours to edit. -->
+    <issue id="all">
+        <ignore path="**/live2d-sdk/**" />
+    </issue>
+</lint>

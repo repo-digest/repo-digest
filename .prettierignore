@@ -4,7 +4,14 @@
 /.nx/cache
 /.nx/workspace-data
 .nx/self-healing
-test-results
-playwright-report
 # Captured third-party pages: keep byte-for-byte
 apps/pipeline/test/fixtures
+
+# Android: Gradle outputs, the licensed (gitignored) Live2D SDK, Kotlin-side caches
+apps/android/**/build
+apps/android/.gradle
+apps/android/.kotlin
+apps/android/live2d-sdk
+# Recorded by the TS tests and read byte for byte by Kotlin
+libs/domain/fixtures
+apps/android/live2d-assets

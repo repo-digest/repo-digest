@@ -1,0 +1,66 @@
+{
+  "cases": [
+    {
+      "input": {
+        "day": "2026-12-15",
+        "id": 1,
+        "texts": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "day": "2026-12-15",
+        "id": 2,
+        "texts": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "expected": 1
+    },
+    {
+      "input": {
+        "day": "2026-12-16",
+        "id": 7,
+        "texts": [
+          "Hello there, adventurer!",
+          "x"
+        ]
+      },
+      "expected": 0
+    },
+    {
+      "input": {
+        "day": "2026-01-01",
+        "id": 42,
+        "texts": [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+        ]
+      },
+      "expected": 4
+    },
+    {
+      "input": {
+        "day": "2026-12-15",
+        "id": 3,
+        "texts": [
+          "😀 émoji",
+          "b",
+          "c",
+          "d"
+        ]
+      },
+      "expected": 2
+    }
+  ]
+}

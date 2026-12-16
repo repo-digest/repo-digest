@@ -48,10 +48,3 @@ Thumbs.db
 .nx/polygraph
 .nx/self-healing
 .nx/migrate-runs
-# Playwright
-test-results
-playwright-report
-
-# Live2D runtime and sample model: licensed by Live2D Inc. and not redistributable in a public repo.
-# Download them locally (see apps/web/src/receptionist/live2d.ts).
-apps/web/public/live2d/

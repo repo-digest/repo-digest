@@ -1,5 +1,8 @@
 # Implementation Plan: Personal Repo Discovery Digest
 
+> **Platform change (2026-12-16):** the PWA was retired for a native Android app in `apps/android` (Kotlin, Jetpack Compose).
+> Where this document says PWA, web app or browser, read the Android app; the data repo contract and the pipeline are unchanged.
+
 **Branch**: `001-repo-discovery-digest` | **Date**: 2026-12-13 (revised after independent review) | **Spec**: [spec.md](./spec.md)
 
 ## Summary

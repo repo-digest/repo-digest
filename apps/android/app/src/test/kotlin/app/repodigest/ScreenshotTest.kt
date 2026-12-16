@@ -1,0 +1,189 @@
+package app.repodigest
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onRoot
+import androidx.compose.ui.unit.Density
+import app.repodigest.data.TopicHit
+import app.repodigest.domain.Card
+import app.repodigest.domain.DigestFile
+import app.repodigest.domain.Lww
+import app.repodigest.domain.Mood
+import app.repodigest.domain.Origin
+import app.repodigest.domain.Repository
+import app.repodigest.domain.SavedEntry
+import app.repodigest.domain.SavedFile
+import app.repodigest.domain.Sighting
+import app.repodigest.domain.Signal
+import app.repodigest.domain.SignalKind
+import app.repodigest.domain.Source
+import app.repodigest.domain.StarGain
+import app.repodigest.domain.StarTrend
+import app.repodigest.domain.Status
+import app.repodigest.domain.SwipesFile
+import app.repodigest.domain.board
+import app.repodigest.receptionist.AvatarStatus
+import app.repodigest.receptionist.ReceptionistDock
+import app.repodigest.receptionist.SpokenLine
+import app.repodigest.ui.GuildTheme
+import app.repodigest.ui.LastSwipe
+import app.repodigest.ui.Notice
+import app.repodigest.ui.PasteVerdicts
+import app.repodigest.ui.SavedActions
+import app.repodigest.ui.SavedRowUi
+import app.repodigest.ui.SavedScreen
+import app.repodigest.ui.SavedUi
+import app.repodigest.ui.TagsScreen
+import app.repodigest.ui.TodayScreen
+import app.repodigest.ui.TokenStep
+import app.repodigest.ui.Topics
+import app.repodigest.ui.woodWall
+import com.github.takahirom.roborazzi.RoborazziOptions
+import com.github.takahirom.roborazzi.captureRoboImage
+import kotlinx.serialization.json.JsonPrimitive
+import org.junit.Rule
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
+
+/**
+ * Golden screenshots of every screen, at normal and 200% text. Record with `gradlew recordRoborazziDebug`;
+ * `gradlew verifyRoborazziDebug` fails on any visual change.
+ */
+@RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
+@Config(sdk = [35], qualifiers = "w411dp-h891dp-xxhdpi", application = android.app.Application::class)
+class ScreenshotTest {
+    @get:Rule
+    val compose = createComposeRule()
+
+    private val at = "2026-12-15T00:00:00.000Z"
+
+    private fun repo(id: Long, name: String, stars: Long = 1200, description: String? = "Does useful things, quickly and well.") =
+        Repository(id, "R$id", name, description, "TypeScript", listOf("react"), emptyList(), false, stars)
+
+    private fun card(id: Long, name: String, tags: List<String>, gain: Long?, wildcard: Boolean = false) = Card(
+        repo(id, name), "A long-running summary of what $name does, so it wraps over a couple of lines on a phone.",
+        listOf(Sighting(Source.GithubTrending, Signal(SignalKind.Rank, JsonPrimitive(3))), Sighting(Source.HackerNews, Signal(SignalKind.Points, JsonPrimitive(210)))),
+        gain?.let { StarGain(it, 7) }, tags, wildcard, 1.0,
+    )
+
+    private val digest = DigestFile(
+        date = "2026-12-15", generatedAt = at,
+        cards = listOf(card(1, "vercel/next.js", listOf("react", "typescript", "nextjs"), 3400), card(2, "wild/card", emptyList(), 900, wildcard = true)),
+        extraCards = listOf(card(3, "more/one", listOf("react"), 10)),
+        failedSources = listOf(Source.Trendshift),
+    )
+
+    private val topics = object : Topics {
+        override suspend fun search(query: String) = listOf(TopicHit("react", "A JavaScript library for building user interfaces."))
+        override suspend fun exists(tag: String) = tag != "reactt"
+        override fun cached(tag: String): Boolean? = tag != "reactt"
+        override fun remember(tag: String, exists: Boolean) = Unit
+    }
+
+    private fun saved(id: Long, name: String, stars: Long, perDay: Long?, note: String = "", status: Status = Status.ToTry, reviewed: Boolean = false, archived: Boolean = false) =
+        SavedRowUi(
+            SavedEntry(repo(id, name, stars).copy(isArchived = archived), at, Origin.Digest, Lww(note, at), Lww(status, at), Lww(false, at), Lww(reviewed, at)),
+            StarTrend(stars, perDay), reviewed, unavailable = false,
+        )
+
+    private val savedRows = listOf(
+        saved(1, "facebook/react", 230_000, 120, note = "Verdict: Adopt - the default choice", status = Status.Using),
+        saved(2, "acme/a-rather-long-repository-name-that-wraps", 5_400, -3, archived = true),
+        saved(3, "acme/old", 90, null, reviewed = true, status = Status.Dropped),
+    )
+
+    private val noActions = object : SavedActions {
+        override fun filter(status: Status?) = Unit
+        override fun toggle(id: Long) = Unit
+        override fun pick(ids: List<Long>) = Unit
+        override fun copy() = Unit
+        override fun markReviewed() = Unit
+        override fun startPaste() = Unit
+        override fun open(row: SavedRowUi) = Unit
+        override fun note(row: SavedRowUi, note: String) = Unit
+        override fun status(row: SavedRowUi, status: Status) = Unit
+        override fun reviewed(row: SavedRowUi, reviewed: Boolean) = Unit
+        override fun remove(row: SavedRowUi) = Unit
+    }
+
+    private fun snap(name: String, fontScale: Float = 1f, content: @Composable () -> Unit) {
+        compose.setContent {
+            val density = LocalDensity.current
+            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
+                GuildTheme { Box(Modifier.fillMaxSize().woodWall()) { content() } }
+            }
+        }
+        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = OPTIONS)
+    }
+
+    @Composable
+    private fun TodayContent() = TodayScreen(digest, board(digest, SwipesFile(), 0), true, LastSwipe(9, true), PaddingValues(), { _, _ -> }, {}, {}, {})
+
+    @Test
+    fun today() = snap("today") { TodayContent() }
+
+    @Test
+    fun todayLargestText() = snap("today_font200", fontScale = 2f) { TodayContent() }
+
+    @Test
+    fun boardClear() {
+        val cleared = SwipesFile(swipes = digest.cards.associate { it.repo.id.toString() to app.repodigest.domain.SwipeEntry(app.repodigest.domain.SwipeAction.Skip, at, emptyList(), 0) })
+        snap("board_clear") { TodayScreen(digest, board(digest, cleared, 0), false, null, PaddingValues(), { _, _ -> }, {}, {}, {}) }
+    }
+
+    @Test
+    fun saved() = snap("saved") {
+        SavedScreen(SavedUi(savedRows, null, setOf(2L), Notice("Removed acme/thing.") {}, pasting = false), noActions, PaddingValues()) {}
+    }
+
+    @Test
+    fun savedLargestText() = snap("saved_font200", fontScale = 2f) {
+        SavedScreen(SavedUi(savedRows, null, emptySet(), null, pasting = false), noActions, PaddingValues()) {}
+    }
+
+    @Test
+    fun pasteVerdicts() = snap("paste_verdicts") {
+        val file = SavedFile(saved = savedRows.associate { it.entry.repo.id.toString() to it.entry })
+        SavedScreen(SavedUi(savedRows, null, emptySet(), null, pasting = true), noActions, PaddingValues()) {
+            PasteVerdicts(file, { null }, { _, _ -> }) {}
+        }
+    }
+
+    @Test
+    fun tags() = snap("tags") {
+        TagsScreen(listOf("kotlin", "react", "reactt", "nest*"), topics, AvatarStatus.Failed("This build doesn't include the Live2D runtime."), PaddingValues(), {}, {}) {}
+    }
+
+    @Test
+    fun setupToken() = snap("setup_token") {
+        TokenStep("repo-digest/repo-digest-data", accessExpired = true, busy = false, error = "That token was rejected. Check it and try again.", PaddingValues()) {}
+    }
+
+    @Test
+    fun receptionist() = snap("receptionist") {
+        Column {
+            Box(Modifier.weight(1f))
+            ReceptionistDock(
+                SpokenLine(3, "Oh! The next posting is S-rank. The whole hall has been whispering about it!", Mood.Surprised),
+                minimized = false, AvatarStatus.Checking, animate = false, {}, {}, {},
+            )
+        }
+    }
+
+    private companion object {
+        // Goldens are recorded on Windows and verified on Linux CI: all fonts are bundled, but anti-aliasing can
+        // differ by a few pixels. Anything visible (a moved or recoloured element) is far above 0.5%.
+        val OPTIONS = RoborazziOptions(compareOptions = RoborazziOptions.CompareOptions(changeThreshold = 0.005f))
+    }
+}

@@ -18,17 +18,8 @@
       }
     },
     {
-      "plugin": "@nx/vite/plugin",
-      "include": ["apps/web/**/*"],
-      "options": {
-        "buildTargetName": "build",
-        "serveTargetName": "serve",
-        "previewTargetName": "preview"
-      }
-    },
-    {
       "plugin": "@nx/vitest",
-      "include": ["apps/pipeline/**/*"],
+      "include": ["apps/pipeline/**/*", "libs/domain/**/*"],
       "options": { "testTargetName": "test" }
     },
     {

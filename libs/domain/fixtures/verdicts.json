@@ -1,0 +1,133 @@
+{
+  "cases": [
+    {
+      "input": {
+        "text": "| name | verdict | reason |\n|---|---|---|\n| acme/rocket | **Adopt** | Fast and *well* tested |\n| [acme/drill](https://github.com/acme/drill) | ✅ Skip | Abandoned <br> since 2024 |\n| other/thing | Watch | Not saved |",
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ]
+      },
+      "expected": {
+        "matched": [
+          {
+            "name": "acme/rocket",
+            "verdict": "Adopt",
+            "reason": "Fast and well tested",
+            "repoId": 1
+          },
+          {
+            "name": "acme/drill",
+            "verdict": "Skip",
+            "reason": "Abandoned since 2024",
+            "repoId": 2
+          }
+        ],
+        "unknown": [
+          "other/thing"
+        ],
+        "edits": {
+          "1": {
+            "note": "Verdict: Adopt - Fast and well tested",
+            "reviewed": true
+          },
+          "2": {
+            "note": "Verdict: Skip - Abandoned since 2024",
+            "reviewed": true,
+            "status": "dropped"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "text": "Here you go:\n\n| Repo | Why | Verdict |\n| :-- | --- | --: |\n| Acme/Rocket | good | Trial (medium) |\n\nAnd outside the table acme/drill Skip",
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ]
+      },
+      "expected": {
+        "matched": [
+          {
+            "name": "acme/rocket",
+            "verdict": "Trial",
+            "reason": "good",
+            "repoId": 1
+          }
+        ],
+        "unknown": [],
+        "edits": {
+          "1": {
+            "note": "Verdict: Trial - good",
+            "reviewed": true
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "text": "| acme/rocket | Trial | first |\n| acme/rocket | Watch | second, longer reason wins |\n| https://github.com/acme/drill.git | Adopt |",
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ]
+      },
+      "expected": {
+        "matched": [
+          {
+            "name": "acme/rocket",
+            "verdict": "Watch",
+            "reason": "second, longer reason wins",
+            "repoId": 1
+          },
+          {
+            "name": "acme/drill",
+            "verdict": "Adopt",
+            "reason": "",
+            "repoId": 2
+          }
+        ],
+        "unknown": [],
+        "edits": {
+          "1": {
+            "note": "Verdict: Watch - second, longer reason wins",
+            "reviewed": true
+          },
+          "2": {
+            "note": "Verdict: Adopt",
+            "reviewed": true
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "text": "no table here",
+        "saved": [
+          "acme/rocket"
+        ]
+      },
+      "expected": {
+        "matched": [],
+        "unknown": [],
+        "edits": {}
+      }
+    },
+    {
+      "input": {
+        "text": "| name | verdict | reason |\n|--|--|--|\n| acme/rocket | Maybe | not a verdict |\n| acme/pipe\\|d | Adopt | escaped \\| pipe |",
+        "saved": [
+          "acme/rocket"
+        ]
+      },
+      "expected": {
+        "matched": [],
+        "unknown": [
+          "acme/pipe"
+        ],
+        "edits": {}
+      }
+    }
+  ]
+}

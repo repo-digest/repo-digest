@@ -1,0 +1,75 @@
+{
+  "cases": [
+    {
+      "input": {
+        "version": 1,
+        "saved": {
+          "0": null,
+          "9": {
+            "b": 2
+          },
+          "10": {
+            "a": 1
+          },
+          "abc": true,
+          "007": 1,
+          "4294967295": 2,
+          "Zed": [],
+          "_x": {}
+        }
+      },
+      "expected": "{\n  \"saved\": {\n    \"0\": null,\n    \"9\": {\n      \"b\": 2\n    },\n    \"10\": {\n      \"a\": 1\n    },\n    \"007\": 1,\n    \"4294967295\": 2,\n    \"Zed\": [],\n    \"_x\": {},\n    \"abc\": true\n  },\n  \"version\": 1\n}\n"
+    },
+    {
+      "input": {
+        "weights": [
+          1,
+          1.2,
+          0.30000000000000004,
+          -0.5,
+          100,
+          1e+21,
+          1.5e-7,
+          0.000001
+        ]
+      },
+      "expected": "{\n  \"weights\": [\n    1,\n    1.2,\n    0.30000000000000004,\n    -0.5,\n    100,\n    1e+21,\n    1.5e-7,\n    0.000001\n  ]\n}\n"
+    },
+    {
+      "input": {
+        "text": "line\nbreak \"quoted\" back\\slash \t tab \u0001 ctrl é 漢字 😀 <br>"
+      },
+      "expected": "{\n  \"text\": \"line\\nbreak \\\"quoted\\\" back\\\\slash \\t tab \\u0001 ctrl é 漢字 😀 <br>\"\n}\n"
+    },
+    {
+      "input": {
+        "nested": {
+          "b": [
+            {
+              "z": 1,
+              "a": []
+            }
+          ],
+          "a": {}
+        }
+      },
+      "expected": "{\n  \"nested\": {\n    \"a\": {},\n    \"b\": [\n      {\n        \"a\": [],\n        \"z\": 1\n      }\n    ]\n  }\n}\n"
+    },
+    {
+      "input": "plain string",
+      "expected": "\"plain string\"\n"
+    },
+    {
+      "input": 42,
+      "expected": "42\n"
+    },
+    {
+      "input": null,
+      "expected": "null\n"
+    },
+    {
+      "input": [],
+      "expected": "[]\n"
+    }
+  ]
+}

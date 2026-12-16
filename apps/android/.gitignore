@@ -1,0 +1,16 @@
+.gradle/
+build/
+local.properties
+.idea/
+*.iml
+.kotlin/
+captures/
+# Release signing key: backed up outside git, never regenerate it.
+keystore/
+*.jks
+*.keystore
+# Licensed Live2D Cubism SDK for Java (Core .aar + Framework). Never commit; see live2d-sdk.md.
+live2d-sdk/
+
+# Licensed Live2D model (mirror of the data repo's live2d/), local-only: see live2d-sdk.md
+live2d-assets/

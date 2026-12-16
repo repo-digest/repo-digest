@@ -22,5 +22,26 @@ jobs:
       - run: npm ci
       - run: npm run format:check
       - uses: nrwl/nx-set-shas@v4
-      - run: npx playwright install --with-deps chromium
-      - run: npx nx affected -t lint typecheck test e2e
+      - run: npx nx affected -t lint typecheck test
+
+  android:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: apps/android
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 21
+      - uses: gradle/actions/setup-gradle@v5
+      # Without the licensed Live2D SDK, so this is the stub build (see apps/android/live2d-sdk.md).
+      - run: ./gradlew :domain:test :app:testDebugUnitTest :app:verifyRoborazziDebug :app:assembleDebug :app:lintDebug
+      - if: failure()
+        uses: actions/upload-artifact@v5
+        with:
+          name: android-reports
+          path: |
+            apps/android/app/build/outputs/roborazzi
+            apps/android/*/build/reports

@@ -1,0 +1,346 @@
+package app.repodigest.ui
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.isImeVisible
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import app.repodigest.BuildConfig
+import app.repodigest.RepoDigestApp
+import app.repodigest.data.AccessError
+import app.repodigest.data.AppState
+import app.repodigest.data.GitHubError
+import app.repodigest.data.SyncStatus
+import app.repodigest.data.TopicHit
+import app.repodigest.domain.Lines
+import app.repodigest.domain.SavedEdit
+import app.repodigest.domain.Status
+import app.repodigest.domain.board
+import app.repodigest.domain.evaluationExport
+import app.repodigest.domain.evaluationExportJson
+import app.repodigest.domain.SavedRow
+import app.repodigest.domain.sgDate
+import app.repodigest.domain.starTrend
+import app.repodigest.receptionist.ReceptionistDock
+import kotlinx.coroutines.launch
+import androidx.core.net.toUri
+
+enum class Tab(val label: String) { Today("Today"), Saved("Saved"), Tags("Tags") }
+
+@Composable
+fun AppRoot(app: RepoDigestApp) {
+    val state by app.store.state.collectAsStateWithLifecycle()
+    if (!state.loaded) return Box(Modifier.fillMaxSize().woodWall())
+    val hasTags = state.data.profile.activeTags.isNotEmpty()
+    // Setup first: a token, then at least one tag. The tag step stays until the user says Done.
+    var inSetup by rememberSaveable { mutableStateOf(state.token == null || !hasTags) }
+    if (state.token == null || (!hasTags && !inSetup)) inSetup = true
+    val topics = remember(state.token) { appTopics(app, state.token) }
+    LaunchedEffect(state.token) { app.avatar.ensure(state.token?.let(app::client)) }
+    val context = LocalContext.current
+    val animate = remember { Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) != 0f }
+
+    Column(Modifier.fillMaxSize().woodWall().imePadding()) {
+        if (inSetup) {
+            Box(Modifier.weight(1f).statusBarsPadding()) {
+                SetupFlow(app, state, topics) { inSetup = false }
+            }
+            Dock(app, animate, Modifier.windowInsetsPadding(WindowInsets.navigationBars))
+        } else {
+            MainScreens(app, state, topics, animate)
+        }
+    }
+}
+
+/** The receptionist steps aside while the keyboard is up, so the field being typed in keeps the room. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun Dock(app: RepoDigestApp, animate: Boolean, modifier: Modifier = Modifier) {
+    if (WindowInsets.isImeVisible) return
+    val line by app.receptionist.line.collectAsStateWithLifecycle()
+    val minimized by app.receptionist.minimized.collectAsStateWithLifecycle()
+    val avatar by app.avatar.status.collectAsStateWithLifecycle()
+    ReceptionistDock(
+        line, minimized, avatar, animate,
+        onMinimized = app.receptionist::setMinimized,
+        onPoke = { app.receptionist.say(Lines.poke()) },
+        onAvatarFail = { app.avatar.fail("She couldn't be drawn: $it") },
+        modifier = modifier,
+    )
+}
+
+@Composable
+private fun SetupFlow(app: RepoDigestApp, state: AppState, topics: Topics, onDone: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
+    var error by remember { mutableStateOf<String?>(null) }
+    val pad = PaddingValues(0.dp)
+    if (state.token == null) {
+        LaunchedEffect(state.data.accessExpired) { app.receptionist.say(Lines.setupToken(state.data.accessExpired)) }
+        TokenStep(BuildConfig.DATA_REPO, state.data.accessExpired, busy, error, pad) { token ->
+            busy = true
+            error = null
+            scope.launch {
+                try {
+                    app.client(token).checkAccess()
+                    app.store.setToken(token)
+                    // In the app's scope: this screen (and its scope) goes away as soon as setup is done.
+                    app.scope.launch { app.syncer.syncNow() } // pushes anything kept while access was expired
+                    // Re-entering a token after access expired: the tags are already here, so skip the tag step.
+                    if (app.store.value.data.profile.activeTags.isNotEmpty()) onDone()
+                } catch (e: AccessError) {
+                    error = "That token was rejected. Check it and try again."
+                } catch (e: GitHubError) {
+                    error = if (e.status == 404) "That token can't see ${BuildConfig.DATA_REPO}." else "GitHub said no (HTTP ${e.status}). Try again."
+                } catch (e: Exception) {
+                    if (e is kotlinx.coroutines.CancellationException) throw e
+                    error = "Could not reach GitHub. Check your connection."
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    } else {
+        LaunchedEffect(Unit) { app.receptionist.say(Lines.setupTags()) }
+        TagStep(state.data.profile.activeTags, topics, pad, { app.store.addTags(listOf(it)) }, app.store::removeTag) {
+            if (app.store.value.data.dirty) app.scope.launch { app.syncer.syncNow() }
+            onDone()
+        }
+    }
+}
+
+@Composable
+private fun ColumnScope.MainScreens(app: RepoDigestApp, state: AppState, topics: Topics, animate: Boolean) {
+    var tab by rememberSaveable { mutableStateOf(Tab.Today) }
+    val context = LocalContext.current
+    LaunchedEffect(state.syncStatus) {
+        when (state.syncStatus) {
+            SyncStatus.Offline -> app.receptionist.say(Lines.offline())
+            SyncStatus.Error -> app.receptionist.say(Lines.syncFailed())
+            else -> Unit
+        }
+    }
+    Header(state.syncStatus)
+    Box(Modifier.weight(1f).fillMaxWidth()) {
+        val pad = PaddingValues(bottom = 8.dp)
+        when (tab) {
+            Tab.Today -> TodayTab(app, state, pad) { open(context, it) }
+            Tab.Saved -> SavedTab(app, state, pad) { open(context, it) }
+            Tab.Tags -> {
+                val avatar by app.avatar.status.collectAsStateWithLifecycle()
+                LaunchedEffect(Unit) { app.receptionist.say(Lines.tags(state.data.profile.activeTags.size)) }
+                TagsScreen(
+                    state.data.profile.activeTags, topics, avatar, pad, { app.store.addTags(listOf(it)) }, app.store::removeTag,
+                ) { app.avatar.retry(state.token?.let(app::client)) }
+            }
+        }
+    }
+    Dock(app, animate)
+    NavigationBar(containerColor = Guild.wood950, windowInsets = WindowInsets.navigationBars) {
+        Tab.entries.forEach { t ->
+            NavigationBarItem(
+                selected = tab == t, onClick = { tab = t },
+                icon = { Icon(when (t) { Tab.Today -> GuildIcons.Scroll; Tab.Saved -> GuildIcons.Chest; Tab.Tags -> GuildIcons.Banner }, null, Modifier.size(24.dp)) },
+                label = { Text(t.label, style = MaterialTheme.typography.labelLarge) },
+                colors = NavigationBarItemDefaults.colors(
+                    selectedIconColor = Guild.ink, selectedTextColor = Guild.gold300, indicatorColor = Guild.gold400,
+                    unselectedIconColor = Guild.onWoodSoft, unselectedTextColor = Guild.onWoodSoft,
+                ),
+            )
+        }
+    }
+}
+
+@Composable
+private fun Header(sync: SyncStatus) {
+    Row(
+        Modifier.fillMaxWidth().background(Guild.wood950.copy(alpha = 0.6f)).statusBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(GuildIcons.Crest, null, Modifier.size(30.dp), tint = Guild.gold400)
+        Box(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text("Repo Digest", style = MaterialTheme.typography.titleLarge, color = Guild.gold200)
+            Text("ADVENTURERS' GUILD", style = MaterialTheme.typography.labelSmall, color = Guild.onWoodSoft)
+        }
+        Text(
+            when (sync) {
+                SyncStatus.Syncing -> "Syncing…"
+                SyncStatus.Offline -> "Offline"
+                SyncStatus.Error -> "Sync failed"
+                SyncStatus.Idle -> ""
+            },
+            Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+            color = if (sync == SyncStatus.Error) Guild.crimson400 else Guild.onWoodSoft, style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
+private fun TodayTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, open: (String) -> Unit) {
+    val digest = state.data.digest
+    val revealed = state.data.revealedExtra?.takeIf { it.date == digest?.date }?.count ?: 0
+    val b = digest?.let { board(it, state.data.swipes, revealed) }
+    val isToday = digest?.date == sgDate(app.clock.now())
+    var last by remember { mutableStateOf<LastSwipe?>(null) }
+    // She greets once per digest: the board's size and anything notable on top.
+    var greetedFor by rememberSaveable { mutableStateOf<String?>(null) }
+    LaunchedEffect(digest?.date) {
+        val key = digest?.date ?: "none"
+        if (greetedFor == key) return@LaunchedEffect
+        greetedFor = key
+        val r = app.receptionist
+        when {
+            digest == null || b == null -> r.say(Lines.noDigest())
+            b.unswiped.isEmpty() -> r.say(Lines.boardEmpty(b.next.isNotEmpty()))
+            else -> r.say(Lines.greet(b.unswiped.size, isToday, b.unswiped.first(), app.clock.now().atZone(java.time.ZoneId.systemDefault()).hour))
+        }
+    }
+    TodayScreen(
+        digest, b, isToday, last, pad,
+        onChoose = { card, save ->
+            app.store.recordSwipe(card, save)
+            last = LastSwipe(card.repo.id, save)
+            val next = b?.unswiped?.getOrNull(1)
+            app.receptionist.say(Lines.chose(save, next, b?.moreLabel != null))
+        },
+        onUndo = {
+            last?.let { app.store.undoSwipe(it.repoId, it.save) }
+            app.receptionist.say(Lines.undo())
+            last = null
+        },
+        onMore = {
+            app.store.revealMoreCards()
+            app.receptionist.say(Lines.more(b?.next?.size ?: 0))
+        },
+        onOpen = { open(it.repo.url) },
+    )
+}
+
+@Composable
+private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, open: (String) -> Unit) {
+    val context = LocalContext.current
+    val d = state.data
+    val all = d.saved.saved.values.filter { !it.removed.value }.map { entry ->
+        val key = entry.repo.id.toString()
+        val status = d.repoStatus?.repos?.get(key)
+        SavedRowUi(
+            // With isArchived overlaid from meta/repo-status.json, so the badge and the export agree.
+            entry = if (status != null) entry.copy(repo = entry.repo.copy(isArchived = status.isArchived)) else entry,
+            trend = starTrend(d.stars?.repos?.get(key)?.history, entry.repo.stars),
+            reviewed = entry.isReviewed,
+            unavailable = status?.unavailable ?: false,
+        )
+    }.sortedWith(compareBy<SavedRowUi> { it.reviewed }.thenByDescending { it.trend.stars }.thenBy { it.entry.repo.nameWithOwner })
+    var filterName by rememberSaveable { mutableStateOf<String?>(null) }
+    var selected by rememberSaveable { mutableStateOf(listOf<Long>()) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    var pasting by rememberSaveable { mutableStateOf(false) }
+    val filter = filterName?.let(Status::valueOf)
+    LaunchedEffect(Unit) { app.receptionist.say(Lines.saved(all.size, all.count { !it.reviewed })) }
+    val ui = SavedUi(all, filter, selected.toSet(), notice, pasting)
+    val plural = { n: Int, one: String -> "$n ${if (n == 1) one else one + "s"}" }
+    SavedScreen(
+        ui,
+        object : SavedActions {
+            override fun filter(status: Status?) {
+                filterName = status?.name; selected = emptyList(); notice = null
+            }
+            override fun toggle(id: Long) {
+                selected = if (id in selected) selected - id else selected + id; notice = null
+            }
+            override fun pick(ids: List<Long>) {
+                selected = ids; notice = null
+            }
+            override fun copy() {
+                val picked = ui.picked
+                val json = evaluationExportJson(evaluationExport(picked.map { SavedRow(it.entry, it.trend) }, d.profile.activeTags, app.clock.nowIso()))
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Saved repos", json))
+                notice = Notice("Copied ${plural(picked.size, "repo")} as JSON.")
+            }
+            override fun markReviewed() {
+                val picked = ui.picked
+                app.store.setReviewed(picked.map { it.entry.repo.id }, true)
+                notice = Notice("Marked ${plural(picked.size, "repo")} as reviewed.")
+                selected = emptyList()
+            }
+            override fun startPaste() {
+                pasting = true; notice = null
+            }
+            override fun open(row: SavedRowUi) = open(row.entry.repo.url)
+            override fun note(row: SavedRowUi, note: String) = app.store.editSavedRepo(row.entry.repo.id, SavedEdit(note = note))
+            override fun status(row: SavedRowUi, status: Status) = app.store.editSavedRepo(row.entry.repo.id, SavedEdit(status = status))
+            override fun reviewed(row: SavedRowUi, reviewed: Boolean) = app.store.setReviewed(listOf(row.entry.repo.id), reviewed)
+            override fun remove(row: SavedRowUi) {
+                val repo = row.entry.repo
+                val removed = app.store.removeSavedRepo(repo.id) ?: return
+                selected = selected - repo.id
+                notice = Notice("Removed ${repo.nameWithOwner}.") {
+                    app.store.undoRemoveSavedRepo(repo.id, removed)
+                    notice = Notice("Restored ${repo.nameWithOwner}.")
+                }
+            }
+        },
+        pad,
+    ) {
+        val readClipboard = {
+            context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+        }
+        PasteVerdicts(d.saved, readClipboard, { edits: Map<String, SavedEdit>, n: Int ->
+            app.store.editSavedRepos(edits)
+            pasting = false
+            notice = Notice("Applied ${plural(n, "verdict")}.")
+        }) { pasting = false }
+    }
+}
+
+private fun appTopics(app: RepoDigestApp, token: String?) = object : Topics {
+    override suspend fun search(query: String): List<TopicHit> = app.client(token ?: "").searchTopics(query)
+    override suspend fun exists(tag: String): Boolean = app.client(token ?: "").topicExists(tag)
+    override fun cached(tag: String): Boolean? = app.topics.get(tag)
+    override fun remember(tag: String, exists: Boolean) = app.topics.set(tag, exists)
+}
+
+private fun open(context: Context, url: String) {
+    context.startActivity(Intent(Intent.ACTION_VIEW, url.toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+}

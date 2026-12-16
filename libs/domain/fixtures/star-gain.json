@@ -1,0 +1,113 @@
+{
+  "cases": [
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-08",
+            "stars": 100
+          },
+          {
+            "date": "2026-12-10",
+            "stars": 150
+          }
+        ],
+        "today": "2026-12-15",
+        "starsToday": 300
+      },
+      "expected": {
+        "value": 200,
+        "basisDays": 7
+      }
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-12",
+            "stars": 100
+          }
+        ],
+        "today": "2026-12-15",
+        "starsToday": 110
+      },
+      "expected": {
+        "value": 23,
+        "basisDays": 3
+      }
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-14",
+            "stars": 100
+          }
+        ],
+        "today": "2026-12-15",
+        "starsToday": 99
+      },
+      "expected": {
+        "value": -7,
+        "basisDays": 1
+      }
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-01",
+            "stars": 100
+          },
+          {
+            "date": "2026-12-15",
+            "stars": 200
+          }
+        ],
+        "today": "2026-12-15",
+        "starsToday": 300
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "history": [],
+        "today": "2026-12-15",
+        "starsToday": 300
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-13",
+            "stars": 10
+          }
+        ],
+        "today": "2026-12-15",
+        "starsToday": 15
+      },
+      "expected": {
+        "value": 18,
+        "basisDays": 2
+      }
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-13",
+            "stars": 15
+          }
+        ],
+        "today": "2026-12-15",
+        "starsToday": 10
+      },
+      "expected": {
+        "value": -17,
+        "basisDays": 2
+      }
+    }
+  ]
+}

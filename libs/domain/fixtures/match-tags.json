@@ -1,0 +1,81 @@
+{
+  "cases": [
+    {
+      "input": {
+        "repo": {
+          "topics": [
+            "React",
+            "machine_learning"
+          ],
+          "primaryLanguage": "TypeScript",
+          "dependencies": [
+            "@nestjs/core",
+            "lodash"
+          ]
+        },
+        "tags": [
+          "react",
+          "machine-learning",
+          "typescript",
+          "nestjs",
+          "@nestjs/core",
+          "lodash",
+          "vue"
+        ]
+      },
+      "expected": [
+        "react",
+        "machine-learning",
+        "typescript",
+        "nestjs",
+        "@nestjs/core",
+        "lodash"
+      ]
+    },
+    {
+      "input": {
+        "repo": {
+          "topics": [
+            "ai-agent",
+            "llm"
+          ],
+          "primaryLanguage": null,
+          "dependencies": []
+        },
+        "tags": [
+          "*-agent",
+          "ll*",
+          "a*t",
+          "nest*"
+        ]
+      },
+      "expected": [
+        "*-agent",
+        "ll*",
+        "a*t"
+      ]
+    },
+    {
+      "input": {
+        "repo": {
+          "topics": [
+            "c++",
+            "a.b"
+          ],
+          "primaryLanguage": "C++",
+          "dependencies": []
+        },
+        "tags": [
+          "c++",
+          "a*b",
+          "c+*"
+        ]
+      },
+      "expected": [
+        "c++",
+        "a*b",
+        "c+*"
+      ]
+    }
+  ]
+}

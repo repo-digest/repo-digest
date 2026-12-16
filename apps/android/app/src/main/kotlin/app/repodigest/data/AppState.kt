@@ -1,0 +1,54 @@
+package app.repodigest.data
+
+import app.repodigest.domain.DigestDate
+import app.repodigest.domain.DigestFile
+import app.repodigest.domain.Iso
+import app.repodigest.domain.ProfileFile
+import app.repodigest.domain.RepoStatusFile
+import app.repodigest.domain.SavedFile
+import app.repodigest.domain.StarsFile
+import app.repodigest.domain.SwipesFile
+import kotlinx.serialization.Serializable
+
+/**
+ * What the device keeps between launches. The "outbox" is the device's copy of every app-owned file plus a
+ * dirty flag; sync merges it with the remote copy (LWW), so undo and edits behave the same before and after.
+ */
+@Serializable
+data class PersistedState(
+    val profile: ProfileFile = ProfileFile(),
+    val swipes: SwipesFile = SwipesFile(),
+    val saved: SavedFile = SavedFile(),
+    val dirty: Boolean = false,
+    /** Latest fetched digest (FR-016), and its ETag so a digest rebuilt the same day is fetched again. */
+    val digest: DigestFile? = null,
+    val digestEtag: String? = null,
+    /** FR-021b: the pipeline's star snapshots, for current stars and the daily trend of saved repos. */
+    val stars: StarsFile? = null,
+    val starsEtag: String? = null,
+    /** T042: archived / unavailable flags for saved repos. */
+    val repoStatus: RepoStatusFile? = null,
+    val repoStatusEtag: String? = null,
+    /** FR-005b: how many of that digest's extra cards this device has revealed. */
+    val revealedExtra: RevealedExtra? = null,
+    /** R2: at most one fallback dispatch per day per device. */
+    val lastDispatchDate: DigestDate? = null,
+    /** FR-030a: the token stopped working; setup asks for a new one and keeps the outbox. */
+    val accessExpired: Boolean = false,
+)
+
+@Serializable
+data class RevealedExtra(val date: DigestDate, val count: Int)
+
+enum class SyncStatus { Idle, Syncing, Offline, Error }
+
+data class AppState(
+    val loaded: Boolean = false,
+    val token: String? = null,
+    val data: PersistedState = PersistedState(),
+    val syncStatus: SyncStatus = SyncStatus.Idle,
+    val syncError: String? = null,
+    val lastSyncedAt: Iso? = null,
+    /** Bumped on every local change, so sync can tell whether edits happened while it ran. */
+    val localVersion: Long = 0,
+)

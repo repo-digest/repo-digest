@@ -13,3 +13,4 @@ export * from './star-gain.js';
 export * from './star-trend.js';
 export * from './summary.js';
 export * from './verdicts.js';
+export * from './seeded.js';

@@ -1,0 +1,108 @@
+package app.repodigest.domain
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.int
+import kotlinx.serialization.json.jsonArray
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.long
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonArray
+import kotlinx.serialization.json.add
+import kotlinx.serialization.builtins.ListSerializer
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.DynamicTest
+import org.junit.jupiter.api.TestFactory
+import java.io.File
+
+/** Runs libs/domain/fixtures, recorded from the TypeScript rules, so both implementations agree. */
+class SharedFixturesTest {
+    private val dir = File(System.getProperty("fixtures"))
+
+    private fun cases(name: String): List<Pair<JsonElement, JsonElement>> =
+        Json.parseToJsonElement(File(dir, "$name.json").readText()).jsonObject.getValue("cases").jsonArray.map {
+            it.jsonObject.getValue("input") to it.jsonObject.getValue("expected")
+        }
+
+    private fun JsonElement.str(key: String) = jsonObject.getValue(key).jsonPrimitive.content
+    private fun JsonElement.strings(key: String) = jsonObject.getValue(key).jsonArray.map { it.jsonPrimitive.content }
+    private fun history(e: JsonElement): List<StarPoint>? =
+        (e as? JsonArray)?.let { DataJson.decodeFromJsonElement(ListSerializer(StarPoint.serializer()), it) }
+
+    private fun savedOf(names: List<String>): SavedFile {
+        val at = "2026-12-15T00:00:00.000Z"
+        return SavedFile(saved = names.mapIndexed { i, name ->
+            val id = i + 1L
+            id.toString() to SavedEntry(
+                Repository(id, "N$id", name, null, null, emptyList(), emptyList(), false, 10),
+                at, Origin.Digest, Lww("", at), Lww(Status.ToTry, at), Lww(false, at),
+            )
+        }.toMap())
+    }
+
+    private val rules: Map<String, (JsonElement) -> JsonElement> = mapOf(
+        "stable-stringify" to { input -> JsonPrimitive(JsJson.stringify(input) + "\n") },
+        "verdicts" to { input ->
+            val plan = planVerdicts(parseVerdicts(input.str("text")), savedOf(input.strings("saved")))
+            buildJsonObject {
+                putJsonArray("matched") {
+                    plan.matched.forEach { m ->
+                        add(buildJsonObject { put("name", m.name); put("verdict", m.verdict.name); put("reason", m.reason); put("repoId", m.repoId) })
+                    }
+                }
+                putJsonArray("unknown") { plan.unknown.forEach { add(it) } }
+                put("edits", JsonObject(plan.edits.mapValues { (_, e) ->
+                    buildJsonObject {
+                        e.note?.let { put("note", it) }
+                        e.reviewed?.let { put("reviewed", it) }
+                        e.status?.let { put("status", DataJson.encodeToJsonElement(Status.serializer(), it)) }
+                    }
+                }))
+            }
+        },
+        "verdict-note" to { input ->
+            JsonPrimitive(withVerdictNote(input.str("note"), Verdict.valueOf(input.str("verdict")), input.str("reason")))
+        },
+        "star-gain" to { input ->
+            val gain = starGain(history(input.jsonObject.getValue("history")).orEmpty(), input.str("today"), input.jsonObject.getValue("starsToday").jsonPrimitive.long)
+            gain?.let { DataJson.encodeToJsonElement(StarGain.serializer(), it) } ?: JsonNull
+        },
+        "star-trend" to { input ->
+            val t = starTrend(history(input.jsonObject.getValue("history")), input.jsonObject.getValue("starsAtSave").jsonPrimitive.long)
+            buildJsonObject { put("stars", t.stars); put("perDay", t.perDay) }
+        },
+        "match-tags" to { input ->
+            val r = input.jsonObject.getValue("repo")
+            val repo = Repository(
+                1, "N1", "a/b", null, (r.jsonObject["primaryLanguage"] as? JsonPrimitive)?.takeIf { it.isString }?.content,
+                r.strings("topics"), r.strings("dependencies"), false, 0,
+            )
+            JsonArray(matchTags(repo, input.strings("tags")).map(::JsonPrimitive))
+        },
+        "pick-line" to { input ->
+            val texts = input.strings("texts")
+            val lines = texts.map { Line(it, Mood.Smile) }
+            JsonPrimitive(lines.indexOf(pickLine(lines, input.str("day"), input.jsonObject.getValue("id").jsonPrimitive.int)))
+        },
+    )
+
+    @TestFactory
+    fun fixtures(): List<DynamicTest> = rules.flatMap { (name, rule) ->
+        cases(name).mapIndexed { i, (input, expected) ->
+            DynamicTest.dynamicTest("$name case $i") { assertEquals(normalised(expected), normalised(rule(input))) }
+        }
+    }
+
+    /** Compare JSON values, not their spelling: 1 and 1.0 are the same number. */
+    private fun normalised(e: JsonElement): JsonElement = when (e) {
+        is JsonObject -> JsonObject(e.mapValues { normalised(it.value) }.toSortedMap())
+        is JsonArray -> JsonArray(e.map(::normalised))
+        is JsonPrimitive -> if (!e.isString && e !is JsonNull) e.content.toDoubleOrNull()?.let(::JsonPrimitive) ?: e else e
+    }
+}

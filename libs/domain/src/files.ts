@@ -1,4 +1,4 @@
-// Data repo file contract (contracts/data-repo-files.md). Shared by pipeline and web.
+// Data repo file contract (contracts/data-repo-files.md). Shared by the pipeline and, through libs/domain/fixtures, the Android app.
 export type Iso = string; // ISO 8601 UTC, always produced by Date#toISOString
 export type DigestDate = string; // YYYY-MM-DD, Asia/Singapore
 export type RepoId = number; // GitHub databaseId

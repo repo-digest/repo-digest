@@ -1,0 +1,47 @@
+---
+name: run-repo-digest-android
+description: Build, test (JVM, screenshots, E2E on the emulator) and install the repo-digest Android app, including on the user's phone. Use before any Gradle, emulator, E2E or phone step under apps/android.
+---
+
+# Running the repo-digest Android app
+
+All commands run from `apps/android`.
+
+- Every `./gradlew` call needs `export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot"` first.
+- JVM checks (no emulator): `./gradlew :domain:test :app:testDebugUnitTest :app:verifyRoborazziDebug`.
+  After an intended UI change, `./gradlew :app:recordRoborazziDebug`, then look at every changed PNG in `app/src/test/screenshots/` before keeping it.
+- `-PdataRepo=../../../repo-digest-data` also round-trips every file of a local clone of the real data repo byte for byte (`DataRepoRoundTripTest`).
+- The domain logic is shared with the TS pipeline through `libs/domain/fixtures/*.json`: after changing TS domain code, re-record with `UPDATE_FIXTURES=1 npx vitest run --config libs/domain/vitest.config.ts` (from the repo root), then run `:domain:test`.
+
+## Emulator
+
+- Use the dedicated AVD `repodigest_api36`, not the goals app's: its notifications cover the screen.
+- Start it in the background with the memory cap, or Claude Code reaps it under memory pressure mid-run:
+  `"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd repodigest_api36 -no-window -no-audio -no-snapshot-save -gpu swiftshader_indirect -memory 2048`
+- Always `export ANDROID_SERIAL=emulator-5554` before `installDebug` or E2E.
+  Without it, if the emulator has died and the phone is connected, `installDebug` silently installs the debug build on the phone.
+- E2E: `./gradlew :app:installDebug`, then `PYTHONIOENCODING=utf-8 uv run --no-project --with pytest python -m pytest e2e -q -p no:cacheprovider` (about 15 min, so run it in the background).
+  Logs: `adb logcat -d -s RepoDigest:W` shows sync and search failures with stack traces.
+
+## E2E harness
+
+- `e2e/fake_github.py` is a fake GitHub on port 8787 reached through `adb reverse`; the debug build's `DebugReceiver` points the app at it and sets the clock (`api`, `now`, `sync`, `clip` extras).
+- `seed(gh, {path: json})` resets the data repo; pass real paths like `meta/repo-status.json`.
+- Uppercased headings (Cinzel eyebrows) appear uppercased in the dump: match them with `(?i)`.
+- `enabled` comes from the clickable ancestor (a Compose button), and `device.nodes()` inherits it.
+- After `scroll_to`, call `scroll_to_top()` before tapping something near the top, or a same-named control further down may match first.
+- Receptionist lines are picked per day by a seeded RNG: assert any variant, not one exact line.
+
+## The user's phone
+
+- Find it with `adb mdns services` (the `_adb-tls-connect` entry); the port changes every session.
+- It gets the **release** build only: `./gradlew :app:assembleRelease`, then `adb -s <serial> install -r app/build/outputs/apk/release/app-release.apk`.
+  Never install the debug APK on it.
+- The release keystore lives in the gitignored `apps/android/keystore/`. Never regenerate it: a new key can't update the installed app.
+
+## Live2D
+
+- Native Live2D compiles only when the licensed SDK is in `apps/android/live2d-sdk/` (see `apps/android/live2d-sdk.md`); otherwise the `nolive2d` stub builds and the crest stands in.
+- Test both: CI builds without the SDK.
+- `e2e/test_mao_is_downloaded_and_drawn` seeds Mao from the local model copy into the fake data repo and checks she is really drawn by counting colours in the portrait (Mao is hundreds, the crest about 80); it skips when the SDK or model is missing.
+- The vendored Framework is excluded from lint in `app/lint.xml`: never edit it.

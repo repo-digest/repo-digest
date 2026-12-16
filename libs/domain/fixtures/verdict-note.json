@@ -1,0 +1,28 @@
+{
+  "cases": [
+    {
+      "input": {
+        "note": "",
+        "verdict": "Adopt",
+        "reason": "great"
+      },
+      "expected": "Verdict: Adopt - great"
+    },
+    {
+      "input": {
+        "note": "my own thoughts\nVerdict: Skip - old",
+        "verdict": "Trial",
+        "reason": ""
+      },
+      "expected": "Verdict: Trial\nmy own thoughts"
+    },
+    {
+      "input": {
+        "note": "  verdict: watch - x  \nkeep me",
+        "verdict": "Watch",
+        "reason": "y"
+      },
+      "expected": "Verdict: Watch - y\nkeep me"
+    }
+  ]
+}

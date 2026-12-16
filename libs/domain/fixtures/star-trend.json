@@ -1,0 +1,86 @@
+{
+  "cases": [
+    {
+      "input": {
+        "history": null,
+        "starsAtSave": 5
+      },
+      "expected": {
+        "stars": 5,
+        "perDay": null
+      }
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-14",
+            "stars": 100
+          }
+        ],
+        "starsAtSave": 5
+      },
+      "expected": {
+        "stars": 100,
+        "perDay": null
+      }
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-15",
+            "stars": 130
+          },
+          {
+            "date": "2026-12-13",
+            "stars": 100
+          }
+        ],
+        "starsAtSave": 5
+      },
+      "expected": {
+        "stars": 130,
+        "perDay": 15
+      }
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-14",
+            "stars": 100
+          },
+          {
+            "date": "2026-12-15",
+            "stars": 95
+          }
+        ],
+        "starsAtSave": 5
+      },
+      "expected": {
+        "stars": 95,
+        "perDay": -5
+      }
+    },
+    {
+      "input": {
+        "history": [
+          {
+            "date": "2026-12-12",
+            "stars": 100
+          },
+          {
+            "date": "2026-12-14",
+            "stars": 101
+          }
+        ],
+        "starsAtSave": 5
+      },
+      "expected": {
+        "stars": 101,
+        "perDay": 1
+      }
+    }
+  ]
+}

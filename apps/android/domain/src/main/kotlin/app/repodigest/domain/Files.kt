@@ -1,0 +1,196 @@
+// Data repo file contract (specs/001-repo-discovery-digest/contracts/data-repo-files.md).
+// Mirrors libs/domain/src/files.ts, which the pipeline writes with; field names and JSON shape must match.
+package app.repodigest.domain
+
+import kotlinx.serialization.EncodeDefault
+import kotlinx.serialization.ExperimentalSerializationApi
+import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerialName
+import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.jsonObject
+import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.intOrNull
+
+/** ISO 8601 UTC with milliseconds, as JavaScript's Date#toISOString writes it. */
+typealias Iso = String
+
+/** YYYY-MM-DD in Asia/Singapore. */
+typealias DigestDate = String
+
+/** GitHub databaseId. Files key records by its decimal string. */
+typealias RepoId = Long
+
+@Serializable
+enum class Source(val label: String) {
+    @SerialName("github-trending") GithubTrending("GitHub Trending"),
+    @SerialName("trendshift") Trendshift("Trendshift"),
+    @SerialName("topic-search") TopicSearch("Topic search"),
+    @SerialName("hacker-news") HackerNews("Hacker News"),
+}
+
+@Serializable
+enum class Status(val label: String) {
+    @SerialName("to-try") ToTry("To try"),
+    @SerialName("tried") Tried("Tried"),
+    @SerialName("using") Using("Using"),
+    @SerialName("dropped") Dropped("Dropped"),
+}
+
+@Serializable
+data class Lww<T>(val value: T, val updatedAt: Iso)
+
+@Serializable
+data class Repository(
+    val id: RepoId,
+    val nodeId: String,
+    val nameWithOwner: String,
+    val description: String?,
+    val primaryLanguage: String?,
+    val topics: List<String>,
+    val dependencies: List<String>,
+    val isArchived: Boolean,
+    val stars: Long,
+) {
+    val url: String get() = "https://github.com/$nameWithOwner"
+}
+
+@Serializable
+enum class SignalKind {
+    @SerialName("stars-today") StarsToday,
+    @SerialName("rank") Rank,
+    @SerialName("points") Points,
+    @SerialName("tag") Tag,
+}
+
+/** Display only. Never used for ranking (R10). `value` is a number or a string. */
+@Serializable
+data class Signal(val kind: SignalKind, val value: JsonPrimitive)
+
+@Serializable
+data class Sighting(val source: Source, val signal: Signal)
+
+/** Star gain scaled to 7 days. A null StarGain means unknown: no snapshot 1-7 days old (R10). */
+@Serializable
+data class StarGain(val value: Long, val basisDays: Int)
+
+@Serializable
+data class Card(
+    val repo: Repository,
+    val summary: String,
+    val sightings: List<Sighting>,
+    val gain: StarGain?,
+    val matchedTags: List<String>,
+    val isWildcard: Boolean,
+    val score: Double,
+)
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class DigestFile(
+    val version: Int = FILE_VERSION,
+    val date: DigestDate,
+    val generatedAt: Iso,
+    val cards: List<Card>,
+    /** FR-005b: later batches, revealed on request. Absent in older files. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val extraCards: List<Card>? = null,
+    val failedSources: List<Source>,
+)
+
+@Serializable
+data class TagBase(val value: Double, val setAt: Iso)
+
+@Serializable
+data class TagEntry(val base: TagBase, val removed: Lww<Boolean>)
+
+@Serializable
+data class ProfileFile(val version: Int = FILE_VERSION, val tags: Map<String, TagEntry> = emptyMap()) {
+    /** Tags the user has now, sorted. */
+    val activeTags: List<String> get() = tags.filterValues { !it.removed.value }.keys.sorted()
+}
+
+@Serializable
+enum class SwipeAction {
+    @SerialName("save") Save,
+    @SerialName("skip") Skip,
+    /** Undo tombstone. */
+    @SerialName("none") None,
+}
+
+@Serializable
+data class SwipeEntry(val action: SwipeAction, val at: Iso, val matchedTags: List<String>, val gainAtSkip: Long?)
+
+@Serializable
+data class SwipesFile(val version: Int = FILE_VERSION, val swipes: Map<String, SwipeEntry> = emptyMap())
+
+@Serializable
+enum class Origin {
+    @SerialName("digest") Digest,
+    @SerialName("brief") Brief,
+}
+
+@OptIn(ExperimentalSerializationApi::class)
+@Serializable
+data class SavedEntry(
+    val repo: Repository,
+    val savedAt: Iso,
+    val origin: Origin,
+    val note: Lww<String>,
+    val status: Lww<Status>,
+    val removed: Lww<Boolean>,
+    /** FR-021a. Absent in older files, which means not reviewed. */
+    @EncodeDefault(EncodeDefault.Mode.NEVER) val reviewed: Lww<Boolean>? = null,
+) {
+    val isReviewed: Boolean get() = reviewed?.value ?: false
+}
+
+@Serializable
+data class SavedFile(val version: Int = FILE_VERSION, val saved: Map<String, SavedEntry> = emptyMap())
+
+@Serializable
+data class StarPoint(val date: DigestDate, val stars: Long)
+
+@Serializable
+data class StarHistory(val nodeId: String, val history: List<StarPoint>)
+
+@Serializable
+data class StarsFile(val version: Int = FILE_VERSION, val repos: Map<String, StarHistory> = emptyMap())
+
+@Serializable
+data class RepoStatus(val isArchived: Boolean, val unavailable: Boolean)
+
+@Serializable
+data class RepoStatusFile(val version: Int = FILE_VERSION, val repos: Map<String, RepoStatus> = emptyMap())
+
+const val FILE_VERSION = 1
+
+object Paths {
+    const val PROFILE = "profile.json"
+    const val SWIPES = "state/swipes.json"
+    const val SAVED = "state/saved.json"
+    const val STARS = "snapshots/stars.json"
+    const val REPO_STATUS = "meta/repo-status.json"
+    fun digest(date: DigestDate) = "digests/$date.json"
+}
+
+class UnsupportedVersionError(path: String, version: Any?) :
+    Exception("$path has version $version; this app reads version $FILE_VERSION. Update the app.")
+
+val DataJson = Json {
+    ignoreUnknownKeys = true
+    encodeDefaults = true
+    explicitNulls = true
+}
+
+/** Parse a data repo file. Missing means empty; a newer version throws so nothing is overwritten. */
+fun <T> parseFile(path: String, text: String?, serializer: KSerializer<T>, empty: () -> T): T {
+    if (text == null) return empty()
+    val version = DataJson.parseToJsonElement(text).jsonObject["version"]?.jsonPrimitive?.intOrNull
+    if (version != FILE_VERSION) throw UnsupportedVersionError(path, version)
+    return DataJson.decodeFromString(serializer, text)
+}
+
+/** Pretty JSON with sorted keys, byte-identical to the TypeScript stableStringify, so unchanged files never get rewritten. */
+fun <T> stableStringify(serializer: KSerializer<T>, value: T): String =
+    JsJson.stringify(DataJson.encodeToJsonElement(serializer, value)) + "\n"
