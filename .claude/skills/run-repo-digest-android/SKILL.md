@@ -38,6 +38,7 @@ All commands run from `apps/android`.
 - It gets the **release** build only: `./gradlew :app:assembleRelease`, then `adb -s <serial> install -r app/build/outputs/apk/release/app-release.apk`.
   Never install the debug APK on it.
 - The release keystore lives in the gitignored `apps/android/keystore/`. Never regenerate it: a new key can't update the installed app.
+  Its backup is `~/projects/repo-digest-keystore.zip` (same layout as `goals-app-keystore.zip`); restore by unzipping into `apps/android/`.
 
 ## Live2D
 

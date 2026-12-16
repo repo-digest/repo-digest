@@ -10,6 +10,7 @@
 
 - The Android app's domain logic mirrors `libs/domain`, kept in step by the shared fixtures in `libs/domain/fixtures/`: change both sides together and re-record the fixtures from TS.
 - The data repo's JSON must stay byte-identical to what the TS `stableStringify` writes; `DataRepoRoundTripTest` checks this against a local clone.
+- In the Android app, anything that must finish after a screen goes away (sync, writes) runs in `app.scope`, never a composable's `rememberCoroutineScope`: leaving the screen cancels that scope and drops the work silently.
 
 ## Testing
 
