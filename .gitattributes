@@ -1,0 +1,4 @@
+# Check out text files with LF on every OS: Prettier (and the Kotlin/TS byte-for-byte fixtures) expect LF,
+# and core.autocrlf on Windows would otherwise rewrite them as CRLF.
+* text=auto eol=lf
+*.bat text eol=crlf
