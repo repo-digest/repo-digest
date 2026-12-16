@@ -24,6 +24,8 @@ All commands run from `apps/android`.
   It turns the emulator's animations off for the run and restores them after.
 - `--animated` runs only the tests marked `animated` (`e2e/test_animations.py`), with animations on.
   Ask the user before running it, even after a change to animations: it is opt-in on purpose.
+- Running E2E on two emulators with pytest-xdist was tried and turned down: it was only 39% faster (155 s to 94 s), since the emulators compete for CPU, at about 4.4 GB of RAM each.
+  Don't propose it again unless the suite grows a lot.
 - Logs: `adb logcat -d -s RepoDigest:W` shows sync and search failures with stack traces.
 
 ## E2E harness

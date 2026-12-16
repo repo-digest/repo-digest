@@ -5,17 +5,13 @@
 - The app is the Android app in `apps/android` (Kotlin, `app.repodigest`); nothing is deployed on push.
   Build, test and install steps, including on the phone, are in the `run-repo-digest-android` skill: use it before any Gradle, emulator or phone step.
 - A change under `apps/pipeline/` or `libs/domain/` that the pipeline uses goes live only after you tag the next `pipeline-v*` (`release-pipeline.yml` attaches `pipeline.mjs`) and point the data repo at it: `gh variable set PIPELINE_REF -R repo-digest/repo-digest-data --body pipeline-vN`.
+  Before switching `PIPELINE_REF`, run the new bundle for real without writing anything: `npx nx run pipeline:bundle`, then `GITHUB_TOKEN=$(gh auth token) node dist/apps/pipeline/pipeline.mjs digest --data ../repo-digest-data --dry-run` (about 2 min, mostly waiting out GitHub's search rate limit).
+  Check `gh run list -R repo-digest/repo-digest-data` too: a failed daily run there has no other alarm.
 
 ## Shared logic
 
 - The Android app's domain logic mirrors `libs/domain`, kept in step by the shared fixtures in `libs/domain/fixtures/`: change both sides together and re-record the fixtures from TS.
 - The data repo's JSON must stay byte-identical to what the TS `stableStringify` writes; `DataRepoRoundTripTest` checks this against a local clone.
-- In the Android app, anything that must finish after a screen goes away (sync, writes) runs in `app.scope`, never a composable's `rememberCoroutineScope`: leaving the screen cancels that scope and drops the work silently.
-
-## Testing
-
-- CI runs the screenshot tests on Linux against goldens recorded on Windows; every font is bundled, so only anti-aliasing differs.
-  In E2E, assert structure (on screen, in order, not overlapped) rather than exact or font-dependent pixel positions.
 
 ## Licensed assets
 
