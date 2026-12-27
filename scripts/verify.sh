@@ -45,6 +45,7 @@ if [ "$mode" != "--android" ]; then
 fi
 
 if [ "$mode" != "--ts" ]; then
-  step "phone guard" apps/android python e2e/check_guard.py
+  # Without the variables that only this computer has, as in CI.
+  step "phone guard" apps/android env -u LOCALAPPDATA -u ADB python e2e/check_guard.py
   step gradle apps/android sh ./gradlew --console=plain --continue :domain:test :app:testDebugUnitTest :app:verifyRoborazziDebug :app:lintDebug
 fi

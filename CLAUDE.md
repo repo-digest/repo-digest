@@ -32,5 +32,5 @@
 ## Agents
 
 - After a change touching `libs/domain`, `apps/android/domain`, `apps/pipeline`, `data-repo-template` or `specs/*/contracts`, and before tagging a `pipeline-v*`, dispatch `domain-parity-reviewer` once with the `git diff --stat` file list.
-  Fix its must-fix findings together, record the follow-ups for the user, then re-review only the files the fixes touched.
+  Fix its must-fix findings together, add the follow-ups to the feature's `tasks.md` under "Review follow-ups", then re-review only the files the fixes touched.
 - Use `Explore` for any search likely to read more than 3 files.

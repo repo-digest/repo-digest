@@ -166,6 +166,14 @@ description: 'Task list for Personal Repo Discovery Digest'
 
 ---
 
+## Review follow-ups
+
+- [ ] A server fault with no path, or with a deeper path, still marks a live saved repo `unavailable` (`github.ts`, `faults`).
+- [ ] Of two incomplete runs on one day, keep the digest with more cards, extra cards included (`digest.ts`, `incomplete`).
+- [ ] Set `timeout-minutes` in `digest.yml`, in the template and in the data repo.
+- [ ] Test a full run in which only the `nodes(ids)` refresh of a saved repo fails.
+- [ ] `RATE_LIMITED` beside partial data ends as a warning in the saved-repo refresh, not as a failed run.
+
 ## Dependencies & Execution Order
 
 ### Phases
