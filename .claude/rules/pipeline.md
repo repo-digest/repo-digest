@@ -1,6 +1,6 @@
 ---
 paths:
-  - "apps/pipeline/**"
+  - 'apps/pipeline/**'
 ---
 
 # Pipeline rules
