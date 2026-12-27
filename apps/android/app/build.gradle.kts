@@ -14,6 +14,12 @@ val live2dCore = File(live2dSdk, "Core/android/Live2DCubismCore.aar")
 val live2dFramework = File(live2dSdk, "Framework/framework/src/main/java")
 val hasLive2D = live2dCore.exists() && live2dFramework.isDirectory
 
+/** The GitHub repo that the app syncs with. */
+val dataRepo = providers.gradleProperty("dataRepo").getOrElse("repo-digest/repo-digest-data")
+require(Regex("[A-Za-z0-9_-]+/[A-Za-z0-9._-]+").matches(dataRepo)) {
+    "dataRepo must be owner/name, not '$dataRepo'. For the round-trip test, use -PdataRepoClone."
+}
+
 android {
     namespace = "app.repodigest"
     compileSdk {
@@ -26,7 +32,7 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "0.1.0"
-        buildConfigField("String", "DATA_REPO", "\"${providers.gradleProperty("dataRepo").getOrElse("repo-digest/repo-digest-data")}\"")
+        buildConfigField("String", "DATA_REPO", "\"$dataRepo\"")
         buildConfigField("boolean", "LIVE2D", "$hasLive2D")
     }
 

@@ -46,7 +46,10 @@ All commands run from `apps/android`.
 
 ## The user's phone
 
+- After an app change passes its checks, install it on the phone and wait for the user's OK before you offer to commit or push.
 - Find it with `adb mdns services` (the `_adb-tls-connect` entry); the port changes every session.
+- If the phone is not paired, run `uv run --no-project --with "qrcode[pil]" python ../../../goals-app/scripts/pair-phone.py` in the background.
+  The user scans its QR code from Wireless debugging > "Pair device with QR code".
 - It gets the **release** build only: `./gradlew :app:assembleRelease`, then `adb -s <serial> install -r app/build/outputs/apk/release/app-release.apk`.
   Never install the debug APK on it.
 - The release keystore lives in the gitignored `apps/android/keystore/`. Never regenerate it: a new key can't update the installed app.
