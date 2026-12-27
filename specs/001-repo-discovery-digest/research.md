@@ -119,6 +119,7 @@ Facts checked on 2026-12-13. Re-check anything marked **Verify** during implemen
 - Swipes only feed weights and skip records.
 - A digest save writes both a save swipe and a saved entry.
 - A brief-match save writes only a saved entry, so weights don't change (FR-028).
+- Adding a repo by URL writes a saved entry and a save swipe with no tags (FR-021e).
 - Removing a saved repo sets `removed` and writes a skip swipe with `gainAtSkip` (FR-019a).
 - Undo writes a swipe tombstone (`action: "none"`) and, for a save, sets `removed`. It works the same before and after a flush.
 

@@ -96,7 +96,7 @@ export interface SwipesFile {
 export interface SavedEntry {
   repo: Repository;
   savedAt: Iso;
-  origin: 'digest' | 'brief';
+  origin: 'digest' | 'brief' | 'manual';
   note: Lww<string>;
   status: Lww<Status>;
   removed: Lww<boolean>;

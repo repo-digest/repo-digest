@@ -41,12 +41,15 @@ import app.repodigest.domain.Status
 /** A line under the toolbar saying what just happened, optionally with Undo. */
 data class Notice(val text: String, val undo: (() -> Unit)? = null)
 
+/** The sheet open under the header, if any. */
+enum class SavedPanel { AddRepo, PasteVerdicts }
+
 data class SavedUi(
     val all: List<SavedRowUi>,
     val filter: Status?,
     val selected: Set<Long>,
     val notice: Notice?,
-    val pasting: Boolean,
+    val panel: SavedPanel?,
 ) {
     val rows: List<SavedRowUi> get() = if (filter == null) all else all.filter { it.entry.status.value == filter }
     val picked: List<SavedRowUi> get() = rows.filter { it.entry.repo.id in selected }
@@ -58,7 +61,7 @@ interface SavedActions {
     fun pick(ids: List<Long>)
     fun copy()
     fun markReviewed()
-    fun startPaste()
+    fun openPanel(panel: SavedPanel)
     fun open(row: SavedRowUi)
     fun note(row: SavedRowUi, note: String)
     fun status(row: SavedRowUi, status: Status)
@@ -68,14 +71,7 @@ interface SavedActions {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun SavedScreen(ui: SavedUi, actions: SavedActions, contentPadding: PaddingValues, pastePanel: @Composable () -> Unit) {
-    if (ui.all.isEmpty()) {
-        Column(Modifier.fillMaxSize().padding(contentPadding)) {
-            WallMessage("Nothing saved yet. Swipe right on a card to save it.")
-            ui.notice?.let { NoticeLine(it, Modifier.align(Alignment.CenterHorizontally)) }
-        }
-        return
-    }
+fun SavedScreen(ui: SavedUi, actions: SavedActions, contentPadding: PaddingValues, panel: @Composable (SavedPanel) -> Unit) {
     val rows = ui.rows
     val picked = ui.picked
     val allPicked = rows.isNotEmpty() && picked.size == rows.size
@@ -87,11 +83,19 @@ fun SavedScreen(ui: SavedUi, actions: SavedActions, contentPadding: PaddingValue
             Column(Modifier.padding(horizontal = 16.dp)) {
                 Spacer(Modifier.height(12.dp))
                 ScreenHeader("Treasure ledger", "Saved") {
-                    if (!ui.pasting) LinkButton("Paste verdicts", actions::startPaste, color = Guild.gold300)
+                    if (ui.panel == null) {
+                        LinkButton("Add repo", { actions.openPanel(SavedPanel.AddRepo) }, color = Guild.gold300)
+                        if (ui.all.isNotEmpty()) LinkButton("Paste verdicts", { actions.openPanel(SavedPanel.PasteVerdicts) }, color = Guild.gold300)
+                    }
                 }
-                if (ui.pasting) {
+                ui.panel?.let {
                     Spacer(Modifier.height(8.dp))
-                    pastePanel()
+                    panel(it)
+                }
+                if (ui.all.isEmpty()) {
+                    WallMessage("Nothing saved yet. Swipe right on a card to save it, or add a repo by its URL.")
+                    NoticeLine(ui.notice)
+                    return@Column
                 }
                 Spacer(Modifier.height(10.dp))
                 FlowRow(

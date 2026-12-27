@@ -128,6 +128,8 @@ data class SwipesFile(val version: Int = FILE_VERSION, val swipes: Map<String, S
 enum class Origin {
     @SerialName("digest") Digest,
     @SerialName("brief") Brief,
+    /** FR-021e: added by URL. */
+    @SerialName("manual") Manual,
 }
 
 @OptIn(ExperimentalSerializationApi::class)

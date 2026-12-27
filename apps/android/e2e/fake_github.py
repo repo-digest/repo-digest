@@ -9,6 +9,7 @@ import hashlib
 import json
 import re
 import threading
+import time
 from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlparse
@@ -37,6 +38,8 @@ class FakeGitHub:
     head: str = "c0"
     commits: dict[str, dict[str, bytes]] = field(default_factory=dict)
     trees: dict[str, dict[str, bytes]] = field(default_factory=dict)
+    repos: dict[str, dict] = field(default_factory=dict)  # public repos by lowercase owner/name, as data.repo() builds them
+    slow: dict[str, float] = field(default_factory=dict)  # seconds before a request for this path is answered
     log: list[str] = field(default_factory=list)
     commit_messages: list[str] = field(default_factory=list)
     dispatches: list[str] = field(default_factory=list)
@@ -50,6 +53,8 @@ class FakeGitHub:
             self.head = "c0"
             self.commits = {"c0": dict(self.files)}
             self.trees = {}
+            self.repos = {}
+            self.slow = {}
             self.log.clear()
             self.commit_messages.clear()
             self.dispatches.clear()
@@ -100,6 +105,7 @@ def handler_for(gh: FakeGitHub):
             q = {k: v[0] for k, v in parse_qs(url.query).items()}
             path = url.path
             gh.log.append(f"{method} {path}")
+            time.sleep(gh.slow.get(path, 0))
             if path.startswith("/_control"):
                 return self.control(method, path, q)
             if gh.down:
@@ -113,6 +119,13 @@ def handler_for(gh: FakeGitHub):
             if token not in (GOOD_TOKEN, BLIND_TOKEN) or (gh.revoked and token == GOOD_TOKEN):
                 return self.send(401, {"message": "Bad credentials"}, {"x-ratelimit-remaining": "4999"})
             prefix = f"/repos/{REPO}"
+            public = gh.repos.get(path.removeprefix("/repos/").lower())
+            if method == "GET" and public:
+                return self.send(200, {
+                    "id": public["id"], "node_id": public["nodeId"], "full_name": public["nameWithOwner"],
+                    "description": public["description"], "language": public["primaryLanguage"], "topics": public["topics"],
+                    "archived": public["isArchived"], "private": False, "stargazers_count": public["stars"],
+                })
             if not path.startswith(prefix) or token == BLIND_TOKEN:
                 return self.send(404, {"message": "Not Found"})
             rest = path[len(prefix):]

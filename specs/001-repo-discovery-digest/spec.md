@@ -60,6 +60,7 @@ They add a personal note and set a status: to try, tried, using, or dropped.
 3. **Given** the saved list, **When** the user filters by status, **Then** only repositories with that status appear.
 4. **Given** a saved repository, **When** the user removes it from the list, **Then** it disappears from the list and is treated as skipped.
 5. **Given** an evaluation's verdict table, **When** the user pastes it into the saved list and applies it, **Then** each named repository's note holds its verdict and reason, it is marked reviewed, and a Skip verdict sets its status to dropped.
+6. **Given** the link of a public GitHub repository, **When** the user adds it to the saved list, **Then** it appears there with status "to try", like a repository saved from a card.
 
 ---
 
@@ -173,6 +174,10 @@ Each match can be saved like a digest card.
   Each table row that names a saved repository MUST set a verdict line in its note, "Verdict: <verdict> - <reason>", replacing any earlier verdict line and keeping the rest of the note.
   It MUST also mark the repository reviewed (FR-021a), and set its status to dropped when the verdict is Skip. Adopt, Trial and Watch leave the status unchanged, since status records what the user did.
   Before anything changes, the app MUST show each matched repository with its verdict, and list any names it does not recognise. The changes sync like any note or status edit (FR-017a).
+- **FR-021e**: Users MUST be able to add a public GitHub repository to the saved list by its URL, without a digest card.
+  Any link into the repository works, as do a clone address and plain `owner/name`. Text that is not one of these is refused before any lookup.
+  The app looks the repository up on GitHub, follows a rename, and says so when there is no such public repository or it is already saved.
+  An added repository behaves like any saved repository. One that was removed earlier returns with its note, status and reviewed mark. Adding a repository MUST NOT add tag weight of its own. It replaces an earlier skip, so the effect of that skip on tag weights goes too.
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
 
 **Personalisation**
@@ -204,7 +209,7 @@ Each match can be saved like a digest card.
 - **Digest**: One day's set of 0–10 cards, every other candidate as extra cards the user can ask for (FR-005b), plus notes about failed sources.
 - **Card**: A repository shown in a digest, with its summary, sightings, star gain and matched tags.
 - **Interest tag**: A topic the user cares about, with a current weight. All tags share one default weight and one minimum weight that skips cannot go below.
-- **Swipe**: A save or skip on a card, with a timestamp. A skip also records the repository's star gain at that time. Swipes drive weights and skip rules only.
+- **Swipe**: A save or skip on a card, or a repository added by URL, with a timestamp. A skip also records the repository's star gain at that time. Swipes drive weights and skip rules only.
 - **Saved repository**: The single record of what the user has saved, with a note and a status. Removing one is recorded, not deleted.
 - **Project brief**: A name, keywords and filters. Has zero or more match results.
 - **Match result**: A repository returned for a brief, with the time of the search.

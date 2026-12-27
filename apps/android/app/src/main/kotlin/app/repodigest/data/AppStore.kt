@@ -8,6 +8,7 @@ import app.repodigest.domain.DataJson
 import app.repodigest.domain.Lww
 import app.repodigest.domain.Origin
 import app.repodigest.domain.RepoId
+import app.repodigest.domain.Repository
 import app.repodigest.domain.SavedEdit
 import app.repodigest.domain.SavedEntry
 import app.repodigest.domain.SavedState
@@ -16,6 +17,7 @@ import app.repodigest.domain.SwipeAction
 import app.repodigest.domain.SwipeEntry
 import app.repodigest.domain.TagBase
 import app.repodigest.domain.TagEntry
+import app.repodigest.domain.addSaved
 import app.repodigest.domain.editSaved
 import app.repodigest.domain.gainAtRemoval
 import app.repodigest.domain.gainValue
@@ -164,6 +166,14 @@ class AppStore(
                 swipes = data.swipes.copy(swipes = data.swipes.swipes + (key to SwipeEntry(SwipeAction.None, now, emptyList(), null))),
                 saved = data.saved.copy(saved = saved),
             )
+        }
+    }
+
+    /** FR-021e: save a repo the user looked up by URL. False when it is already in the list. */
+    fun addSavedRepo(repo: Repository): Boolean {
+        val now = clock.nowIso()
+        return commitLocal { data ->
+            addSaved(SavedState(data.saved, data.swipes), repo, now)?.let { data.copy(saved = it.saved, swipes = it.swipes) }
         }
     }
 

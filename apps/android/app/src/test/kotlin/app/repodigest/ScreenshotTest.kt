@@ -32,11 +32,13 @@ import app.repodigest.domain.board
 import app.repodigest.receptionist.AvatarStatus
 import app.repodigest.receptionist.ReceptionistDock
 import app.repodigest.receptionist.SpokenLine
+import app.repodigest.ui.AddRepo
 import app.repodigest.ui.GuildTheme
 import app.repodigest.ui.LastSwipe
 import app.repodigest.ui.Notice
 import app.repodigest.ui.PasteVerdicts
 import app.repodigest.ui.SavedActions
+import app.repodigest.ui.SavedPanel
 import app.repodigest.ui.SavedRowUi
 import app.repodigest.ui.SavedScreen
 import app.repodigest.ui.SavedUi
@@ -109,7 +111,7 @@ class ScreenshotTest {
         override fun pick(ids: List<Long>) = Unit
         override fun copy() = Unit
         override fun markReviewed() = Unit
-        override fun startPaste() = Unit
+        override fun openPanel(panel: SavedPanel) = Unit
         override fun open(row: SavedRowUi) = Unit
         override fun note(row: SavedRowUi, note: String) = Unit
         override fun status(row: SavedRowUi, status: Status) = Unit
@@ -144,19 +146,26 @@ class ScreenshotTest {
 
     @Test
     fun saved() = snap("saved") {
-        SavedScreen(SavedUi(savedRows, null, setOf(2L), Notice("Removed acme/thing.") {}, pasting = false), noActions, PaddingValues()) {}
+        SavedScreen(SavedUi(savedRows, null, setOf(2L), Notice("Removed acme/thing.") {}, panel = null), noActions, PaddingValues()) {}
     }
 
     @Test
     fun savedLargestText() = snap("saved_font200", fontScale = 2f) {
-        SavedScreen(SavedUi(savedRows, null, emptySet(), null, pasting = false), noActions, PaddingValues()) {}
+        SavedScreen(SavedUi(savedRows, null, emptySet(), null, panel = null), noActions, PaddingValues()) {}
     }
 
     @Test
     fun pasteVerdicts() = snap("paste_verdicts") {
         val file = SavedFile(saved = savedRows.associate { it.entry.repo.id.toString() to it.entry })
-        SavedScreen(SavedUi(savedRows, null, emptySet(), null, pasting = true), noActions, PaddingValues()) {
+        SavedScreen(SavedUi(savedRows, null, emptySet(), null, SavedPanel.PasteVerdicts), noActions, PaddingValues()) {
             PasteVerdicts(file, { null }, { _, _ -> }) {}
+        }
+    }
+
+    @Test
+    fun addRepoToAnEmptyList() = snap("add_repo") {
+        SavedScreen(SavedUi(emptyList(), null, emptySet(), null, SavedPanel.AddRepo), noActions, PaddingValues()) {
+            AddRepo(busy = false, error = "No public repo at acme/nope.", { null }, {}, {}) {}
         }
     }
 

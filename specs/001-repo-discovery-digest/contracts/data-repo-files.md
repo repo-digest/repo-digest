@@ -121,7 +121,7 @@ export interface SavedFile {
     {
       repo: Repository;
       savedAt: Iso;
-      origin: 'digest' | 'brief';
+      origin: 'digest' | 'brief' | 'manual'; // 'manual' = added by URL (FR-021e)
       note: Lww<string>;
       status: Lww<Status>;
       removed: Lww<boolean>;

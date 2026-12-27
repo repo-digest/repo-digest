@@ -1,0 +1,344 @@
+{
+  "cases": [
+    {
+      "input": {
+        "state": {
+          "saved": {
+            "version": 1,
+            "saved": {}
+          },
+          "swipes": {
+            "version": 1,
+            "swipes": {}
+          }
+        },
+        "repo": {
+          "id": 7,
+          "nodeId": "R_7",
+          "nameWithOwner": "acme/rocket",
+          "description": null,
+          "primaryLanguage": "Kotlin",
+          "topics": [
+            "cli"
+          ],
+          "dependencies": [],
+          "isArchived": false,
+          "stars": 99
+        },
+        "now": "2026-12-15T00:00:00.000Z"
+      },
+      "expected": {
+        "saved": {
+          "version": 1,
+          "saved": {
+            "7": {
+              "note": {
+                "value": "",
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "status": {
+                "value": "to-try",
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "repo": {
+                "id": 7,
+                "nodeId": "R_7",
+                "nameWithOwner": "acme/rocket",
+                "description": null,
+                "primaryLanguage": "Kotlin",
+                "topics": [
+                  "cli"
+                ],
+                "dependencies": [],
+                "isArchived": false,
+                "stars": 99
+              },
+              "savedAt": "2026-12-15T00:00:00.000Z",
+              "origin": "manual",
+              "removed": {
+                "value": false,
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "swipes": {
+          "version": 1,
+          "swipes": {
+            "7": {
+              "action": "save",
+              "at": "2026-12-15T00:00:00.000Z",
+              "matchedTags": [],
+              "gainAtSkip": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "state": {
+          "saved": {
+            "version": 1,
+            "saved": {
+              "7": {
+                "repo": {
+                  "id": 7,
+                  "nodeId": "R_7",
+                  "nameWithOwner": "acme/rocket",
+                  "description": null,
+                  "primaryLanguage": "Kotlin",
+                  "topics": [
+                    "cli"
+                  ],
+                  "dependencies": [],
+                  "isArchived": false,
+                  "stars": 10
+                },
+                "savedAt": "2026-12-01T00:00:00.000Z",
+                "origin": "digest",
+                "note": {
+                  "value": "mine",
+                  "updatedAt": "2026-12-01T00:00:00.000Z"
+                },
+                "status": {
+                  "value": "tried",
+                  "updatedAt": "2026-12-01T00:00:00.000Z"
+                },
+                "removed": {
+                  "value": false,
+                  "updatedAt": "2026-12-01T00:00:00.000Z"
+                }
+              }
+            }
+          },
+          "swipes": {
+            "version": 1,
+            "swipes": {}
+          }
+        },
+        "repo": {
+          "id": 7,
+          "nodeId": "R_7",
+          "nameWithOwner": "acme/rocket",
+          "description": null,
+          "primaryLanguage": "Kotlin",
+          "topics": [
+            "cli"
+          ],
+          "dependencies": [],
+          "isArchived": false,
+          "stars": 99
+        },
+        "now": "2026-12-15T00:00:00.000Z"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "state": {
+          "saved": {
+            "version": 1,
+            "saved": {
+              "7": {
+                "repo": {
+                  "id": 7,
+                  "nodeId": "R_7",
+                  "nameWithOwner": "acme/rocket",
+                  "description": null,
+                  "primaryLanguage": "Kotlin",
+                  "topics": [
+                    "cli"
+                  ],
+                  "dependencies": [],
+                  "isArchived": false,
+                  "stars": 10
+                },
+                "savedAt": "2026-12-01T00:00:00.000Z",
+                "origin": "digest",
+                "note": {
+                  "value": "mine",
+                  "updatedAt": "2026-12-01T00:00:00.000Z"
+                },
+                "status": {
+                  "value": "tried",
+                  "updatedAt": "2026-12-01T00:00:00.000Z"
+                },
+                "removed": {
+                  "value": true,
+                  "updatedAt": "2026-12-01T00:00:00.000Z"
+                },
+                "reviewed": {
+                  "value": true,
+                  "updatedAt": "2026-12-01T00:00:00.000Z"
+                }
+              }
+            }
+          },
+          "swipes": {
+            "version": 1,
+            "swipes": {
+              "7": {
+                "action": "skip",
+                "at": "2026-12-01T00:00:00.000Z",
+                "matchedTags": [
+                  "cli"
+                ],
+                "gainAtSkip": 3
+              }
+            }
+          }
+        },
+        "repo": {
+          "id": 7,
+          "nodeId": "R_7",
+          "nameWithOwner": "acme/rocket",
+          "description": null,
+          "primaryLanguage": "Kotlin",
+          "topics": [
+            "cli"
+          ],
+          "dependencies": [],
+          "isArchived": false,
+          "stars": 99
+        },
+        "now": "2026-12-15T00:00:00.000Z"
+      },
+      "expected": {
+        "saved": {
+          "version": 1,
+          "saved": {
+            "7": {
+              "note": {
+                "value": "mine",
+                "updatedAt": "2026-12-01T00:00:00.000Z"
+              },
+              "status": {
+                "value": "tried",
+                "updatedAt": "2026-12-01T00:00:00.000Z"
+              },
+              "repo": {
+                "id": 7,
+                "nodeId": "R_7",
+                "nameWithOwner": "acme/rocket",
+                "description": null,
+                "primaryLanguage": "Kotlin",
+                "topics": [
+                  "cli"
+                ],
+                "dependencies": [],
+                "isArchived": false,
+                "stars": 99
+              },
+              "savedAt": "2026-12-15T00:00:00.000Z",
+              "origin": "manual",
+              "removed": {
+                "value": false,
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "reviewed": {
+                "value": true,
+                "updatedAt": "2026-12-01T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "swipes": {
+          "version": 1,
+          "swipes": {
+            "7": {
+              "action": "save",
+              "at": "2026-12-15T00:00:00.000Z",
+              "matchedTags": [],
+              "gainAtSkip": null
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "state": {
+          "saved": {
+            "version": 1,
+            "saved": {}
+          },
+          "swipes": {
+            "version": 1,
+            "swipes": {
+              "7": {
+                "action": "skip",
+                "at": "2026-12-01T00:00:00.000Z",
+                "matchedTags": [
+                  "cli"
+                ],
+                "gainAtSkip": 3
+              }
+            }
+          }
+        },
+        "repo": {
+          "id": 7,
+          "nodeId": "R_7",
+          "nameWithOwner": "acme/rocket",
+          "description": null,
+          "primaryLanguage": "Kotlin",
+          "topics": [
+            "cli"
+          ],
+          "dependencies": [],
+          "isArchived": false,
+          "stars": 99
+        },
+        "now": "2026-12-15T00:00:00.000Z"
+      },
+      "expected": {
+        "saved": {
+          "version": 1,
+          "saved": {
+            "7": {
+              "note": {
+                "value": "",
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "status": {
+                "value": "to-try",
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "repo": {
+                "id": 7,
+                "nodeId": "R_7",
+                "nameWithOwner": "acme/rocket",
+                "description": null,
+                "primaryLanguage": "Kotlin",
+                "topics": [
+                  "cli"
+                ],
+                "dependencies": [],
+                "isArchived": false,
+                "stars": 99
+              },
+              "savedAt": "2026-12-15T00:00:00.000Z",
+              "origin": "manual",
+              "removed": {
+                "value": false,
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "swipes": {
+          "version": 1,
+          "swipes": {
+            "7": {
+              "action": "save",
+              "at": "2026-12-15T00:00:00.000Z",
+              "matchedTags": [],
+              "gainAtSkip": null
+            }
+          }
+        }
+      }
+    }
+  ]
+}

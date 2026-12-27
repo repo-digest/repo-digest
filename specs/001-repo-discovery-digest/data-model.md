@@ -24,17 +24,17 @@ Times are ISO 8601 UTC. Digest dates are `YYYY-MM-DD` in Asia/Singapore.
 
 Not stored on its own. It is embedded in cards, match results and saves.
 
-| Field             | Type           | Rule                                                 |
-| ----------------- | -------------- | ---------------------------------------------------- |
-| `id`              | number         | GitHub `databaseId`. The primary key everywhere (R3) |
-| `nodeId`          | string         | GraphQL node ID, for `nodes(ids:)` refresh           |
-| `nameWithOwner`   | string         | Display only. Refreshed whenever fetched             |
-| `description`     | string \| null | GitHub "About" text                                  |
-| `primaryLanguage` | string \| null |                                                      |
-| `topics`          | string[]       |                                                      |
-| `dependencies`    | string[]       | Names from manifests at `HEAD` (R8)                  |
-| `isArchived`      | boolean        |                                                      |
-| `stars`           | number         | At fetch time                                        |
+| Field             | Type           | Rule                                                                         |
+| ----------------- | -------------- | ---------------------------------------------------------------------------- |
+| `id`              | number         | GitHub `databaseId`. The primary key everywhere (R3)                         |
+| `nodeId`          | string         | GraphQL node ID, for `nodes(ids:)` refresh                                   |
+| `nameWithOwner`   | string         | Display only. Refreshed whenever fetched                                     |
+| `description`     | string \| null | GitHub "About" text                                                          |
+| `primaryLanguage` | string \| null |                                                                              |
+| `topics`          | string[]       |                                                                              |
+| `dependencies`    | string[]       | Names from manifests at `HEAD` (R8). Empty for a repo added by URL (FR-021e) |
+| `isArchived`      | boolean        |                                                                              |
+| `stars`           | number         | At fetch time                                                                |
 
 ### StarSnapshot
 
@@ -95,27 +95,27 @@ The effective weight is derived, never stored (R11). Re-adding resets `base` to 
 
 One current swipe per repo. Swipes drive weights and skip rules only, never "is it saved?".
 
-| Field         | Type                         | Rule                                           |
-| ------------- | ---------------------------- | ---------------------------------------------- |
-| `repoId`      | number                       | Key                                            |
-| `action`      | `"save" \| "skip" \| "none"` | `"none"` = undo tombstone                      |
-| `at`          | string                       | The LWW timestamp (FR-017a)                    |
-| `matchedTags` | string[]                     | Copied from the card. Used by weight math      |
-| `gainAtSkip`  | number \| null               | `starGain().value ?? 0` when `action = "skip"` |
+| Field         | Type                         | Rule                                                                     |
+| ------------- | ---------------------------- | ------------------------------------------------------------------------ |
+| `repoId`      | number                       | Key                                                                      |
+| `action`      | `"save" \| "skip" \| "none"` | `"none"` = undo tombstone                                                |
+| `at`          | string                       | The LWW timestamp (FR-017a)                                              |
+| `matchedTags` | string[]                     | Copied from the card. Empty for a repo added by URL. Used by weight math |
+| `gainAtSkip`  | number \| null               | `starGain().value ?? 0` when `action = "skip"`                           |
 
 ### SavedRepo
 
 The single source of truth for "saved" (R13).
 
-| Field      | Type                                     | Rule                                                       |
-| ---------- | ---------------------------------------- | ---------------------------------------------------------- |
-| `repo`     | Repository                               | Snapshot at save time                                      |
-| `savedAt`  | string                                   |                                                            |
-| `origin`   | `"digest" \| "brief"`                    | A brief save writes no swipe (FR-028)                      |
-| `note`     | `{ value: string; updatedAt: string }`   | LWW per field                                              |
-| `status`   | `{ value: Status; updatedAt: string }`   | LWW per field                                              |
-| `removed`  | `{ value: boolean; updatedAt: string }`  | LWW tombstone. Removing also writes a skip swipe (FR-019a) |
-| `reviewed` | `{ value: boolean; updatedAt: string }?` | LWW per field (FR-021a). Absent = not reviewed             |
+| Field      | Type                                     | Rule                                                                                                                   |
+| ---------- | ---------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `repo`     | Repository                               | Snapshot at save time                                                                                                  |
+| `savedAt`  | string                                   |                                                                                                                        |
+| `origin`   | `"digest" \| "brief" \| "manual"`        | A brief save writes no swipe (FR-028). A manual one, added by URL, writes a save swipe with no `matchedTags` (FR-021e) |
+| `note`     | `{ value: string; updatedAt: string }`   | LWW per field                                                                                                          |
+| `status`   | `{ value: Status; updatedAt: string }`   | LWW per field                                                                                                          |
+| `removed`  | `{ value: boolean; updatedAt: string }`  | LWW tombstone. Removing also writes a skip swipe (FR-019a)                                                             |
+| `reviewed` | `{ value: boolean; updatedAt: string }?` | LWW per field (FR-021a). Absent = not reviewed                                                                         |
 
 `isArchived` and `unavailable` come from the pipeline's `meta/repo-status.json`, rebuilt daily from the `nodes(ids)` refresh. A saved repo whose node no longer resolves (deleted, made private) is `unavailable` and keeps its last known `isArchived`. One that GitHub gave no answer for keeps its last status. The PWA overlays both when showing saved repos, and the archived flag in the evaluation export (FR-021c) comes from there too.
 Current stars and the daily trend (FR-021b) come from the pipeline's `snapshots/stars.json`, which already refreshes saved repos every day (FR-008).

@@ -62,6 +62,9 @@ import app.repodigest.domain.SavedRow
 import app.repodigest.domain.sgDate
 import app.repodigest.domain.starTrend
 import app.repodigest.receptionist.ReceptionistDock
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import androidx.core.net.toUri
 
@@ -276,10 +279,13 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
     var filterName by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by rememberSaveable { mutableStateOf(listOf<Long>()) }
     var notice by remember { mutableStateOf<Notice?>(null) }
-    var pasting by rememberSaveable { mutableStateOf(false) }
+    var openPanel by rememberSaveable { mutableStateOf<SavedPanel?>(null) }
+    var lookup by remember { mutableStateOf<Job?>(null) }
+    var addError by remember { mutableStateOf<String?>(null) }
     val filter = filterName?.let(Status::valueOf)
-    LaunchedEffect(Unit) { app.receptionist.say(Lines.saved(all.size, all.count { !it.reviewed })) }
-    val ui = SavedUi(all, filter, selected.toSet(), notice, pasting)
+    // Again when the list stops or starts being empty, so she never calls a filled ledger empty.
+    LaunchedEffect(all.isEmpty()) { app.receptionist.say(Lines.saved(all.size, all.count { !it.reviewed })) }
+    val ui = SavedUi(all, filter, selected.toSet(), notice, openPanel)
     val plural = { n: Int, one: String -> "$n ${if (n == 1) one else one + "s"}" }
     SavedScreen(
         ui,
@@ -305,8 +311,8 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
                 notice = Notice("Marked ${plural(picked.size, "repo")} as reviewed.")
                 selected = emptyList()
             }
-            override fun startPaste() {
-                pasting = true; notice = null
+            override fun openPanel(panel: SavedPanel) {
+                openPanel = panel; notice = null; addError = null
             }
             override fun open(row: SavedRowUi) = open(row.entry.repo.url)
             override fun note(row: SavedRowUi, note: String) = app.store.editSavedRepo(row.entry.repo.id, SavedEdit(note = note))
@@ -323,16 +329,58 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
             }
         },
         pad,
-    ) {
+    ) { open ->
         val readClipboard = {
             context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
         }
-        PasteVerdicts(d.saved, readClipboard, { edits: Map<String, SavedEdit>, n: Int ->
-            app.store.editSavedRepos(edits)
-            pasting = false
-            notice = Notice("Applied ${plural(n, "verdict")}.")
-        }) { pasting = false }
+        when (open) {
+            SavedPanel.PasteVerdicts -> PasteVerdicts(d.saved, readClipboard, { edits: Map<String, SavedEdit>, n: Int ->
+                app.store.editSavedRepos(edits)
+                openPanel = null
+                notice = Notice("Applied ${plural(n, "verdict")}.")
+            }) { openPanel = null }
+            SavedPanel.AddRepo -> AddRepo(lookup != null, addError, readClipboard, { addError = null }, { name ->
+                addError = null
+                // In the app's scope: the repo is still added when the user leaves this screen during the lookup.
+                val job = app.scope.launch(start = CoroutineStart.LAZY) {
+                    val result = addRepo(app, state.token, name)
+                    ensureActive() // a cancelled lookup can still end with an error, which must not show up in the next one
+                    lookup = null
+                    if (result.added) {
+                        openPanel = null
+                        filterName = null // so the new repo is in view whatever the filter was
+                        selected = emptyList()
+                        notice = Notice(result.message)
+                    } else addError = result.message
+                }
+                lookup = job // before it starts, so its own reset always comes after
+                job.start()
+            }) {
+                lookup?.cancel()
+                lookup = null
+                openPanel = null
+            }
+        }
     }
+}
+
+private class AddResult(val added: Boolean, val message: String)
+
+private suspend fun addRepo(app: RepoDigestApp, token: String?, name: String): AddResult = try {
+    val repo = app.client(token ?: "").findPublicRepo(name)
+    when {
+        repo == null -> AddResult(false, "No public repo at $name.")
+        app.store.addSavedRepo(repo) -> AddResult(true, "Added ${repo.nameWithOwner}.")
+        else -> AddResult(false, "${repo.nameWithOwner} is already saved.")
+    }
+} catch (e: GitHubError) {
+    AddResult(false, if (e.status == 403 || e.status == 429) "GitHub's rate limit is reached. Try again later." else "GitHub said no (HTTP ${e.status}). Try again.")
+} catch (e: AccessError) {
+    AddResult(false, "GitHub refused to look up $name.")
+} catch (e: Exception) {
+    if (e is kotlinx.coroutines.CancellationException) throw e
+    android.util.Log.w("RepoDigest", "repo lookup failed for '$name'", e)
+    AddResult(false, "Could not reach GitHub. Check your connection.")
 }
 
 private fun appTopics(app: RepoDigestApp, token: String?) = object : Topics {

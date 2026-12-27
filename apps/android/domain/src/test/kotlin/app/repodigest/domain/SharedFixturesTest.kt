@@ -85,6 +85,24 @@ class SharedFixturesTest {
             )
             JsonArray(matchTags(repo, input.strings("tags")).map(::JsonPrimitive))
         },
+        "repo-url" to { input -> parseRepoUrl(input.str("text"))?.let(::JsonPrimitive) ?: JsonNull },
+        "saved-add" to { input ->
+            val state = input.jsonObject.getValue("state").jsonObject
+            val added = addSaved(
+                SavedState(
+                    DataJson.decodeFromJsonElement(SavedFile.serializer(), state.getValue("saved")),
+                    DataJson.decodeFromJsonElement(SwipesFile.serializer(), state.getValue("swipes")),
+                ),
+                DataJson.decodeFromJsonElement(Repository.serializer(), input.jsonObject.getValue("repo")),
+                input.str("now"),
+            )
+            added?.let {
+                buildJsonObject {
+                    put("saved", DataJson.encodeToJsonElement(SavedFile.serializer(), it.saved))
+                    put("swipes", DataJson.encodeToJsonElement(SwipesFile.serializer(), it.swipes))
+                }
+            } ?: JsonNull
+        },
         "pick-line" to { input ->
             val texts = input.strings("texts")
             val lines = texts.map { Line(it, Mood.Smile) }

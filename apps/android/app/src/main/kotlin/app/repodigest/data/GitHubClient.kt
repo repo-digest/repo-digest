@@ -1,6 +1,7 @@
 // The app's only network dependency: reads data repo files and writes one commit per sync (R13).
 package app.repodigest.data
 
+import app.repodigest.domain.Repository
 import app.repodigest.domain.isWildcard
 import app.repodigest.domain.normalise
 import app.repodigest.domain.wildcardSearchTerm
@@ -47,7 +48,7 @@ class GitHubClient(
 
     /** GitHub topics matching a query, most relevant first. GitHub has no "list all topics" endpoint. */
     suspend fun searchTopics(query: String): List<TopicHit> {
-        val body = searchJson("/search/topics", mapOf("q" to query.trim(), "per_page" to "15"))
+        val body = publicJson("/search/topics", mapOf("q" to query.trim(), "per_page" to "15"))
         return json.decodeFromString(TopicSearch.serializer(), body).items.map { TopicHit(it.name, it.short_description) }
     }
 
@@ -57,7 +58,7 @@ class GitHubClient(
             val re = wildcardToRegex(topic)
             return searchTopics(wildcardSearchTerm(topic)).any { re.matches(normalise(it.name)) }
         }
-        val body = searchJson("/search/repositories", mapOf("q" to "topic:$topic", "per_page" to "1"))
+        val body = publicJson("/search/repositories", mapOf("q" to "topic:$topic", "per_page" to "1"))
         return json.decodeFromString(TotalCount.serializer(), body).total_count > 0
     }
 
@@ -117,8 +118,24 @@ class GitHubClient(
         json.decodeFromString(TotalCount.serializer(), body).total_count > 0
     }
 
-    /** Search only reads public data, so if this token is refused (a repo-scoped token can be), retry anonymously. */
-    private suspend fun searchJson(path: String, query: Map<String, String>): String {
+    /**
+     * A public repo by owner/name, following renames. Null when there is none, or when it is private: the pipeline
+     * can't refresh a private repo's stars. Its dependencies stay empty, since only the pipeline reads manifests.
+     */
+    suspend fun findPublicRepo(nameWithOwner: String): Repository? {
+        val body = try {
+            publicJson("/repos/$nameWithOwner", emptyMap())
+        } catch (e: GitHubError) {
+            if (e.status == 404 || e.status == 451) return null // 451: taken down for legal reasons
+            throw e
+        }
+        val r = json.decodeFromString(RepoDetails.serializer(), body)
+        if (r.private) return null
+        return Repository(r.id, r.node_id, r.full_name, r.description, r.language, r.topics, emptyList(), r.archived, r.stargazers_count)
+    }
+
+    /** For public data only: if this token is refused (a repo-scoped token can be), retry anonymously. */
+    private suspend fun publicJson(path: String, query: Map<String, String>): String {
         val url = "$api$path".toHttpUrl().newBuilder().apply { query.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
         val authed = headers(Request.Builder().url(url)).build()
         return try {
@@ -168,6 +185,11 @@ class GitHubClient(
     @Serializable private data class TopicItem(val name: String, val short_description: String? = null)
     @Suppress("PropertyName")
     @Serializable private data class TotalCount(val total_count: Int)
+    @Suppress("PropertyName")
+    @Serializable private data class RepoDetails(
+        val id: Long, val node_id: String, val full_name: String, val description: String? = null, val language: String? = null,
+        val topics: List<String> = emptyList(), val archived: Boolean = false, val private: Boolean = false, val stargazers_count: Long,
+    )
     @Serializable private data class Sha(val sha: String)
     @Serializable private data class Ref(val `object`: Sha)
     @Serializable private data class Commit(val tree: Sha)

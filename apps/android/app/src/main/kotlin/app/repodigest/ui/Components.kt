@@ -8,6 +8,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -72,15 +74,16 @@ fun Parchment(modifier: Modifier = Modifier, padding: PaddingValues = PaddingVal
     )
 }
 
-/** Small caps eyebrow above a screen's title, e.g. "Quest board". */
+/** Small caps eyebrow above a screen's title, e.g. "Quest board". The action wraps below when the text is too large to share a line. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun ScreenHeader(eyebrow: String, title: String, modifier: Modifier = Modifier, action: @Composable RowScope.() -> Unit = {}) {
-    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-        Column(Modifier.weight(1f)) {
+    FlowRow(modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, itemVerticalAlignment = Alignment.Bottom) {
+        Column {
             Text(eyebrow.uppercase(), style = MaterialTheme.typography.labelMedium, color = Guild.gold400)
             Text(title, style = MaterialTheme.typography.headlineSmall, color = Guild.onWood)
         }
-        action()
+        Row(verticalAlignment = Alignment.Bottom, content = action)
     }
 }
 
@@ -121,7 +124,7 @@ fun GuildButton(
             Icon(icon, null, Modifier.iconSize(18.sp))
             Box(Modifier.size(8.dp))
         }
-        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+        Text(text, style = MaterialTheme.typography.labelLarge, maxLines = 2, textAlign = TextAlign.Center)
     }
 }
 

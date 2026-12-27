@@ -1,0 +1,160 @@
+{
+  "cases": [
+    {
+      "input": {
+        "text": "https://github.com/acme/rocket"
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": "  http://www.github.com/acme/rocket/ "
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": "github.com/acme/rocket.git"
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": "https://github.com/Acme/Rocket.js/tree/main/src?tab=readme#top"
+      },
+      "expected": "Acme/Rocket.js"
+    },
+    {
+      "input": {
+        "text": "https://github.com/acme/rocket?tab=readme-ov-file"
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": "git@github.com:acme/rocket.git"
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": "ssh://git@github.com/acme/rocket.git"
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": "acme/rocket"
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": "HTTPS://GitHub.com/acme/rocket"
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": ""
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "rocket"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://github.com/acme"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://github.com/"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://gitlab.com/acme/rocket"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "gitlab.com/acme"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://notgithub.com/acme/rocket"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://github.com.evil.com/acme/rocket"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://gist.github.com/acme/abc"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://example.com/?u=github.com/acme/rocket"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "acme/rocket/issues"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "acme/.."
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://github.com/acme/.git"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "look: https://github.com/acme/rocket"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "﻿https://github.com/acme/rocket"
+      },
+      "expected": "acme/rocket"
+    },
+    {
+      "input": {
+        "text": "acme/rocKet"
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "text": "https://github.com/acme/rocket"
+      },
+      "expected": null
+    }
+  ]
+}

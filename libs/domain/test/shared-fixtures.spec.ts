@@ -4,7 +4,9 @@ import { readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
+  addSaved,
   matchTags,
+  parseRepoUrl,
   parseVerdicts,
   planVerdicts,
   stableStringify,
@@ -13,6 +15,7 @@ import {
   withVerdictNote,
   type Repository,
   type SavedFile,
+  type SavedState,
   type Verdict,
 } from '../src/index.js';
 import { pickVariant } from '../src/seeded.js';
@@ -73,6 +76,9 @@ const RULES: Record<string, (input: never) => unknown> = {
     repo: Pick<Repository, 'topics' | 'primaryLanguage' | 'dependencies'>;
     tags: string[];
   }) => matchTags(input.repo, input.tags),
+  'repo-url': (input: { text: string }) => parseRepoUrl(input.text),
+  'saved-add': (input: { state: SavedState; repo: Repository; now: string }) =>
+    addSaved(input.state, input.repo, input.now),
   'pick-line': (input: { day: string; id: number; texts: string[] }) =>
     pickVariant(input.texts.length, input.day, input.id, input.texts[0] ?? ''),
 };

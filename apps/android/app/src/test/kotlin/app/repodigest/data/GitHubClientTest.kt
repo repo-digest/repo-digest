@@ -1,5 +1,6 @@
 package app.repodigest.data
 
+import app.repodigest.domain.Repository
 import kotlinx.coroutines.runBlocking
 import mockwebserver3.MockResponse
 import mockwebserver3.MockWebServer
@@ -41,6 +42,31 @@ class GitHubClientTest {
         assertEquals(emptyList<TopicHit>(), client.searchTopics("x"))
         server.takeRequest()
         assertEquals(null, server.takeRequest().headers["authorization"])
+    }
+
+    private val rocket = """{"id":7,"node_id":"R_7","full_name":"acme/rocket","description":null,"language":"Kotlin","topics":["cli"],
+        "archived":true,"private":false,"stargazers_count":42,"forks":1}"""
+
+    @Test
+    fun `a repo lookup reads the metadata and follows a rename`() = runBlocking {
+        respond(301, "", "location" to "/repositories/7")
+        respond(200, rocket)
+        assertEquals(
+            Repository(7, "R_7", "acme/rocket", null, "Kotlin", listOf("cli"), emptyList(), true, 42),
+            client.findPublicRepo("old/rocket"),
+        )
+        assertEquals("/repos/old/rocket", server.takeRequest().url.encodedPath)
+        assertEquals("/repositories/7", server.takeRequest().url.encodedPath)
+    }
+
+    @Test
+    fun `a missing or private repo is not found, a rate limit is an error`() = runBlocking {
+        respond(404)
+        respond(200, rocket.replace("\"private\":false", "\"private\":true"))
+        respond(403, "", "x-ratelimit-remaining" to "0")
+        assertEquals(null, client.findPublicRepo("acme/nope"))
+        assertEquals(null, client.findPublicRepo("acme/rocket"))
+        assertEquals(403, (runCatching { client.findPublicRepo("acme/rocket") }.exceptionOrNull() as GitHubError).status)
     }
 
     @Test

@@ -240,6 +240,100 @@ def test_paste_verdicts_from_clipboard(gh):
     assert s["101"]["status"]["value"] == "to-try"
 
 
+def test_add_a_repo_by_url(gh):
+    seed(gh)
+    # One repo that is nowhere in the digest, and one that is on today's board.
+    gh.repos = {"new/find": data.repo(501, "new/find", stars=777, topics=("cli",)), "acme/rocket": data.repo(101, "acme/rocket")}
+    set_up(gh)
+    d.tap("^Saved$")
+    d.find("Nothing saved yet.")
+    d.tap("^Add repo$")
+    assert not d.find("^Add to saved$").enabled
+    d.tap("^GitHub URL$")
+    d.type_text("https://gitlab.com/new/find")
+    d.find("That isn't a link to a GitHub repo.")
+    d.hide_keyboard()
+    assert not d.find("^Add to saved$").enabled
+
+    def paste(url: str) -> None:
+        d.debug(clip=base64.b64encode(url.encode()).decode())
+        d.tap("^Paste from clipboard$")
+
+    paste("https://github.com/new/missing")
+    d.tap("^Add to saved$")
+    d.find("No public repo at new/missing.")
+    d.shot("add-repo-missing")
+    paste("https://github.com/New/Find/blob/main/README.md?plain=1#usage")
+    d.absent("No public repo at")
+    d.tap("^Add to saved$")
+    d.find("Added new/find.")
+    d.find("^new/find$")
+    d.find("^★ 777$")
+    d.absent("^GitHub URL$")
+    d.absent("Your ledger is empty")
+    d.shot("add-repo-added")
+
+    d.tap("^Add repo$")
+    paste("new/find")
+    d.tap("^Add to saved$")
+    d.find("new/find is already saved.")
+    paste("git@github.com:acme/rocket.git")
+    d.tap("^Add to saved$")
+    d.find("Added acme/rocket.")
+    d.tap("^Today$")
+    d.find("^2 left$")  # saved by hand, so its card is off the board
+    d.absent("^acme/rocket$")
+
+    sync(gh)
+    s = saved_ids(gh)
+    assert set(s) == {"101", "501"}
+    assert s["501"]["origin"] == "manual" and s["501"]["status"]["value"] == "to-try"
+    assert s["501"]["repo"] == gh.repos["new/find"]
+    swipes = gh.json("state/swipes.json")["swipes"]
+    assert swipes["501"]["action"] == "save" and swipes["501"]["matchedTags"] == []
+
+
+def test_a_cancelled_repo_lookup_stays_silent(gh):
+    saved_seed(gh)
+    gh.slow = {"/repos/new/missing": 8}
+    set_up(gh)
+    d.tap("^Saved$")
+    d.tap("^Add repo$")
+    d.debug(clip=base64.b64encode(b"new/missing").decode())
+    d.tap("^Paste from clipboard$")
+    d.tap("^Add to saved$")
+    d.find("^Looking")
+    d.tap("^Cancel$")
+    d.tap("^Add repo$")
+    d.find("^GitHub URL$")
+    # The cancelled lookup's 404 arrives while the panel is open again: it must not show there.
+    assert d.matches("No public repo at", timeout=10) == []
+
+
+def test_add_a_repo_offline_says_so_and_keeps_the_text(gh):
+    saved_seed(gh)
+    set_up(gh)
+    d.tap("^Saved$")
+    d.tap("^Add repo$")
+    d.tap("^GitHub URL$")
+    d.type_text("github.com/new/find")
+    d.hide_keyboard()
+    gh.down = True
+    d.tap("^Add to saved$")
+    d.find("GitHub said no \\(HTTP 503\\). Try again.")
+    gh.down = False
+    try:
+        d.set_online(False)
+        d.tap("^Add to saved$")
+        d.find("Could not reach GitHub. Check your connection.", timeout=20)
+    finally:
+        d.set_online(True)
+    d.find("^github.com/new/find$")
+    d.tap("^Cancel$")
+    d.absent("^GitHub URL$")
+    assert set(saved_ids(gh)) == {"101", "102", "103"}
+
+
 # ---------- Sync ----------
 
 def test_offline_swipes_are_kept_and_sync_when_back_online(gh):

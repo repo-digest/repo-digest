@@ -6,6 +6,7 @@ export * from './match-tags.js';
 export * from './merge.js';
 export * from './normalise.js';
 export * from './resurface.js';
+export * from './saved-add.js';
 export * from './saved-edit.js';
 export * from './saved-remove.js';
 export * from './score.js';
