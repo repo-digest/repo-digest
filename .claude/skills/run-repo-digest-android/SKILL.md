@@ -10,7 +10,8 @@ All commands run from `apps/android`.
 - Every `./gradlew` call needs `export JAVA_HOME="/c/Program Files/Eclipse Adoptium/jdk-21.0.13.10002-hotspot"` first.
 - JVM checks (no emulator): `./gradlew :domain:test :app:testDebugUnitTest :app:verifyRoborazziDebug`.
   After an intended UI change, `./gradlew :app:recordRoborazziDebug`, then look at every changed PNG in `app/src/test/screenshots/` before keeping it.
-- `-PdataRepo=../../../repo-digest-data` also round-trips every file of a local clone of the real data repo byte for byte (`DataRepoRoundTripTest`).
+- `-PdataRepoClone=../../../repo-digest-data` also round-trips every file of a local clone of the real data repo byte for byte (`DataRepoRoundTripTest`).
+  `-PdataRepo=<owner/name>` is a different property: it sets the data repo that the built app syncs with.
 - The domain logic is shared with the TS pipeline through `libs/domain/fixtures/*.json`: after changing TS domain code, re-record with `UPDATE_FIXTURES=1 npx vitest run --config libs/domain/vitest.config.ts` (from the repo root), then run `:domain:test`.
 
 ## Emulator

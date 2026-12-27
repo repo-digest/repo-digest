@@ -26,5 +26,5 @@ tasks.test {
 }
 
 tasks.test {
-    providers.gradleProperty("dataRepo").orNull?.let { systemProperty("dataRepo", rootProject.file(it).absolutePath) }
+    providers.gradleProperty("dataRepoClone").orNull?.let { systemProperty("dataRepo", rootProject.file(it).absolutePath) }
 }
