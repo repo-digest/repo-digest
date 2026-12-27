@@ -11,6 +11,7 @@
     "test": "nx run-many -t test",
     "build": "nx run-many -t build",
     "bundle:pipeline": "nx run pipeline:bundle",
+    "verify": "sh scripts/verify.sh",
     "check:licensed": "node scripts/check-licensed-assets.mjs"
   },
   "private": true,

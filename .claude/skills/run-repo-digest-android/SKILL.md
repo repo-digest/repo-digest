@@ -20,6 +20,7 @@ All commands run from `apps/android`.
   `"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd repodigest_api36 -no-window -no-audio -no-snapshot-save -gpu swiftshader_indirect -memory 2048`
 - Always `export ANDROID_SERIAL=emulator-5554` before `installDebug` or E2E.
   Without it, if the emulator has died and the phone is connected, `installDebug` silently installs the debug build on the phone.
+  The E2E suite and `fresh_start` refuse to run unless it names an emulator, because they erase the app's data; never weaken that guard (`require_emulator` in `e2e/device.py`).
 - E2E: `./gradlew :app:installDebug`, then `PYTHONIOENCODING=utf-8 uv run --no-project --with pytest --with uiautomator2 python -m pytest e2e -q -p no:cacheprovider` (about 2.5 min, so run it in the background).
   It turns the emulator's animations off for the run and restores them after.
 - `--animated` runs only the tests marked `animated` (`e2e/test_animations.py`), with animations on.
@@ -30,6 +31,9 @@ All commands run from `apps/android`.
 
 ## E2E harness
 
+- When a test covers a size, a time or a rule, also run it once with a wrong value and make sure that it fails.
+  A check that passes for every value proves nothing.
+- To find the cause of a failure, run only the failing test (`-k <name>`) and look at its screenshot, not the whole suite again.
 - `e2e/fake_github.py` is a fake GitHub on port 8787, which the emulator reaches as `10.0.2.2` (not `adb reverse`: that tunnel vanishes whenever adb reconnects); the debug build's `DebugReceiver` points the app at it and sets the clock (`api`, `now`, `token`, `sync`, `clip` extras).
 - `set_up` (in `e2e/flows.py`) skips the setup screens: `fresh_start(token=...)` stores the token and syncs before the app opens.
   Only the setup tests drive those screens.

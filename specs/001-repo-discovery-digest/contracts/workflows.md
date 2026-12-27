@@ -17,15 +17,15 @@ for i in 1 2 3; do git pull --rebase && git push && break; sleep 5; done
 
 ### `digest.yml`
 
-| Item        | Value                                                                                          |
-| ----------- | ---------------------------------------------------------------------------------------------- |
-| Triggers    | `schedule: cron "37 20 * * *"` (04:37 SGT), `workflow_dispatch`                                |
-| Inputs      | `date` (optional, `YYYY-MM-DD`, default today in Singapore)                                    |
-| Permissions | `contents: write`                                                                              |
-| Concurrency | group `digest`, `cancel-in-progress: false`                                                    |
-| Command     | `node pipeline.mjs digest --data . --date <date>`                                              |
-| Writes      | `digests/<date>.json` (always, even if empty), `snapshots/stars.json`, `meta/repo-status.json` |
-| Idempotent  | Yes. A re-run for the same date overwrites that digest                                         |
+| Item        | Value                                                                                                        |
+| ----------- | ------------------------------------------------------------------------------------------------------------ |
+| Triggers    | `schedule: cron "37 20 * * *"` (04:37 SGT), `workflow_dispatch`                                              |
+| Inputs      | `date` (optional, `YYYY-MM-DD`, default today in Singapore)                                                  |
+| Permissions | `contents: write`                                                                                            |
+| Concurrency | group `digest`, `cancel-in-progress: false`                                                                  |
+| Command     | `node pipeline.mjs digest --data . --date <date>`                                                            |
+| Writes      | `digests/<date>.json` (always, even if empty), `snapshots/stars.json`, `meta/repo-status.json`               |
+| Idempotent  | Yes. A re-run for the same date overwrites that digest, unless the re-run fails or lacks answers from GitHub |
 
 ### `match.yml`
 

@@ -9,6 +9,9 @@ effort: high
 Sources of truth: `CLAUDE.md`, `apps/android/live2d-sdk.md`, and the active feature's `spec.md`, `data-model.md` and `contracts/` under `specs/`.
 Review the files you are given and report every finding in this one pass; do not hold findings back for a later round.
 Report violations only, each with `file:line`, the rule it breaks and a concrete failure scenario.
+Mark each finding must-fix (the two sides or the data repo disagree, a licensed file or key is tracked, or something that worked breaks) or follow-up (everything else, such as document drift).
+Decisions recorded in the feature's `research.md` are binding; do not report code that follows them.
+If such a decision itself looks wrong, list it once under a separate `Decision challenge: <decision>` heading with a concrete failure scenario.
 Use Bash only for read-only commands (`git diff`, `git ls-files`, `git show`); never edit, build or commit.
 
 ## TS and Kotlin domain parity

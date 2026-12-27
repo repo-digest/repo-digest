@@ -8,7 +8,7 @@ import {
 } from '@repo-digest/domain';
 
 /**
- * Record today's star count for every repo given, keep only dates inside the 8-calendar-day window,
+ * Record today's star count for every repo given (an earlier run's count of today stays for the others), keep only dates inside the 8-calendar-day window,
  * and drop repos with no history left unless they are saved or skipped (their nodeId is needed for refresh).
  */
 export function updateSnapshots(
@@ -22,7 +22,7 @@ export function updateSnapshots(
   for (const [id, entry] of Object.entries(stars.repos)) {
     next.repos[id] = {
       nodeId: entry.nodeId,
-      history: entry.history.filter((p) => p.date >= oldest && p.date < today),
+      history: entry.history.filter((p) => p.date >= oldest && p.date <= today),
     };
   }
   for (const repo of repos) {

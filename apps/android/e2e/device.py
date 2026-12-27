@@ -13,7 +13,9 @@ import xml.etree.ElementTree as ET
 from dataclasses import dataclass
 from pathlib import Path
 
-ADB = os.environ.get("ADB") or str(Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/platform-tools/adb.exe")
+ADB = os.environ.get("ADB") or (
+    str(Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/platform-tools/adb.exe") if "LOCALAPPDATA" in os.environ else "adb"
+)
 PKG = "app.repodigest"
 SHOTS = Path(__file__).parent / "out"
 PORT = 8787
@@ -245,6 +247,7 @@ def shot(name: str) -> Path:
 
 def debug(**extras: str) -> None:
     """Debug-build hooks: api=<base url|clear>, now=<ISO instant|clear>, token=<token>, sync=now, clip=<text>."""
+    require_emulator()
     args = []
     for k, v in extras.items():
         args += ["--es", k, v]
@@ -253,8 +256,18 @@ def debug(**extras: str) -> None:
 
 
 def set_online(online: bool) -> None:
+    require_emulator()
     adb("shell", "cmd", "connectivity", "airplane-mode", "disable" if online else "enable")
     time.sleep(3)
+
+
+def require_emulator() -> None:
+    """Refuses to go on unless adb is told to use an emulator: the phone runs the real app under the same
+    package name, with the user's token."""
+    serial = os.environ.get("ANDROID_SERIAL", "")
+    if not serial.startswith("emulator-"):
+        raise RuntimeError(f"ANDROID_SERIAL is {serial!r}, not an emulator: this would erase the app's data on a real phone. "
+                           "Set it, for example ANDROID_SERIAL=emulator-5554.")
 
 
 def fresh_start(now: str = "2026-12-15T01:00:00Z", token: str | None = None) -> None:
@@ -262,6 +275,7 @@ def fresh_start(now: str = "2026-12-15T01:00:00Z", token: str | None = None) -> 
 
     With a token, the app is already set up: the token is stored and the data repo synced before it opens.
     """
+    require_emulator()
     adb("shell", "pm", "clear", PKG)
     # The emulator's alias for the host's loopback: unlike `adb reverse`, it survives adb reconnecting.
     debug(api=f"http://10.0.2.2:{PORT}", now=now, **({"token": token, "sync": "now"} if token else {}))

@@ -37,6 +37,7 @@ jobs:
           distribution: temurin
           java-version: 21
       - uses: gradle/actions/setup-gradle@v5
+      - run: python3 e2e/check_guard.py
       # Without the licensed Live2D SDK, so this is the stub build (see apps/android/live2d-sdk.md).
       - run: ./gradlew :domain:test :app:testDebugUnitTest :app:verifyRoborazziDebug :app:assembleDebug :app:lintDebug
       - if: failure()

@@ -140,6 +140,7 @@ Each match can be saved like a digest card.
 - **FR-008**: System MUST record, every day, the star counts of every repository seen that day and of every saved or skipped repository.
 - **FR-009**: System MUST note in the digest any source that failed that day.
 - **FR-009a**: System MUST produce a digest every day, even an empty one when all sources fail.
+  When GitHub answers for only some of the repos found, the digest is built from those.
 
 **Card**
 

@@ -1,0 +1,6 @@
+#!/bin/sh
+# Runs every check that needs no device before a push, so a failure shows here and not in CI.
+root="$(git rev-parse --show-toplevel)"
+# Git sets GIT_DIR and the like for its hooks; the tools below must not inherit them.
+unset $(git rev-parse --local-env-vars)
+exec sh "$root/scripts/verify.sh"

@@ -1,5 +1,11 @@
 # repo-digest
 
+## Working here
+
+- Work directly on `main` and push there when asked; no feature branches.
+- `npm run verify` runs every check that needs no device (TS and Android, side by side).
+  `.githooks/pre-push` runs it before each push; never bypass it with `--no-verify`.
+
 ## Deploying
 
 - The app is the Android app in `apps/android` (Kotlin, `app.repodigest`); nothing is deployed on push.
@@ -26,5 +32,5 @@
 ## Agents
 
 - After a change touching `libs/domain`, `apps/android/domain`, `apps/pipeline`, `data-repo-template` or `specs/*/contracts`, and before tagging a `pipeline-v*`, dispatch `domain-parity-reviewer` once with the `git diff --stat` file list.
-  Fix all its findings together, then re-review only the files the fixes touched.
+  Fix its must-fix findings together, record the follow-ups for the user, then re-review only the files the fixes touched.
 - Use `Explore` for any search likely to read more than 3 files.

@@ -142,7 +142,7 @@ async function buildDigest(
   );
 
   // Enrich by owner/name, then merge by databaseId (FR-003, R3, R8)
-  const byName = await resolveNames(
+  const { byName, incomplete } = await resolveNames(
     github,
     raw.map((r) => r.nameWithOwner),
   );
@@ -229,17 +229,28 @@ async function buildDigest(
   if (!opts.dryRun) {
     await writeData(dataDir, PATHS.stars, nextStars);
     await writeData(dataDir, PATHS.repoStatus, nextRepoStatus);
+  }
+  // A rerun that lacks answers would thin out the digest the day already has.
+  if (incomplete && (await dataExists(dataDir, PATHS.digest(date)))) {
+    const earlier = await readData(dataDir, PATHS.digest(date), () => digest);
+    if (earlier.cards.length > 0) {
+      log(`answers missing - keeping the digest already written for ${date}`);
+      return earlier;
+    }
+  }
+  if (!opts.dryRun) {
     await writeData(dataDir, PATHS.digest(date), digest);
   }
   return digest;
 }
 
-/** GraphQL by owner/name; names GraphQL can't find get one REST lookup, which follows renames (R3). */
+/** `incomplete` = GitHub gave no answer for some names. GraphQL by owner/name; names GraphQL can't find get one REST lookup, which follows renames (R3). */
 async function resolveNames(
   github: GitHubClient,
   names: readonly string[],
-): Promise<Map<string, Repository>> {
+): Promise<{ byName: Map<string, Repository>; incomplete: boolean }> {
   const found = await github.reposByName(names);
+  const incomplete = names.some((n) => !found.has(n.toLowerCase()));
   const out = new Map<string, Repository>();
   const retry = new Map<string, string>(); // current name → original key
   for (const [key, repo] of found) {
@@ -251,12 +262,15 @@ async function resolveNames(
     }
   }
   if (retry.size > 0) {
-    for (const [current, repo] of await github.reposByName([...retry.keys()])) {
+    const renamed = await github
+      .reposByName([...retry.keys()])
+      .catch(() => new Map<string, Repository | null>());
+    for (const [current, repo] of renamed) {
       const original = retry.get(current);
       if (repo && original) out.set(original, repo);
     }
   }
-  return out;
+  return { byName: out, incomplete };
 }
 
 async function toCard(

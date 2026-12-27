@@ -36,6 +36,10 @@ def animations(request):
 
     The app checks the animator scale once at start, so the `animated` tests cover what it does with them on.
     """
+    try:
+        d.require_emulator()
+    except RuntimeError as e:
+        pytest.exit(str(e), returncode=4)
     before = {k: d.adb("shell", "settings", "get", "global", k).strip() for k in ANIMATION_SCALES}
     scale = "1" if request.config.getoption("--animated") else "0"
     for k in ANIMATION_SCALES:

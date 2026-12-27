@@ -87,6 +87,15 @@ describe('buildRepoStatus (T041)', () => {
     );
   });
 
+  it('a repo that GitHub gave no answer for keeps the status it last had', () => {
+    const previous: RepoStatusFile = {
+      version: 1,
+      repos: { '1': { isArchived: true, unavailable: false } },
+    };
+    const saved = savedFile(entry(1));
+    expect(buildRepoStatus(saved, new Map(), previous)).toEqual(previous);
+  });
+
   it('a repo that comes back is available again', () => {
     const previous: RepoStatusFile = {
       version: 1,
