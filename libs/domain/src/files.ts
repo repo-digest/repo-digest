@@ -164,16 +164,64 @@ export interface AssessmentsFile {
   }[];
 }
 
+/** How the source repo backs a lesson. It does not say that the lesson helps the user. */
+export type Evidence = 'measured' | 'observed' | 'claimed';
+
+export interface Lesson {
+  /** "L" and a number. Never used again, because results and pasted tables name it. */
+  id: string;
+  /** One sentence that makes sense without the source repo. */
+  text: string;
+  /** Where the user could apply it. */
+  use: string;
+  effort: 'low' | 'medium' | 'high';
+  /** Oldest first. A later assessment that finds the same lesson adds one. */
+  sources: {
+    /** The assessment, with its report at assessments/<runId>.md. */
+    runId: string;
+    repo: string;
+    /** The one that was read. */
+    commit: string;
+    evidence: Evidence;
+    /** The file, result or issue that shows it. */
+    detail: string;
+  }[];
+}
+
+/** assessments/lessons.json: the lessons of all assessments, oldest first (FR-021l). Only assess.yml writes it. */
+export interface LessonsFile {
+  version: 1;
+  /** The number of the next new lesson. */
+  nextId: number;
+  lessons: Lesson[];
+}
+
+export type LessonResult = 'proven' | 'not-proven' | 'already' | 'rejected';
+
+export interface LessonOutcome {
+  result: LessonResult;
+  /** One line. Empty when the user set the result by hand. */
+  reason: string;
+}
+
+/** state/lessons.json: what verifying each lesson showed, by lesson id (FR-021n). Null = cleared. */
+export interface LessonOutcomesFile {
+  version: 1;
+  outcomes: Record<string, Lww<LessonOutcome | null>>;
+}
+
 export const FILE_VERSION = 1 as const;
 
 export const PATHS = {
   profile: 'profile.json',
   swipes: 'state/swipes.json',
   saved: 'state/saved.json',
+  lessonOutcomes: 'state/lessons.json',
   briefs: 'briefs/briefs.json',
   stars: 'snapshots/stars.json',
   repoStatus: 'meta/repo-status.json',
   assessments: 'assessments/runs.json',
+  lessons: 'assessments/lessons.json',
   report: (runId: string) => `assessments/${runId}.md`,
   digest: (date: DigestDate) => `digests/${date}.json`,
   matchResult: (briefId: string) => `briefs/results/${briefId}.json`,
@@ -187,6 +235,15 @@ export const emptyStars = (): StarsFile => ({ version: 1, repos: {} });
 export const emptyAssessments = (): AssessmentsFile => ({
   version: 1,
   runs: [],
+});
+export const emptyLessons = (): LessonsFile => ({
+  version: 1,
+  nextId: 1,
+  lessons: [],
+});
+export const emptyLessonOutcomes = (): LessonOutcomesFile => ({
+  version: 1,
+  outcomes: {},
 });
 export const emptyRepoStatus = (): RepoStatusFile => ({
   version: 1,

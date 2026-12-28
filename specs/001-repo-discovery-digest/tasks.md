@@ -127,6 +127,7 @@ description: 'Task list for Personal Repo Discovery Digest'
 - [x] T043e [US2] Bring the web app back in `apps/web`, with T043b and T043c. The user copies the JSON export and the verification prompt there, because the share sheet (FR-021g) is only in the Android app
 - [x] T043f [US2] Show how far an assessment is, and notify when it ends (FR-021i): the rule in `libs/domain/src/assessment-progress.ts` and `AssessmentProgress.kt`, `AssessmentWorker.kt` and `AssessmentNotifications.kt` in the Android app, and `notify.ts` with `sw-notify.js` in the web app (depends on T043c, T043e)
 - [x] T043g [US2] Declutter the Saved screen (FR-021j, FR-021k): short cards that open, a local search, a bar for the selected repos, sheets for each task, and a link to each repo's part of the report. The rules are in `libs/domain/src/saved-view.ts` and `SavedView.kt`. The report headings come from `data-repo-template/assess/prompt.md`
+- [x] T043h [US2] Lessons (FR-021l to FR-021n): `data-repo-template/assess/lessons.mjs`, the rules and the prompt in `libs/domain/src/lessons.ts` and `Lessons.kt`, and the Lessons screen in `apps/web/src/screens/Lessons.tsx` and `LessonsScreen.kt` (depends on T043g)
 - [x] T044 [US2] Implement removal: set data-model.md `SavedRepo.removed` and write a skip `Swipe` with `gainAtSkip` from `starGain()` over `snapshots/stars.json` (FR-019a). In `apps/web/src/components/SavedItem.tsx` (depends on T043). The gain is taken as of the repo's latest snapshot, the skip keeps the save swipe's `matchedTags` (none for a brief save, FR-028), and the list offers one-step undo that restores the entry and the earlier swipe. Logic in `libs/domain/src/saved-remove.ts`
 
 **Checkpoint**: US1 and US2 both work on their own.
@@ -180,6 +181,8 @@ description: 'Task list for Personal Repo Discovery Digest'
 - [ ] Of two incomplete runs on one day, keep the digest with more cards, extra cards included (`digest.ts`, `incomplete`).
 - [ ] Set `timeout-minutes` in `digest.yml`, in the template and in the data repo.
 - [ ] Test a full run in which only the `nodes(ids)` refresh of a saved repo fails.
+- [ ] A pasted table row with spaces inside its emphasis (`** L1 **`) is dropped, and `**/*.ts,**/*.js` without a space or backticks loses characters (`markdown-table.ts`, `MarkdownTable.kt`).
+- [ ] A refused read of `snapshots/stars.json` or `snapshots/repo-status.json` still stops the later sync steps in both apps (`refreshStars`, `refreshRepoStatus`). `refreshLessons` shows the fix.
 - [ ] `RATE_LIMITED` beside partial data ends as a warning in the saved-repo refresh, not as a failed run.
 
 ## Dependencies & Execution Order

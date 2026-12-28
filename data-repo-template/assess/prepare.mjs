@@ -1,4 +1,5 @@
-// Build the workspace that Claude reads: request.json, user.md, the skill, and per repo a shallow clone and facts.json.
+// Build the workspace that Claude reads: request.json, lessons.json, user.md, the skill, and per repo a shallow clone and
+// facts.json.
 // Usage: GITHUB_TOKEN=... RULES=work|personal node assess/prepare.mjs <workspace> <owner/name> [<owner/name> ...]
 import { execFileSync } from 'node:child_process';
 import {
@@ -13,6 +14,7 @@ import {
 } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { readLessons } from './lessons.mjs';
 
 const MAX_REPOS = 10;
 const rules = process.env.RULES;
@@ -46,6 +48,12 @@ const interests = Object.entries(readJson('profile.json').tags)
   .sort();
 const repos = await Promise.all(picked.map(prepareRepo));
 write('request.json', { rules, context: { interests }, repos });
+write(
+  'lessons.json',
+  readLessons(join(here, '../assessments/lessons.json')).lessons.map(
+    ({ id, text }) => ({ id, text }),
+  ),
+);
 console.log(
   `prepared ${repos.length} repos: ${repos.map((r) => `${r.name}@${r.commit.slice(0, 7)}`).join(', ')}`,
 );

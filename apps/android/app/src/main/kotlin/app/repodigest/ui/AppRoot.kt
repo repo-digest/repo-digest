@@ -62,6 +62,9 @@ import app.repodigest.data.AppState
 import app.repodigest.data.GitHubError
 import app.repodigest.data.SyncStatus
 import app.repodigest.data.TopicHit
+import app.repodigest.domain.LessonOutcome
+import app.repodigest.domain.LessonResult
+import app.repodigest.domain.LessonSource
 import app.repodigest.domain.Lines
 import app.repodigest.domain.Paths
 import app.repodigest.domain.SavedEdit
@@ -71,6 +74,9 @@ import app.repodigest.domain.evaluationExport
 import app.repodigest.domain.evaluationExportJson
 import app.repodigest.domain.SavedRow
 import app.repodigest.domain.lastRunOf
+import app.repodigest.domain.lessonPrompt
+import app.repodigest.domain.lessonRows
+import app.repodigest.domain.parseLessonResults
 import app.repodigest.domain.plan
 import app.repodigest.domain.repoReportPath
 import app.repodigest.domain.sgDate
@@ -88,7 +94,10 @@ import androidx.core.net.toUri
 private const val NOTICE_MS = 5_000L
 private const val UNDO_MS = 12_000L
 
-enum class Tab(val label: String) { Today("Today"), Saved("Saved"), Tags("Tags") }
+enum class Tab(val label: String) { Today("Today"), Saved("Saved"), Lessons("Lessons"), Tags("Tags") }
+
+/** Text that another app shares is a verification's results, or else an evaluation's verdicts. */
+private fun isLessonReply(text: String) = parseLessonResults(text).isNotEmpty()
 
 @Composable
 fun AppRoot(app: RepoDigestApp) {
@@ -178,7 +187,7 @@ private fun ColumnScope.MainScreens(app: RepoDigestApp, state: AppState, topics:
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
     val context = LocalContext.current
     val shared by app.sharedText.collectAsStateWithLifecycle()
-    LaunchedEffect(shared) { if (shared != null) tab = Tab.Saved }
+    LaunchedEffect(shared) { shared?.let { tab = if (isLessonReply(it)) Tab.Lessons else Tab.Saved } }
     val tapped by app.assessmentTapped.collectAsStateWithLifecycle()
     LaunchedEffect(tapped) { if (tapped) tab = Tab.Saved }
     LaunchedEffect(state.syncStatus) {
@@ -188,13 +197,15 @@ private fun ColumnScope.MainScreens(app: RepoDigestApp, state: AppState, topics:
             else -> Unit
         }
     }
-    var picking by remember { mutableStateOf(false) }
+    var pickingRepos by remember { mutableStateOf(false) }
+    var pickingLessons by remember { mutableStateOf(false) }
     Header(state.syncStatus)
     Box(Modifier.weight(1f).fillMaxWidth()) {
         val pad = PaddingValues(bottom = 8.dp)
         when (tab) {
             Tab.Today -> TodayTab(app, state, pad) { open(context, it) }
-            Tab.Saved -> SavedTab(app, state, pad, { picking = it }) { open(context, it) }
+            Tab.Saved -> SavedTab(app, state, pad, { pickingRepos = it }) { open(context, it) }
+            Tab.Lessons -> LessonsTab(app, state, pad, { pickingLessons = it }) { open(context, it) }
             Tab.Tags -> {
                 val avatar by app.avatar.status.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) { app.receptionist.say(Lines.tags(state.data.profile.activeTags.size)) }
@@ -204,13 +215,14 @@ private fun ColumnScope.MainScreens(app: RepoDigestApp, state: AppState, topics:
             }
         }
     }
-    // On the Saved tab, the bar for the picked repos takes her place.
-    if (tab != Tab.Saved || !picking) Dock(app, animate)
+    // A bar for picked repos or lessons takes her place.
+    val picking = (tab == Tab.Saved && pickingRepos) || (tab == Tab.Lessons && pickingLessons)
+    if (!picking) Dock(app, animate)
     NavigationBar(containerColor = Guild.wood950, windowInsets = WindowInsets.navigationBars) {
         Tab.entries.forEach { t ->
             NavigationBarItem(
                 selected = tab == t, onClick = { tab = t },
-                icon = { Icon(when (t) { Tab.Today -> GuildIcons.Scroll; Tab.Saved -> GuildIcons.Chest; Tab.Tags -> GuildIcons.Banner }, null, Modifier.size(24.dp)) },
+                icon = { Icon(when (t) { Tab.Today -> GuildIcons.Scroll; Tab.Saved -> GuildIcons.Chest; Tab.Lessons -> GuildIcons.Notes; Tab.Tags -> GuildIcons.Banner }, null, Modifier.size(24.dp)) },
                 label = { Text(t.label, style = MaterialTheme.typography.labelLarge) },
                 colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Guild.ink, selectedTextColor = Guild.gold300, indicatorColor = Guild.gold400,
@@ -317,7 +329,7 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, on
     var sharedReply by rememberSaveable { mutableStateOf<String?>(null) }
     val incoming by app.sharedText.collectAsStateWithLifecycle()
     LaunchedEffect(incoming) {
-        val text = incoming ?: return@LaunchedEffect
+        val text = incoming?.takeUnless(::isLessonReply) ?: return@LaunchedEffect
         app.sharedText.value = null
         sharedReply = text
         openPanel = SavedPanel.PasteVerdicts
@@ -356,14 +368,7 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, on
     LaunchedEffect(all.isEmpty()) { app.receptionist.say(Lines.saved(all.size, all.count { !it.reviewed })) }
     val ui = SavedUi(all, filter, selected.toSet(), notice, openPanel, assessment, run != null, search, openId, app.clock::now)
     LaunchedEffect(ui.picked.isNotEmpty()) { onPicking(ui.picked.isNotEmpty()) }
-    val accessibility = LocalAccessibilityManager.current
-    LaunchedEffect(notice) {
-        val undo = (notice ?: return@LaunchedEffect).undo != null
-        val shown = if (undo) UNDO_MS else NOTICE_MS
-        // Longer for a user who asked Android for more time to read or to act.
-        delay(accessibility?.calculateRecommendedTimeoutMillis(shown, containsText = true, containsControls = undo) ?: shown)
-        notice = null
-    }
+    NoticeTimer(notice) { notice = null }
     val pickedJson = { evaluationExportJson(evaluationExport(ui.picked.map { SavedRow(it.entry, it.trend) }, d.profile.activeTags, app.clock.nowIso())) }
     SavedScreen(
         ui,
@@ -388,7 +393,7 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, on
                 lastRunOf(d.assessments, name)?.let { open(dataRepoUrl(repoReportPath(it.id, name))) }
             }
             override fun copy() {
-                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Saved repos", pickedJson()))
+                copy(context, "Saved repos", pickedJson())
                 notice = Notice("Copied ${plural(ui.picked.size, "repo")} as JSON.")
             }
             override fun share() = share(context, "Saved repos", pickedJson())
@@ -421,9 +426,7 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, on
         },
         pad,
     ) { panel ->
-        val readClipboard = {
-            context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
-        }
+        val readClipboard = { readClipboard(context) }
         when (panel) {
             SavedPanel.PasteVerdicts -> PasteVerdicts(d.saved, sharedReply, readClipboard, { edits: Map<String, SavedEdit>, n: Int ->
                 app.store.editSavedRepos(edits)
@@ -491,6 +494,93 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, on
         }
     }
 }
+
+@Composable
+private fun LessonsTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, onPicking: (Boolean) -> Unit, open: (String) -> Unit) {
+    val context = LocalContext.current
+    val d = state.data
+    val all = lessonRows(d.lessons, d.lessonOutcomes)
+    val search = rememberTextFieldState()
+    var openId by rememberSaveable { mutableStateOf<String?>(null) }
+    // The place in this list, because a saved state cannot tell "no filter" from "without a result" by its result alone.
+    val filters = listOf(null, LessonFilter(null)) + LessonResult.entries.map(::LessonFilter)
+    var filterAt by rememberSaveable { mutableIntStateOf(0) }
+    var selected by rememberSaveable { mutableStateOf(listOf<String>()) }
+    var notice by remember { mutableStateOf<Notice?>(null) }
+    var pasting by rememberSaveable { mutableStateOf(false) }
+    var sharedReply by rememberSaveable { mutableStateOf<String?>(null) }
+    val incoming by app.sharedText.collectAsStateWithLifecycle()
+    LaunchedEffect(incoming) {
+        val text = incoming?.takeIf(::isLessonReply) ?: return@LaunchedEffect
+        app.sharedText.value = null
+        sharedReply = text
+        pasting = true
+        notice = null
+    }
+    LaunchedEffect(all.isEmpty()) { app.receptionist.say(Lines.lessons(all.size, all.count { it.outcome == null })) }
+    val ui = LessonsUi(all, filters[filterAt], selected.toSet(), notice, search, openId)
+    LaunchedEffect(ui.picked.isNotEmpty()) { onPicking(ui.picked.isNotEmpty()) }
+    NoticeTimer(notice) { notice = null }
+    LessonsScreen(
+        ui,
+        object : LessonsActions {
+            override fun filter(filter: LessonFilter?) {
+                filterAt = filters.indexOf(filter); notice = null
+            }
+            override fun toggleOpen(id: String) {
+                openId = id.takeIf { it != openId }
+            }
+            override fun toggle(id: String) {
+                selected = if (id in selected) selected - id else selected + id; notice = null
+            }
+            override fun pick(ids: List<String>) {
+                selected = (selected + ids).distinct(); notice = null
+            }
+            override fun clearPicks() {
+                selected = emptyList()
+            }
+            override fun sharePrompt() = share(context, "Verification prompt", lessonPrompt(ui.picked))
+            override fun copyPrompt() {
+                copy(context, "Verification prompt", lessonPrompt(ui.picked))
+                notice = Notice("Copied a prompt for ${plural(ui.picked.size, "lesson")}. Paste it into Claude Code in your project.")
+                selected = emptyList()
+            }
+            override fun paste() {
+                sharedReply = null; pasting = true; notice = null
+            }
+            override fun openCode(source: LessonSource) = open("https://github.com/${source.repo}/tree/${source.commit}")
+            override fun openReport(source: LessonSource) = open(dataRepoUrl(repoReportPath(source.runId, source.repo)))
+            override fun result(id: String, result: LessonResult?) = app.store.editLessonOutcomes(mapOf(id to result?.let { LessonOutcome(it, "") }))
+        },
+        pad,
+    )
+    if (pasting) {
+        PasteLessonResults(d.lessons, sharedReply, { readClipboard(context) }, { outcomes ->
+            app.store.editLessonOutcomes(outcomes)
+            pasting = false
+            notice = Notice("Applied ${plural(outcomes.size, "result")}.")
+        }) { pasting = false }
+    }
+}
+
+/** Takes a message away after a while. */
+@Composable
+private fun NoticeTimer(notice: Notice?, onGone: () -> Unit) {
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(notice) {
+        val undo = (notice ?: return@LaunchedEffect).undo != null
+        val shown = if (undo) UNDO_MS else NOTICE_MS
+        // Longer for a user who asked Android for more time to read or to act.
+        delay(accessibility?.calculateRecommendedTimeoutMillis(shown, containsText = true, containsControls = undo) ?: shown)
+        onGone()
+    }
+}
+
+private fun readClipboard(context: Context): String? =
+    context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
+
+private fun copy(context: Context, label: String, text: String) =
+    context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText(label, text))
 
 /** A file in the data repo, as GitHub shows it. */
 private fun dataRepoUrl(path: String) = "https://github.com/${BuildConfig.DATA_REPO}/blob/main/$path"

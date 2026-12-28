@@ -5,6 +5,8 @@ import app.repodigest.domain.AssessmentsFile
 import app.repodigest.domain.DigestDate
 import app.repodigest.domain.DigestFile
 import app.repodigest.domain.Iso
+import app.repodigest.domain.LessonOutcomesFile
+import app.repodigest.domain.LessonsFile
 import app.repodigest.domain.ProfileFile
 import app.repodigest.domain.RepoStatusFile
 import app.repodigest.domain.Rules
@@ -22,6 +24,8 @@ data class PersistedState(
     val profile: ProfileFile = ProfileFile(),
     val swipes: SwipesFile = SwipesFile(),
     val saved: SavedFile = SavedFile(),
+    /** FR-021n: what verifying the lessons showed. */
+    val lessonOutcomes: LessonOutcomesFile = LessonOutcomesFile(),
     val dirty: Boolean = false,
     /** Latest fetched digest (FR-016), and its ETag so a digest rebuilt the same day is fetched again. */
     val digest: DigestFile? = null,
@@ -35,6 +39,9 @@ data class PersistedState(
     /** FR-021f: finished assessments, the one in progress, and the last that failed. */
     val assessments: AssessmentsFile? = null,
     val assessmentsEtag: String? = null,
+    /** FR-021l: the lessons of all assessments. */
+    val lessons: LessonsFile? = null,
+    val lessonsEtag: String? = null,
     val assessing: AssessmentRequest? = null,
     val assessmentFailed: AssessmentRequest? = null,
     /** From older app versions, which kept only a time: every run that finished up to then is handled. */

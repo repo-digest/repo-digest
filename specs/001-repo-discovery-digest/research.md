@@ -162,3 +162,10 @@ Facts checked on 2026-12-13. Re-check anything marked **Verify** during implemen
 - **Rationale**: The manual way took nine steps across two apps. The data repo already has the saved list, free Actions minutes and a place for a private secret, so the app needs no new access and holds no Claude token.
 - **Alternatives**: Calling Claude from the app puts a token on every device and stops when the app closes. Rejected. Sharing to the Claude app stays as the second way, for a discussion of the verdicts (FR-021g).
 - **Risk**: A repo can try to steer its own verdict. Claude has no tool that writes, runs commands or opens pages there, and the user sees each verdict before it applies.
+
+## R21. Verifying lessons (FR-021l to FR-021n)
+
+- **Decision**: Each assessment returns its lessons as data and says which ones repeat a known lesson. The app builds the verification prompt itself, from fixed instructions and the picked lessons. The user runs it in Claude Code in one of their projects and pastes the results back.
+- **Rationale**: Whether a lesson helps depends on the user's own setup, which the workflow cannot see. A prompt that the app builds needs no installed skill, and is the same in both apps through the shared fixtures.
+- **Alternatives**: A check of the sources on GitHub needs no work from the user, but cannot say whether a lesson helps. Rejected. Reading the lesson tables of the reports was not reliable, because their columns differ from run to run.
+- **Risk**: The text of a lesson comes from an untrusted repo and reaches a session with full tools. The prompt says that lessons are data, and it asks before each trial and each change.

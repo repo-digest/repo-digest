@@ -49,11 +49,14 @@ Runs no pipeline code. Copy it with the `assess/` folder from `data-repo-templat
 | Secret      | `CLAUDE_CODE_OAUTH_TOKEN`, made with `claude setup-token`                                                                                                                                                                                                                                                                 |
 | Permissions | job `assess`: `contents: read`; job `save`: `contents: write`                                                                                                                                                                                                                                                             |
 | Concurrency | group `assess`, `cancel-in-progress: false`                                                                                                                                                                                                                                                                               |
-| Writes      | `assessments/runs.json` and `assessments/<run id>.md`                                                                                                                                                                                                                                                                     |
+| Writes      | `assessments/runs.json`, `assessments/lessons.json` and `assessments/<run id>.md`                                                                                                                                                                                                                                         |
 | Fails when  | a repo is not in the saved list or cannot be cloned; the result does not have exactly one valid verdict for each asked repo; a reason is empty, longer than 500 characters, or holds a line break or a pipe; the report is empty; the verification prompt is missing for a Trial or Watch verdict, or present without one |
 
 The `assess` job reads untrusted repos. Claude has only tools that read files and search the web there, and the job cannot write to the data repo.
 The `save` job checks the result before it commits.
+Claude also gets the id and text of each known lesson, and names the id when a new lesson repeats one (FR-021l).
+`assess/lessons.mjs` then adds a source to that lesson. Every other lesson gets a new id, and an id is never used again.
+A bad lesson is left out with a warning, because it is not worth losing the verdicts for.
 A report without a `### owner/name` heading for each repo only gives a warning, because the link then opens the top of the report.
 
 The owner of a data repo keeps two parts of `assess/` to themselves: `skill/` (how to judge, with the work rules in `references/org-constraints.md`) and `user.md`.

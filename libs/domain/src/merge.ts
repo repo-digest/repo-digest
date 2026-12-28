@@ -3,6 +3,7 @@ import type {
   BriefEntry,
   BriefsFile,
   Iso,
+  LessonOutcomesFile,
   Lww,
   ProfileFile,
   SavedEntry,
@@ -75,6 +76,16 @@ function mergeSavedEntry(a: SavedEntry, b: SavedEntry): SavedEntry {
 
 export function mergeSaved(a: SavedFile, b: SavedFile): SavedFile {
   return { version: 1, saved: mergeRecords(a.saved, b.saved, mergeSavedEntry) };
+}
+
+export function mergeLessonOutcomes(
+  a: LessonOutcomesFile,
+  b: LessonOutcomesFile,
+): LessonOutcomesFile {
+  return {
+    version: 1,
+    outcomes: mergeRecords(a.outcomes, b.outcomes, mergeLww),
+  };
 }
 
 function mergeBrief(a: BriefEntry, b: BriefEntry): BriefEntry {

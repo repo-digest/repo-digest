@@ -6,12 +6,19 @@ import { describe, expect, it } from 'vitest';
 import {
   addSaved,
   lastRunOf,
+  lessonPrompt,
+  lessonRows,
+  matchesLesson,
   matchesSearch,
   matchTags,
+  mergeLessonOutcomes,
+  parseLessonResults,
   parseRepoUrl,
   parseVerdicts,
+  planLessonResults,
   planVerdicts,
   repoReportPath,
+  setLessonOutcomes,
   stableStringify,
   starGain,
   starTrend,
@@ -22,6 +29,9 @@ import {
   type RunJob,
   withVerdictNote,
   type AssessmentRun,
+  type LessonOutcome,
+  type LessonOutcomesFile,
+  type LessonsFile,
   type Repository,
   type SavedFile,
   type SavedState,
@@ -131,6 +141,37 @@ const RULES: Record<string, (input: never) => unknown> = {
       matches: matchesSearch(entry, input.search),
       verdict: verdictOf(input.note),
       report: run && repoReportPath(run.id, input.name),
+    };
+  },
+  lessons: (input: {
+    file: LessonsFile;
+    outcomes: LessonOutcomesFile;
+    search: string;
+  }) => {
+    const rows = lessonRows(input.file, input.outcomes);
+    return {
+      rows: rows.map((r) => ({
+        id: r.lesson.id,
+        outcome: r.outcome,
+        evidence: r.evidence,
+        repos: r.repos,
+        matches: matchesLesson(r, input.search),
+      })),
+      prompt: lessonPrompt(rows),
+    };
+  },
+  'lesson-results': (input: { text: string; file: LessonsFile }) =>
+    planLessonResults(parseLessonResults(input.text), input.file),
+  'lesson-outcomes': (input: {
+    file: LessonOutcomesFile;
+    edits: Record<string, LessonOutcome | null>;
+    now: string;
+    other: LessonOutcomesFile;
+  }) => {
+    const edited = setLessonOutcomes(input.file, input.edits, input.now);
+    return {
+      edited,
+      merged: mergeLessonOutcomes(edited ?? input.file, input.other),
     };
   },
   'pick-line': (input: { day: string; id: number; texts: string[] }) =>

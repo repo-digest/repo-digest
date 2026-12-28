@@ -51,6 +51,14 @@ export const BannerIcon = () => (
   </Icon>
 );
 
+/** Field notes: the lessons. */
+export const NotesIcon = () => (
+  <Icon>
+    <path d="M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z" />
+    <path d="M12 6.5v14" />
+  </Icon>
+);
+
 /** Guild crest: a shield with a sword. */
 export const CrestIcon = () => (
   <Icon>

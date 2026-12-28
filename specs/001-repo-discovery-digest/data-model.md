@@ -142,6 +142,14 @@ A verdict stops waiting when a later run judges the same repo.
 A run also stops waiting when every note already holds its verdict, for example because another device applied it.
 What a device applied or discarded is device-local, because the applied notes are what syncs.
 
+### Lesson
+
+One idea from the assessments (FR-021l), in `assessments/lessons.json`. Its shape is in [contracts/data-repo-files.md](./contracts/data-repo-files.md). Only `assess.yml` writes it.
+
+Unlike the runs, lessons are never dropped for their age.
+What a verification showed is in `state/lessons.json`, which only the apps write, by lesson id. It merges with LWW per lesson, and null clears it.
+A result can stay without its lesson when the user repeats a run on GitHub and the lesson is gone. The apps ignore it.
+
 ### ProjectBrief
 
 | Field       | Type           | Rule                 |

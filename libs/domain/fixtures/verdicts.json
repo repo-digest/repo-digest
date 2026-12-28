@@ -226,6 +226,68 @@
           }
         }
       }
+    },
+    {
+      "input": {
+        "text": "| name | verdict | reason |\n|---|---|---|\n| **acme/my_tool_box** | _Trial_ | Set `MAX_TOKENS` in ~/.toolrc |",
+        "saved": [
+          "acme/my_tool_box"
+        ]
+      },
+      "expected": {
+        "matched": [
+          {
+            "name": "acme/my_tool_box",
+            "verdict": "Trial",
+            "reason": "Set MAX_TOKENS in ~/.toolrc",
+            "repoId": 1
+          }
+        ],
+        "unknown": [],
+        "edits": {
+          "1": {
+            "note": "Verdict: Trial - Set MAX_TOKENS in ~/.toolrc",
+            "reviewed": true
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "text": "| name | verdict | reason |\n|---|---|---|\n| acme/**rocket** | Adopt | Solid |\n| ~~acme~~/*drill* | Skip | Old |",
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ]
+      },
+      "expected": {
+        "matched": [
+          {
+            "name": "acme/rocket",
+            "verdict": "Adopt",
+            "reason": "Solid",
+            "repoId": 1
+          },
+          {
+            "name": "acme/drill",
+            "verdict": "Skip",
+            "reason": "Old",
+            "repoId": 2
+          }
+        ],
+        "unknown": [],
+        "edits": {
+          "1": {
+            "note": "Verdict: Adopt - Solid",
+            "reviewed": true
+          },
+          "2": {
+            "note": "Verdict: Skip - Old",
+            "reviewed": true,
+            "status": "dropped"
+          }
+        }
+      }
     }
   ]
 }

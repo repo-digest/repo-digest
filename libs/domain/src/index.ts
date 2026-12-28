@@ -4,6 +4,7 @@ export * from './constants.js';
 export * from './dates.js';
 export * from './evaluation-export.js';
 export * from './files.js';
+export * from './lessons.js';
 export * from './match-tags.js';
 export * from './merge.js';
 export * from './normalise.js';

@@ -35,7 +35,7 @@ Reply with these parts:
 1. The repo to look at first, and why.
 2. A short summary of each repo, with its evidence, its largest risk and how sure you are.
 3. Repos in the list that replace each other, and which one wins.
-4. Ideas worth copying, from any of them.
+4. Lessons: ideas worth copying and mistakes to avoid, from any of them, each with the file or result that shows it.
 5. What you did not look at.
 6. A table of the grades, best first.
 7. One verdict row per repo in the same order, from its better grade.

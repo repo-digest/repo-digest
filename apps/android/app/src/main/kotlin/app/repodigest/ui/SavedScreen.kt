@@ -144,9 +144,11 @@ private fun Top(ui: SavedUi, actions: SavedActions) = Column(Modifier.padding(ho
         return@Column WallMessage("Nothing saved yet. Swipe right on a card to save it, or add a repo by its URL.")
     }
     Spacer(Modifier.height(8.dp))
-    SearchField(ui.searchField)
+    SearchField(ui.searchField, "Search saved repos", "Search name, description or note")
     Spacer(Modifier.height(10.dp))
-    Ribbons(ui, actions)
+    Ribbons("Filter by status", (listOf<Status?>(null) + Status.entries).map { s ->
+        Ribbon(s?.label ?: "All", if (s == null) ui.found.size else ui.found.count { it.entry.status.value == s }, ui.filter == s) { actions.filter(s) }
+    })
     line {
         val toReview = ui.rows.filter { !it.reviewed }
         if (toReview.isNotEmpty()) {
@@ -162,10 +164,10 @@ private fun Top(ui: SavedUi, actions: SavedActions) = Column(Modifier.padding(ho
 }
 
 @Composable
-private fun SearchField(state: TextFieldState) {
+fun SearchField(state: TextFieldState, label: String, placeholder: String) {
     val focus = LocalFocusManager.current
     BasicTextField(
-        state, Modifier.fillMaxWidth().semantics { contentDescription = "Search saved repos" },
+        state, Modifier.fillMaxWidth().semantics { contentDescription = label },
         lineLimits = TextFieldLineLimits.SingleLine, textStyle = MaterialTheme.typography.bodyMedium.copy(color = Guild.onWood), cursorBrush = SolidColor(Guild.gold300),
         keyboardOptions = KeyboardOptions(KeyboardCapitalization.None, autoCorrectEnabled = false, imeAction = ImeAction.Search),
         onKeyboardAction = { focus.clearFocus() },
@@ -178,7 +180,7 @@ private fun SearchField(state: TextFieldState) {
                 Icon(GuildIcons.Search, null, Modifier.size(20.dp), tint = Guild.onWoodSoft)
                 Box(Modifier.weight(1f).padding(horizontal = 9.dp)) {
                     if (state.text.isEmpty()) {
-                        Text("Search name, description or note", color = Guild.onWoodSoft, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Text(placeholder, color = Guild.onWoodSoft, style = MaterialTheme.typography.bodyMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     field()
                 }
@@ -196,25 +198,25 @@ private val RibbonShape = GenericShape { size, _ ->
     close()
 }
 
+data class Ribbon(val text: String, val count: Int, val chosen: Boolean, val onClick: () -> Unit)
+
 /** Bookmarks hanging out of the ledger. The chosen one hangs lower. A narrow screen scrolls the row. */
 @Composable
-private fun Ribbons(ui: SavedUi, actions: SavedActions) {
+fun Ribbons(label: String, ribbons: List<Ribbon>) {
     HorizontalDivider(thickness = 2.dp, color = Guild.gold700)
     Row(
-        Modifier.semantics { contentDescription = "Filter by status" }.horizontalScroll(rememberScrollState()).selectableGroup(),
+        Modifier.semantics { contentDescription = label }.horizontalScroll(rememberScrollState()).selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(5.dp),
     ) {
-        (listOf<Status?>(null) + Status.entries).forEach { s ->
-            val n = if (s == null) ui.found.size else ui.found.count { it.entry.status.value == s }
-            val chosen = ui.filter == s
+        ribbons.forEach { (text, count, chosen, onClick) ->
             Row(
                 Modifier.heightIn(min = if (chosen) 54.dp else 48.dp).background(if (chosen) Guild.gold400 else Guild.wood700, RibbonShape)
-                    .selectable(chosen, role = Role.Tab, onClick = { actions.filter(s) })
+                    .selectable(chosen, role = Role.Tab, onClick = onClick)
                     .padding(start = 10.dp, end = 10.dp, top = 6.dp, bottom = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(s?.label ?: "All", color = if (chosen) Guild.ink else Guild.onWood, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
-                Text(" $n", color = if (chosen) Guild.ink else Guild.onWoodSoft, style = MaterialTheme.typography.bodySmall)
+                Text(text, color = if (chosen) Guild.ink else Guild.onWood, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+                Text(" $count", color = if (chosen) Guild.ink else Guild.onWoodSoft, style = MaterialTheme.typography.bodySmall)
             }
         }
     }
@@ -249,7 +251,7 @@ private fun PickBar(ui: SavedUi, actions: SavedActions) {
 }
 
 @Composable
-private fun NoticeSlip(notice: Notice?, modifier: Modifier) {
+fun NoticeSlip(notice: Notice?, modifier: Modifier) {
     Box(modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
         if (notice == null) return@Box
         Parchment(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp), PaddingValues(start = 14.dp, end = 6.dp)) {

@@ -37,6 +37,9 @@ object GuildIcons {
     /** Guild pennant: your tags. */
     val Banner = icon("banner", "M6 21V3", "M6 4h12l-3 4 3 4H6")
 
+    /** Field notes: the lessons. */
+    val Notes = icon("notes", "M12 6.5C10 5 7 4.5 3 4.5v14c4 0 7 .5 9 2 2-1.5 5-2 9-2v-14c-4 0-7 .5-9 2z", "M12 6.5v14")
+
     /** Guild crest: a shield with a sword. */
     val Crest = icon("crest", "M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z", "M12 5.5l1 1.5v6h-2V7z", "M9 13h6M12 13v3M11 17.25h2")
     val Skip = icon("skip", "M18 6 6 18M6 6l12 12")

@@ -73,6 +73,16 @@ def assessment(id: str, verdicts, rules="work", handoff="/tool-adoption-verifica
             "verdicts": [{"name": n, "commit": "c1", "verdict": v, "reason": r} for n, v, r in verdicts]}
 
 
+def lesson(n: int, text: str, *sources, use: str = "Hooks", effort: str = "low"):
+    """One lesson of assessments/lessons.json; sources are (runId, repo, evidence)."""
+    return {"id": f"L{n}", "text": text, "use": use, "effort": effort,
+            "sources": [{"runId": r, "repo": repo, "commit": f"c{r}", "evidence": e, "detail": f"docs/{r}.md:12"} for r, repo, e in sources]}
+
+
+def lessons(*items):
+    return stable({"version": 1, "nextId": len(items) + 1, "lessons": list(items)})
+
+
 def reading_job(since: str):
     """The jobs of a run in which Claude has been reading the repos since that time."""
     return [{"name": "assess", "status": "in_progress", "conclusion": None, "started_at": since, "completed_at": None,

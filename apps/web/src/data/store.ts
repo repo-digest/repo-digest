@@ -1,6 +1,7 @@
 // T016: a tiny external store read with useSyncExternalStore. No state library (R17).
 import { useSyncExternalStore } from 'react';
 import {
+  emptyLessonOutcomes,
   emptyProfile,
   emptySaved,
   emptySwipes,
@@ -29,6 +30,7 @@ let state: AppState = {
   profile: emptyProfile(),
   swipes: emptySwipes(),
   saved: emptySaved(),
+  lessonOutcomes: emptyLessonOutcomes(),
   dirty: false,
   digest: null,
   digestEtag: null,
@@ -38,6 +40,8 @@ let state: AppState = {
   repoStatusEtag: null,
   assessments: null,
   assessmentsEtag: null,
+  lessons: null,
+  lessonsEtag: null,
   assessing: null,
   assessmentFailed: null,
   assessmentHandledAt: null,
@@ -67,6 +71,7 @@ export function setState(patch: Partial<AppState>): void {
     profile: state.profile,
     swipes: state.swipes,
     saved: state.saved,
+    lessonOutcomes: state.lessonOutcomes,
     dirty: state.dirty,
     digest: state.digest,
     digestEtag: state.digestEtag,
@@ -76,6 +81,8 @@ export function setState(patch: Partial<AppState>): void {
     repoStatusEtag: state.repoStatusEtag,
     assessments: state.assessments,
     assessmentsEtag: state.assessmentsEtag,
+    lessons: state.lessons,
+    lessonsEtag: state.lessonsEtag,
     assessing: state.assessing,
     assessmentFailed: state.assessmentFailed,
     assessmentHandledAt: state.assessmentHandledAt,

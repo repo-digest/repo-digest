@@ -12,9 +12,11 @@ import {
   removeSaved,
   restoreSaved,
   runKey,
+  setLessonOutcomes,
   sgDate,
   type AssessmentRun,
   type Card,
+  type LessonOutcome,
   type Repository,
   type SavedEdit,
   type SavedEntry,
@@ -189,6 +191,18 @@ export function assessmentHandled(run: AssessmentRun): void {
       runKey(run),
     ],
   });
+}
+
+/** FR-021n: set or clear (null) the result of lessons, by lesson id. No-ops write nothing. */
+export function editLessonOutcomes(
+  edits: Readonly<Record<string, LessonOutcome | null>>,
+): void {
+  const lessonOutcomes = setLessonOutcomes(
+    getState().lessonOutcomes,
+    edits,
+    nowIso(),
+  );
+  if (lessonOutcomes) commitLocal({ lessonOutcomes });
 }
 
 export function setAssessmentRules(rules: AssessmentRun['rules']): void {

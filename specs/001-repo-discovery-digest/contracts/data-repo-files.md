@@ -12,7 +12,8 @@ repo-digest-data/                    writer
 ├── profile.json                     PWA
 ├── state/
 │   ├── swipes.json                  PWA
-│   └── saved.json                   PWA
+│   ├── saved.json                   PWA
+│   └── lessons.json                 PWA
 ├── briefs/
 │   ├── briefs.json                  PWA
 │   └── results/<briefId>.json       pipeline
@@ -21,6 +22,7 @@ repo-digest-data/                    writer
 ├── meta/repo-status.json            pipeline
 ├── assessments/
 │   ├── runs.json                    assess.yml
+│   ├── lessons.json                 assess.yml
 │   └── <runId>.md                   assess.yml
 ├── assess/                          owner (copied from data-repo-template/)
 └── .github/workflows/
@@ -196,6 +198,52 @@ export interface AssessmentsFile {
       reason: string;
     }[];
   }[];
+}
+
+/** How the source repo backs a lesson. It does not say that the lesson helps the user. */
+export type Evidence = 'measured' | 'observed' | 'claimed';
+
+export interface Lesson {
+  /** "L" and a number. Never used again, because results and pasted tables name it. */
+  id: string;
+  /** One sentence that makes sense without the source repo. */
+  text: string;
+  /** Where the user could apply it. */
+  use: string;
+  effort: 'low' | 'medium' | 'high';
+  /** Oldest first. A later assessment that finds the same lesson adds one. */
+  sources: {
+    /** The assessment, with its report at assessments/<runId>.md. */
+    runId: string;
+    repo: string;
+    /** The one that was read. */
+    commit: string;
+    evidence: Evidence;
+    /** The file, result or issue that shows it. */
+    detail: string;
+  }[];
+}
+
+/** assessments/lessons.json: the lessons of all assessments, oldest first (FR-021l). Only assess.yml writes it. */
+export interface LessonsFile {
+  version: 1;
+  /** The number of the next new lesson. */
+  nextId: number;
+  lessons: Lesson[];
+}
+
+export type LessonResult = 'proven' | 'not-proven' | 'already' | 'rejected';
+
+export interface LessonOutcome {
+  result: LessonResult;
+  /** One line. Empty when the user set the result by hand. */
+  reason: string;
+}
+
+/** state/lessons.json: what verifying each lesson showed, by lesson id (FR-021n). Null = cleared. */
+export interface LessonOutcomesFile {
+  version: 1;
+  outcomes: Record<string, Lww<LessonOutcome | null>>;
 }
 ```
 

@@ -8,6 +8,20 @@ import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import app.repodigest.domain.Effort
+import app.repodigest.domain.Evidence
+import app.repodigest.domain.Lesson
+import app.repodigest.domain.LessonOutcome
+import app.repodigest.domain.LessonOutcomesFile
+import app.repodigest.domain.LessonResult
+import app.repodigest.domain.LessonSource
+import app.repodigest.domain.LessonsFile
+import app.repodigest.domain.lessonRows
+import app.repodigest.ui.LessonFilter
+import app.repodigest.ui.LessonsActions
+import app.repodigest.ui.LessonsScreen
+import app.repodigest.ui.LessonsUi
+import app.repodigest.ui.PasteLessonResults
 import app.repodigest.data.TopicHit
 import app.repodigest.domain.AssessedRepo
 import app.repodigest.domain.AssessmentRun
@@ -226,6 +240,52 @@ class ScreenshotTest {
         SavedScreen(SavedUi(emptyList(), null, emptySet(), null, SavedPanel.AddRepo), noActions, PaddingValues()) {
             AddRepo(busy = false, error = "No public repo at acme/nope.", { null }, {}, {}) {}
         }
+    }
+
+    private val lessons = LessonsFile(
+        nextId = 4,
+        lessons = listOf(
+            Lesson(
+                "L1", "Judge a tool by its total cost, and not by the number that its own page puts first.", "Any tool trial", Effort.Low,
+                listOf(
+                    LessonSource("77", "facebook/react", "c1", Evidence.Observed, "README.md:12"),
+                    LessonSource("78", "acme/a-rather-long-repository-name-that-wraps", "c2", Evidence.Measured, "bench/RESULTS.md, 15% higher cost"),
+                ),
+            ),
+            Lesson("L2", "Pin every version.", "Release scripts", Effort.Medium, listOf(LessonSource("77", "facebook/react", "c1", Evidence.Claimed, "issue #4"))),
+            Lesson("L3", "Name a stop condition.", "Skills", Effort.High, listOf(LessonSource("77", "facebook/react", "c1", Evidence.Observed, "SKILL.md"))),
+        ),
+    )
+    private val lessonRows = lessonRows(lessons, LessonOutcomesFile(outcomes = mapOf("L1" to Lww(LessonOutcome(LessonResult.Already, "The trial skill compares total cost"), at))))
+
+    private val noLessonActions = object : LessonsActions {
+        override fun filter(filter: LessonFilter?) = Unit
+        override fun toggleOpen(id: String) = Unit
+        override fun toggle(id: String) = Unit
+        override fun pick(ids: List<String>) = Unit
+        override fun clearPicks() = Unit
+        override fun sharePrompt() = Unit
+        override fun copyPrompt() = Unit
+        override fun paste() = Unit
+        override fun openCode(source: LessonSource) = Unit
+        override fun openReport(source: LessonSource) = Unit
+        override fun result(id: String, result: LessonResult?) = Unit
+    }
+
+    @Test
+    fun lessons() = snap("lessons") { LessonsScreen(LessonsUi(lessonRows, selected = setOf("L3"), openId = "L1"), noLessonActions, PaddingValues()) }
+
+    @Test
+    fun lessonsLargestText() =
+        snap("lessons_font200", fontScale = 2f) { LessonsScreen(LessonsUi(lessonRows, selected = setOf("L3"), openId = "L1"), noLessonActions, PaddingValues()) }
+
+    @Test
+    fun noLessons() = snap("lessons_empty") { LessonsScreen(LessonsUi(emptyList()), noLessonActions, PaddingValues()) }
+
+    @Test
+    fun pasteLessonResults() = snap("paste_results") {
+        LessonsScreen(LessonsUi(lessonRows), noLessonActions, PaddingValues())
+        PasteLessonResults(lessons, "| L1 | Already do this | The trial skill compares total cost |\n| L2 | Not proven | Needs a month of releases |\n| L9 | Proven | - |", { null }, {}) {}
     }
 
     @Test

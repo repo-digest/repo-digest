@@ -25,10 +25,12 @@ import {
   StartAssessment,
   useAssessment,
 } from '../components/Assessment';
-import { SearchIcon, SkipIcon } from '../components/Icons';
+import { SkipIcon } from '../components/Icons';
 import { Menu } from '../components/Menu';
+import { NoticeSlip, type Notice } from '../components/NoticeSlip';
 import { PasteVerdicts } from '../components/PasteVerdicts';
 import { SavedItem } from '../components/SavedItem';
+import { SearchBox } from '../components/SearchBox';
 import {
   removeSavedRepo,
   setReviewed,
@@ -42,11 +44,6 @@ import { plural } from '../plural';
 /** The sheet open under the header, if any. */
 type Panel = 'add' | 'paste' | 'assess' | 'assessment';
 
-interface Notice {
-  text: string;
-  undo?: () => void;
-}
-
 interface Row {
   /** With `repo.isArchived` overlaid from meta/repo-status.json, so the badge and export agree. */
   entry: SavedEntry;
@@ -57,45 +54,6 @@ interface Row {
 
 const isStatus = (v: string | null): v is Status =>
   STATUSES.includes(v as Status);
-
-/** How long a message stays. One with Undo stays longer. */
-const NOTICE_MS = 5000;
-const UNDO_MS = 12_000;
-
-/** What just happened, on a slip above the tabs. */
-function NoticeSlip({
-  notice,
-  onGone,
-}: {
-  notice: Notice | null;
-  onGone: () => void;
-}) {
-  const gone = useRef(onGone);
-  useEffect(() => {
-    gone.current = onGone;
-  });
-  useEffect(() => {
-    if (!notice) return;
-    const timer = setTimeout(
-      () => gone.current(),
-      notice.undo ? UNDO_MS : NOTICE_MS,
-    );
-    return () => clearTimeout(timer);
-  }, [notice]);
-  return (
-    <p className="saved-notice" aria-live="polite">
-      {notice && <span>{notice.text}</span>}
-      {notice?.undo && (
-        <>
-          {' '}
-          <button type="button" className="link-btn" onClick={notice.undo}>
-            Undo
-          </button>
-        </>
-      )}
-    </p>
-  );
-}
 
 export function Saved() {
   const saved = useAppState((s) => s.saved.saved);
@@ -356,34 +314,12 @@ export function Saved() {
   return (
     <>
       {top}
-      <div className="saved-search">
-        <SearchIcon />
-        <input
-          type="text"
-          role="searchbox"
-          aria-label="Search saved repos"
-          placeholder="Search name, description or note"
-          autoComplete="off"
-          spellCheck={false}
-          enterKeyHint="search"
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') setSearch('');
-            if (e.key === 'Enter') e.currentTarget.blur(); // puts the phone's keyboard away
-          }}
-        />
-        {search && (
-          <button
-            type="button"
-            className="icon-btn"
-            aria-label="Clear search"
-            onClick={() => setSearch('')}
-          >
-            <SkipIcon />
-          </button>
-        )}
-      </div>
+      <SearchBox
+        label="Search saved repos"
+        placeholder="Search name, description or note"
+        value={search}
+        onChange={setSearch}
+      />
       <div className="status-filter" role="group" aria-label="Filter by status">
         {[null, ...STATUSES].map((s) => {
           const n = s

@@ -523,6 +523,51 @@ def test_share_to_and_from_the_chat(gh):
     assert saved_ids(gh)["101"]["note"]["value"] == "Verdict: Watch - Changed"
 
 
+LESSONS = data.lessons(
+    data.lesson(1, "Keep the error text", ("1", "acme/rocket", "claimed")),
+    data.lesson(2, "Judge a tool by its total cost", ("1", "acme/rocket", "observed"), ("2", "acme/drill", "measured")),
+    data.lesson(3, "Pin every version", ("2", "acme/drill", "observed")),
+)
+
+
+def test_verify_lessons_and_paste_the_results(gh):
+    saved_seed(gh)
+    gh.write("assessments/lessons.json", LESSONS)
+    set_up(gh)
+    d.tap("^Lessons$")
+    d.find("^Judge a tool by its total cost$")
+    d.tap("^Select them$")
+    d.tap("^Select L1$")
+    d.find("^2 picked$")
+    d.shot("lessons")
+    d.tap("^Share prompt$")
+    d.wait_for(lambda: "ChooserActivity" in d.top_activity(), what="the share sheet")
+    d.back()
+    d.tap("^Copy prompt$")
+    d.find("Copied a prompt for 2 lessons.")
+
+    # The reply comes back through the share sheet, and opens on this tab from any other.
+    d.tap("^Saved$")
+    d.share_text("Done.\n\n| lesson | result | reason |\n|---|---|---|\n| L2 | Proven | Cost fell 12% |\n| L3 | Already do this | `~/.claude/hooks/pre_commit.sh` |\n| L9 | Proven | Other |")
+    d.find("Not in your lessons: L9")
+    d.shot("lessons-results")
+    d.tap("^Apply 2 results$")
+    d.find("Applied 2 results.")
+    d.tap("^Judge a tool by its total cost$")
+    d.find("^Cost fell 12%$")
+    d.scroll_to("^Result of L2$")
+    d.tap("^Result of L2$")
+    d.tap_at(*d.matches("^Proven$")[-1].center)  # the open menu comes last; the same result again keeps its reason
+    d.find("^Cost fell 12%$")
+    d.tap("^Result of L2$")
+    d.tap("^Rejected$")
+    sync(gh)
+    outcomes = gh.json("state/lessons.json")["outcomes"]
+    assert outcomes["L2"]["value"] == {"result": "rejected", "reason": ""}
+    assert outcomes["L3"]["value"] == {"result": "already", "reason": "~/.claude/hooks/pre_commit.sh"}
+    assert "L1" not in outcomes
+
+
 def test_add_a_repo_by_url(gh):
     seed(gh)
     # One repo that is nowhere in the digest, and one that is on today's board.

@@ -2,6 +2,7 @@
 package app.repodigest.domain
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.nullable
 import kotlinx.serialization.builtins.serializer
 
 /** Deterministic tie-break, so every device converges on the same value. */
@@ -47,3 +48,6 @@ private fun mergeSavedEntry(a: SavedEntry, b: SavedEntry): SavedEntry {
 }
 
 fun mergeSaved(a: SavedFile, b: SavedFile) = SavedFile(saved = mergeRecords(a.saved, b.saved, ::mergeSavedEntry))
+
+fun mergeLessonOutcomes(a: LessonOutcomesFile, b: LessonOutcomesFile) =
+    LessonOutcomesFile(outcomes = mergeRecords(a.outcomes, b.outcomes) { x, y -> mergeLww(x, y, LessonOutcome.serializer().nullable) })

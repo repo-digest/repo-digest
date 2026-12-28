@@ -1,0 +1,196 @@
+{
+  "cases": [
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": {
+                "result": "proven",
+                "reason": "a"
+              },
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "edits": {
+          "L1": {
+            "result": "proven",
+            "reason": "a"
+          }
+        },
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {}
+        }
+      },
+      "expected": {
+        "edited": null,
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": {
+                "result": "proven",
+                "reason": "a"
+              },
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": {
+                "result": "proven",
+                "reason": "a"
+              },
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "edits": {
+          "L1": {
+            "result": "proven",
+            "reason": "b"
+          },
+          "L2": {
+            "result": "already",
+            "reason": ""
+          },
+          "L3": null
+        },
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": {
+                "result": "rejected",
+                "reason": ""
+              },
+              "updatedAt": "2026-12-15T02:00:00.000Z"
+            },
+            "L2": {
+              "value": null,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            },
+            "L4": {
+              "value": {
+                "result": "not-proven",
+                "reason": "c"
+              },
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "edited": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": {
+                "result": "proven",
+                "reason": "b"
+              },
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            },
+            "L2": {
+              "value": {
+                "result": "already",
+                "reason": ""
+              },
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            }
+          }
+        },
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": {
+                "result": "rejected",
+                "reason": ""
+              },
+              "updatedAt": "2026-12-15T02:00:00.000Z"
+            },
+            "L2": {
+              "value": {
+                "result": "already",
+                "reason": ""
+              },
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            },
+            "L4": {
+              "value": {
+                "result": "not-proven",
+                "reason": "c"
+              },
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": {
+                "result": "proven",
+                "reason": "a"
+              },
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "edits": {
+          "L1": null
+        },
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": {
+                "result": "proven",
+                "reason": "a"
+              },
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        }
+      },
+      "expected": {
+        "edited": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": null,
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            }
+          }
+        },
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "value": null,
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            }
+          }
+        }
+      }
+    }
+  ]
+}

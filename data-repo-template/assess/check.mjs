@@ -1,8 +1,9 @@
-// Check Claude's result against the request, then add it to assessments/runs.json, which the app reads, and
-// write the full report to assessments/<id>.md.
+// Check Claude's result against the request, then add it to assessments/runs.json and assessments/lessons.json, which
+// the app reads, and write the full report to assessments/<id>.md.
 // Usage: node assess/check.mjs <request.json> <result.json> <id> <output folder>
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { addLessons, readLessons } from './lessons.mjs';
 
 const VERDICTS = ['Adopt', 'Trial', 'Watch', 'Skip'];
 const KEPT_RUNS = 20;
@@ -14,7 +15,7 @@ const result = JSON.parse(readFileSync(resultPath, 'utf8'));
 if (result.is_error || !result.structured_output)
   fail(`Claude gave no result: ${result.subtype} ${result.result ?? ''}`);
 
-const { verdicts, report, handoff } = result.structured_output;
+const { verdicts, report, handoff, lessons } = result.structured_output;
 const expected = new Map(request.repos.map((r) => [r.name, r]));
 const seen = new Set();
 for (const v of verdicts) {
@@ -60,6 +61,12 @@ const run = {
 // Oldest first. A second try of the same run replaces the first.
 const runs = [...earlier.filter((r) => r.id !== id), run].slice(-KEPT_RUNS);
 writeFileSync(runsPath, stableStringify({ version: 1, runs }));
+const lessonsPath = join(out, 'lessons.json');
+const commits = new Map(request.repos.map((r) => [r.name, r.commit]));
+writeFileSync(
+  lessonsPath,
+  stableStringify(addLessons(readLessons(lessonsPath), lessons, commits, id)),
+);
 writeFileSync(join(out, `${id}.md`), `${report.trim()}\n`);
 console.log(
   verdicts

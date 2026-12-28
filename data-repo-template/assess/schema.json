@@ -1,7 +1,7 @@
 {
   "type": "object",
   "additionalProperties": false,
-  "required": ["verdicts", "report", "handoff"],
+  "required": ["verdicts", "report", "handoff", "lessons"],
   "properties": {
     "verdicts": {
       "type": "array",
@@ -28,6 +28,47 @@
     },
     "handoff": {
       "type": "string"
+    },
+    "lessons": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "text",
+          "use",
+          "effort",
+          "repo",
+          "evidence",
+          "detail",
+          "repeats"
+        ],
+        "properties": {
+          "text": {
+            "type": "string"
+          },
+          "use": {
+            "type": "string"
+          },
+          "effort": {
+            "type": "string",
+            "enum": ["low", "medium", "high"]
+          },
+          "repo": {
+            "type": "string"
+          },
+          "evidence": {
+            "type": "string",
+            "enum": ["measured", "observed", "claimed"]
+          },
+          "detail": {
+            "type": "string"
+          },
+          "repeats": {
+            "type": "string"
+          }
+        }
+      }
     }
   }
 }

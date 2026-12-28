@@ -6,6 +6,7 @@ import app.repodigest.domain.BATCH_SIZE
 import app.repodigest.domain.Card
 import app.repodigest.domain.DEFAULT_WEIGHT
 import app.repodigest.domain.DataJson
+import app.repodigest.domain.LessonOutcome
 import app.repodigest.domain.Lww
 import app.repodigest.domain.Origin
 import app.repodigest.domain.RepoId
@@ -29,6 +30,7 @@ import app.repodigest.domain.key
 import app.repodigest.domain.normalise
 import app.repodigest.domain.removeSaved
 import app.repodigest.domain.restoreSaved
+import app.repodigest.domain.setLessonOutcomes
 import app.repodigest.domain.sgDate
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -190,6 +192,12 @@ class AppStore(
 
     fun setReviewed(repoIds: Collection<RepoId>, reviewed: Boolean) =
         editSavedRepos(repoIds.associate { it.toString() to SavedEdit(reviewed = reviewed) })
+
+    /** FR-021n: set or clear (null) the result of lessons, by lesson id. No-ops write nothing. */
+    fun editLessonOutcomes(edits: Map<String, LessonOutcome?>) {
+        val now = clock.nowIso()
+        commitLocal { data -> setLessonOutcomes(data.lessonOutcomes, edits, now)?.let { data.copy(lessonOutcomes = it) } }
+    }
 
     /** FR-021f: the user applied or discarded this run. Device-local: the applied notes are what syncs. */
     fun assessmentHandled(run: AssessmentRun) = update {

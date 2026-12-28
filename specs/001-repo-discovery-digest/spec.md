@@ -64,6 +64,7 @@ They add a personal note and set a status: to try, tried, using, or dropped.
 6. **Given** the link of a public GitHub repository, **When** the user adds it to the saved list, **Then** it appears there with status "to try", like a repository saved from a card.
 7. **Given** selected saved repositories, **When** the user assesses them and the run ends, **Then** the app shows that the verdicts are ready, and applying them has the same effect as pasting them.
 8. **Given** an assessment that fails, **When** the app learns of it, **Then** it says so with a link to the run, and no saved repository changes.
+9. **Given** lessons from several assessments, **When** the user verifies some in Claude Code and pastes the results table, **Then** each named lesson shows its result and reason on all of the user's devices.
 
 ---
 
@@ -188,7 +189,7 @@ Each match can be saved like a digest card.
   It MUST change no saved repository until the user looks at the verdicts and applies them. The user can also discard them.
   When several runs wait, the app offers the newest first, without the verdicts on repositories that a later run judged again.
 - **FR-021g**: Users MUST be able to share the JSON export (FR-021c) and an assessment's verification prompt to another app.
-  Text that another app shares to repo-digest MUST open in the verdict preview (FR-021d).
+  Text that another app shares to repo-digest MUST open in the verdict preview (FR-021d), or in the results preview when it holds the results of lessons (FR-021n).
   This applies to the Android app. In the web app the user copies and pastes instead.
 - **FR-021h**: An assessment MUST use only the Claude token stored in that user's own data repo.
   The app, its public repo and its releases MUST NOT contain or ask for a Claude token.
@@ -202,6 +203,16 @@ Each match can be saved like a digest card.
   A closed card shows the name, stars, trend, one line of the description, the verdict, the status and the reviewed mark. Opening it shows the full note and the actions on that repository.
   The actions on selected repositories appear when at least one is selected.
   For each repository that one of the 20 kept assessments judged, the card and the verdict preview MUST link to that repository's part of the report.
+- **FR-021l**: The app MUST show the lessons of all assessments in one list, and the user MUST be able to search it and filter it by result.
+  A lesson is one idea to copy or mistake to avoid. It shows where the user could apply it, its effort, and each source with its evidence: measured, observed or claimed.
+  When a later assessment finds a lesson that is already in the list, that lesson MUST get another source instead of a second entry.
+  Lessons without a result come first, and within them those with the strongest evidence.
+- **FR-021m**: Users MUST be able to select lessons and take one prompt that verifies them to a local Claude Code session.
+  The prompt MUST ask for a check of each source, a look for what the user already does, and then a trial with a pass line that is set before the trial.
+  It MUST ask for the user's yes before the trials and before each change to a real setup.
+- **FR-021n**: Users MUST be able to paste the results table of a verification and look at what it matched before they apply it.
+  A result is Proven, Not proven, Already do this or Rejected, with a reason. The user can also set or clear a result by hand.
+  A result syncs like a note or status (FR-017a). In the Android app, results that another app shares MUST open in this preview.
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
 
 **Personalisation**

@@ -18,32 +18,13 @@ data class ParsedVerdict(
 private val NAME = Regex("""(?i:github\.com/)?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)""")
 internal val VERDICT_LINE = Regex("^$JS_SPACE*(?i:verdict):$JS_SPACE*((?i:adopt|trial|watch|skip))$WORD_END")
 private val VERDICT_WORD = Regex("$WORD_START((?i:adopt|trial|watch|skip))$WORD_END")
-private val RULE_CELL = Regex("^:?-{2,}:?$")
-
-/** Strip the inline Markdown a chat tends to put in table cells. */
-private fun plain(cell: String): String = cell
-    .replace(Regex("""\[([^\]]*)\]\([^)]*\)"""), "$1")
-    .replace(Regex("[*_`~]"), "")
-    .replace("\\|", "|")
-    .replace(Regex("<br$JS_SPACE*/?>", RegexOption.IGNORE_CASE), " ")
-    .replace(Regex("$JS_SPACE+"), " ")
-    .jsTrim()
-
-/** Split a Markdown table row on unescaped pipes. Null for lines that are not table rows. */
-private fun cells(line: String): List<String>? {
-    val trimmed = line.jsTrim()
-    if ('|' !in trimmed) return null
-    val parts = trimmed.split(Regex("""(?<!\\)\|""")).toMutableList()
-    if (trimmed.startsWith("|")) parts.removeAt(0)
-    if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) parts.removeAt(parts.size - 1)
-    return parts.map { it.jsTrim() }
-}
 
 private fun toVerdict(cell: String): Verdict? =
     VERDICT_WORD.find(plain(cell))?.groupValues?.get(1)?.let { w -> Verdict.entries.first { it.name.equals(w, ignoreCase = true) } }
 
 private fun toName(cell: String): String? =
-    (NAME.find(plain(cell)) ?: NAME.find(cell))?.groupValues?.get(1)?.removeSuffix(".git")
+    // A name holds no * or ~, so what is left of them is emphasis on a part of it: acme/**rocket**.
+    (NAME.find(plain(cell).replace(Regex("[*~]"), "")) ?: NAME.find(cell))?.groupValues?.get(1)?.removeSuffix(".git")
 
 private data class Columns(val name: Int, val verdict: Int, val reason: Int)
 
@@ -60,7 +41,7 @@ fun parseVerdicts(text: String): List<ParsedVerdict> {
             columns = null // a table ended
             continue
         }
-        if (row.size < 2 || row.all { RULE_CELL.matches(it) }) continue
+        if (row.size < 2 || isRule(row)) continue
         val headers = row.map { plain(it).lowercase() }
         val verdictCol = headers.indexOfFirst { Regex("^verdict$WORD_END").containsMatchIn(it) }
         if (verdictCol >= 0) {

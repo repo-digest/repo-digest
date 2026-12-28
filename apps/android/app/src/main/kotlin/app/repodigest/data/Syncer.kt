@@ -4,6 +4,8 @@ package app.repodigest.data
 
 import app.repodigest.domain.AssessmentsFile
 import app.repodigest.domain.DigestFile
+import app.repodigest.domain.LessonOutcomesFile
+import app.repodigest.domain.LessonsFile
 import app.repodigest.domain.Paths
 import app.repodigest.domain.ProfileFile
 import app.repodigest.domain.RepoStatusFile
@@ -13,6 +15,7 @@ import app.repodigest.domain.StarsFile
 import app.repodigest.domain.SwipesFile
 import app.repodigest.domain.addDays
 import app.repodigest.domain.assessmentStage
+import app.repodigest.domain.mergeLessonOutcomes
 import app.repodigest.domain.mergeProfile
 import app.repodigest.domain.mergeSaved
 import app.repodigest.domain.mergeSwipes
@@ -81,6 +84,7 @@ class Syncer(
             refreshStars(github)
             refreshRepoStatus(github)
             refreshAssessments(github)
+            refreshLessons(github)
             maybeDispatchDigest(github)
             store.update { it.copy(syncStatus = SyncStatus.Idle, lastSyncedAt = store.clock.nowIso()) }
         } catch (e: AccessError) {
@@ -104,13 +108,18 @@ class Syncer(
             val profileText = github.readFile(Paths.PROFILE)
             val swipesText = github.readFile(Paths.SWIPES)
             val savedText = github.readFile(Paths.SAVED)
+            val outcomesText = github.readFile(Paths.LESSON_OUTCOMES)
             val profile = mergeProfile(start.data.profile, parseFile(Paths.PROFILE, profileText, ProfileFile.serializer(), ::ProfileFile))
             val swipes = mergeSwipes(start.data.swipes, parseFile(Paths.SWIPES, swipesText, SwipesFile.serializer(), ::SwipesFile))
             val saved = mergeSaved(start.data.saved, parseFile(Paths.SAVED, savedText, SavedFile.serializer(), ::SavedFile))
+            val outcomes = mergeLessonOutcomes(
+                start.data.lessonOutcomes, parseFile(Paths.LESSON_OUTCOMES, outcomesText, LessonOutcomesFile.serializer(), ::LessonOutcomesFile),
+            )
             val writes = buildList {
                 queue(Paths.PROFILE, profileText, ProfileFile.serializer(), profile, profile.tags.isEmpty())
                 queue(Paths.SWIPES, swipesText, SwipesFile.serializer(), swipes, swipes.swipes.isEmpty())
                 queue(Paths.SAVED, savedText, SavedFile.serializer(), saved, saved.saved.isEmpty())
+                queue(Paths.LESSON_OUTCOMES, outcomesText, LessonOutcomesFile.serializer(), outcomes, outcomes.outcomes.isEmpty())
             }
             try {
                 github.commitFiles(writes, "sync: ${writes.joinToString(", ") { it.path }}")
@@ -127,6 +136,7 @@ class Syncer(
                     profile = if (changedMeanwhile) mergeProfile(d.profile, profile) else profile,
                     swipes = if (changedMeanwhile) mergeSwipes(d.swipes, swipes) else swipes,
                     saved = if (changedMeanwhile) mergeSaved(d.saved, saved) else saved,
+                    lessonOutcomes = if (changedMeanwhile) mergeLessonOutcomes(d.lessonOutcomes, outcomes) else outcomes,
                     dirty = changedMeanwhile,
                 ))
             }
@@ -191,6 +201,20 @@ class Syncer(
         }
     }
 
+    /** FR-021l: the lessons of all assessments. A refusal keeps the last known ones and never stops the sync. */
+    private suspend fun refreshLessons(github: GitHubClient) {
+        val d = store.value.data
+        try {
+            refreshPipelineFile(github, Paths.LESSONS, LessonsFile.serializer(), ::LessonsFile, d.lessons, d.lessonsEtag) { v, e ->
+                store.update { it.copy(data = it.data.copy(lessons = v, lessonsEtag = e)) }
+            }
+        } catch (e: GitHubError) {
+            Log.w(TAG, "lessons not read", e)
+        } catch (e: AccessError) {
+            Log.w(TAG, "lessons not read", e)
+        }
+    }
+
     /** FR-021f: finished assessments, and whether the one this device started has ended. */
     private suspend fun refreshAssessments(github: GitHubClient) {
         // Asked first: a run that ended before the file was read has its verdicts in it.
@@ -249,7 +273,9 @@ class Syncer(
         val token = store.value.token
         if (token == null || store.value.data.assessing == null || !isOnline()) return@withLock
         try {
-            refreshAssessments(client(token))
+            val github = client(token)
+            refreshAssessments(github)
+            refreshLessons(github)
         } catch (e: Exception) {
             if (e is kotlinx.coroutines.CancellationException) throw e
             Log.w(TAG, "assessment check failed", e)

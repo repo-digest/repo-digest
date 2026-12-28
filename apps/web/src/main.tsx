@@ -12,6 +12,7 @@ import {
   BannerIcon,
   ChestIcon,
   CrestIcon,
+  NotesIcon,
   ScrollIcon,
 } from './components/Icons';
 import { UpdateBar } from './components/UpdateBar';
@@ -21,6 +22,7 @@ import { lines } from './receptionist/lines';
 import { Receptionist } from './receptionist/Receptionist';
 import { say, useReceptionist } from './receptionist/store';
 import { startSyncTriggers } from './data/sync';
+import { Lessons } from './screens/Lessons';
 import { NotYet } from './screens/NotYet';
 import { Saved } from './screens/Saved';
 import { Setup } from './screens/Setup';
@@ -70,6 +72,10 @@ function Layout() {
           <ChestIcon />
           Saved
         </NavLink>
+        <NavLink to="/lessons">
+          <NotesIcon />
+          Lessons
+        </NavLink>
         <NavLink to="/tags">
           <BannerIcon />
           Tags
@@ -97,6 +103,7 @@ const router = createHashRouter([
     children: [
       { path: '/', element: <Today /> },
       { path: '/saved', element: <Saved /> },
+      { path: '/lessons', element: <Lessons /> },
       { path: '/tags', element: <Tags /> },
       { path: '/briefs', element: <NotYet name="Project briefs" /> },
       { path: '/settings', element: <NotYet name="Settings" /> },

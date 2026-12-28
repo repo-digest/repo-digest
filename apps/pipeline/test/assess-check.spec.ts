@@ -1,4 +1,4 @@
-// The data repo's assess/check.mjs: what it accepts from Claude, and the runs.json that the app reads.
+// The data repo's assess/check.mjs: what it accepts from Claude, and the runs.json and lessons.json that the app reads.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -8,6 +8,7 @@ import {
   PATHS,
   stableStringify,
   type AssessmentsFile,
+  type LessonsFile,
 } from '@repo-digest/domain';
 
 const SCRIPT = join(
@@ -37,7 +38,12 @@ function check(id: string, output: object, extra: object = {}): void {
     duration_ms: 60_000,
     num_turns: 3,
     total_cost_usd: 1,
-    structured_output: { report: '# Report', handoff: 'Verify', ...output },
+    structured_output: {
+      report: '# Report',
+      handoff: 'Verify',
+      lessons: [],
+      ...output,
+    },
     ...extra,
   };
   const at = (name: string) => join(dir, name);
@@ -51,6 +57,17 @@ function check(id: string, output: object, extra: object = {}): void {
 }
 
 const runsText = () => readFileSync(join(dir, PATHS.assessments), 'utf8');
+const lessonsText = () => readFileSync(join(dir, PATHS.lessons), 'utf8');
+const lessons = () => JSON.parse(lessonsText()) as LessonsFile;
+const lesson = {
+  text: 'Keep the error text',
+  use: 'Hooks',
+  effort: 'low',
+  repo: 'acme/rocket',
+  evidence: 'observed',
+  detail: 'hook.sh:3',
+  repeats: '',
+};
 const runs = () => JSON.parse(runsText()) as AssessmentsFile;
 
 describe('assess/check.mjs', () => {
@@ -104,5 +121,117 @@ describe('assess/check.mjs', () => {
     expect(() => {
       check('1', { verdicts: [rocket, drill] }, { is_error: true });
     }).toThrow();
+  });
+
+  describe('lessons (FR-021l)', () => {
+    const both = [rocket, drill];
+
+    it('adds new lessons, and a repeated one as another source', () => {
+      check('1', {
+        verdicts: both,
+        lessons: [lesson, { ...lesson, text: 'Pin\n versions ' }],
+      });
+      check('2', {
+        verdicts: both,
+        lessons: [
+          {
+            ...lesson,
+            text: 'Never drop errors',
+            repo: 'acme/drill',
+            evidence: 'measured',
+            repeats: 'L1',
+          },
+          { ...lesson, text: 'Third' },
+        ],
+      });
+      const source = { runId: '1', commit: 'c1', detail: 'hook.sh:3' };
+      expect(lessons()).toMatchObject({
+        nextId: 4,
+        lessons: [
+          {
+            id: 'L1',
+            text: 'Keep the error text',
+            use: 'Hooks',
+            effort: 'low',
+            sources: [
+              { ...source, repo: 'acme/rocket', evidence: 'observed' },
+              {
+                runId: '2',
+                commit: 'c2',
+                repo: 'acme/drill',
+                evidence: 'measured',
+              },
+            ],
+          },
+          { id: 'L2', text: 'Pin versions' },
+          { id: 'L3', text: 'Third' },
+        ],
+      });
+      expect(lessonsText()).toBe(stableStringify(lessons()));
+    });
+
+    it('replaces what the first try of a run found, and never uses an id again', () => {
+      check('1', { verdicts: both, lessons: [lesson] });
+      const again = { ...lesson, text: 'Repeated', repeats: 'L1' };
+      check('2', {
+        verdicts: both,
+        lessons: [again, { ...lesson, text: 'Gone' }],
+      });
+      check('2', {
+        verdicts: both,
+        lessons: [again, { ...lesson, text: 'New' }],
+      });
+      expect(
+        lessons().lessons.map((l) => [l.id, l.text, l.sources.length]),
+      ).toEqual([
+        ['L1', 'Keep the error text', 2],
+        ['L3', 'New', 1],
+      ]);
+    });
+
+    it('keeps the oldest source first when an older run is tried again', () => {
+      const again = { ...lesson, repeats: 'L1' };
+      check('9', { verdicts: both, lessons: [lesson] });
+      check('10', { verdicts: both, lessons: [again] });
+      check('9', { verdicts: both, lessons: [again] });
+      expect(lessons().lessons[0]?.sources.map((s) => s.runId)).toEqual([
+        '9',
+        '10',
+      ]);
+    });
+
+    it('does not take a lesson of the same run for a known one', () => {
+      check('1', {
+        verdicts: both,
+        lessons: [lesson, { ...lesson, text: 'Other', repeats: 'L1' }],
+      });
+      expect(lessons().lessons.map((l) => l.text)).toEqual([
+        'Keep the error text',
+        'Other',
+      ]);
+    });
+
+    it('keeps the verdicts of a result from before lessons existed', () => {
+      check('1', { verdicts: both, lessons: undefined });
+      expect(runs().runs).toHaveLength(1);
+      expect(lessons().lessons).toEqual([]);
+    });
+
+    it('leaves out a bad lesson but keeps the verdicts', () => {
+      check('1', {
+        verdicts: both,
+        lessons: [
+          { ...lesson, repo: 'evil/x' },
+          { ...lesson, text: ' ' },
+          { ...lesson, detail: 'x'.repeat(601) },
+          { ...lesson, evidence: 'proven' },
+          { ...lesson, text: 'Unknown id', repeats: 'L50' },
+        ],
+      });
+      expect(runs().runs).toHaveLength(1);
+      expect(lessons().lessons.map((l) => [l.id, l.text])).toEqual([
+        ['L1', 'Unknown id'],
+      ]);
+    });
   });
 });

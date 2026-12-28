@@ -7,6 +7,8 @@ import type {
   DigestDate,
   DigestFile,
   Iso,
+  LessonOutcomesFile,
+  LessonsFile,
   ProfileFile,
   RepoStatusFile,
   SavedFile,
@@ -25,6 +27,8 @@ export interface PersistedState {
   profile: ProfileFile;
   swipes: SwipesFile;
   saved: SavedFile;
+  /** FR-021n: what verifying the lessons showed. */
+  lessonOutcomes: LessonOutcomesFile;
   dirty: boolean;
   /** Latest fetched digest (FR-016). */
   digest: DigestFile | null;
@@ -40,6 +44,9 @@ export interface PersistedState {
   /** FR-021f: finished assessments, the one in progress, and the last that failed. */
   assessments: AssessmentsFile | null;
   assessmentsEtag: string | null;
+  /** FR-021l: the lessons of all assessments. */
+  lessons: LessonsFile | null;
+  lessonsEtag: string | null;
   assessing: AssessmentRequest | null;
   assessmentFailed: AssessmentRequest | null;
   /** From older app versions, which kept only a time: every run that finished up to then is handled. */

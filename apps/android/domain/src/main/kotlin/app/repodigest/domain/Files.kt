@@ -194,15 +194,82 @@ data class AssessmentRun(
 @Serializable
 data class AssessmentsFile(val version: Int = FILE_VERSION, val runs: List<AssessmentRun> = emptyList())
 
+/** How the source repo backs a lesson, strongest first. It does not say that the lesson helps the user. */
+@Serializable
+enum class Evidence {
+    @SerialName("measured") Measured,
+    @SerialName("observed") Observed,
+    @SerialName("claimed") Claimed;
+
+    /** As the files write it. */
+    val key: String get() = name.lowercase()
+}
+
+@Serializable
+enum class Effort {
+    @SerialName("low") Low,
+    @SerialName("medium") Medium,
+    @SerialName("high") High;
+
+    val key: String get() = name.lowercase()
+}
+
+@Serializable
+data class LessonSource(
+    /** The assessment, with its report at assessments/<runId>.md. */
+    val runId: String,
+    val repo: String,
+    /** The one that was read. */
+    val commit: String,
+    val evidence: Evidence,
+    /** The file, result or issue that shows it. */
+    val detail: String,
+)
+
+@Serializable
+data class Lesson(
+    /** "L" and a number. Never used again, because results and pasted tables name it. */
+    val id: String,
+    /** One sentence that makes sense without the source repo. */
+    val text: String,
+    /** Where the user could apply it. */
+    val use: String,
+    val effort: Effort,
+    /** Oldest first. A later assessment that finds the same lesson adds one. */
+    val sources: List<LessonSource>,
+)
+
+/** FR-021l: the lessons of all assessments, oldest first. Only assess.yml writes them. */
+@Serializable
+data class LessonsFile(val version: Int = FILE_VERSION, val nextId: Int = 1, val lessons: List<Lesson> = emptyList())
+
+@Serializable
+enum class LessonResult(val label: String) {
+    @SerialName("proven") Proven("Proven"),
+    @SerialName("not-proven") NotProven("Not proven"),
+    @SerialName("already") Already("Already do this"),
+    @SerialName("rejected") Rejected("Rejected"),
+}
+
+/** The reason is one line. Empty when the user set the result by hand. */
+@Serializable
+data class LessonOutcome(val result: LessonResult, val reason: String)
+
+/** FR-021n: what verifying each lesson showed, by lesson id. Null means cleared. */
+@Serializable
+data class LessonOutcomesFile(val version: Int = FILE_VERSION, val outcomes: Map<String, Lww<LessonOutcome?>> = emptyMap())
+
 const val FILE_VERSION = 1
 
 object Paths {
     const val PROFILE = "profile.json"
     const val SWIPES = "state/swipes.json"
     const val SAVED = "state/saved.json"
+    const val LESSON_OUTCOMES = "state/lessons.json"
     const val STARS = "snapshots/stars.json"
     const val REPO_STATUS = "meta/repo-status.json"
     const val ASSESSMENTS = "assessments/runs.json"
+    const val LESSONS = "assessments/lessons.json"
     fun report(runId: String) = "assessments/$runId.md"
     fun digest(date: DigestDate) = "digests/$date.json"
 }

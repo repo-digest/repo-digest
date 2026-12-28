@@ -1,5 +1,6 @@
 package app.repodigest.domain
 
+import kotlinx.serialization.KSerializer
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -34,6 +35,9 @@ class SharedFixturesTest {
     private fun JsonElement.strings(key: String) = jsonObject.getValue(key).jsonArray.map { it.jsonPrimitive.content }
     private fun history(e: JsonElement): List<StarPoint>? =
         (e as? JsonArray)?.let { DataJson.decodeFromJsonElement(ListSerializer(StarPoint.serializer()), it) }
+
+    private fun <T> decode(serializer: KSerializer<T>, input: JsonElement, key: String): T =
+        DataJson.decodeFromJsonElement(serializer, input.jsonObject.getValue(key))
 
     private fun savedOf(names: List<String>): SavedFile {
         val at = "2026-12-15T00:00:00.000Z"
@@ -133,6 +137,46 @@ class SharedFixturesTest {
                 put("matches", matchesSearch(entry, input.str("search")))
                 put("verdict", verdictOf(input.str("note"))?.name)
                 put("report", lastRunOf(AssessmentsFile(runs = runs), name)?.let { repoReportPath(it.id, name) })
+            }
+        },
+        "lessons" to { input ->
+            val rows = lessonRows(decode(LessonsFile.serializer(), input, "file"), decode(LessonOutcomesFile.serializer(), input, "outcomes"))
+            buildJsonObject {
+                putJsonArray("rows") {
+                    rows.forEach { r ->
+                        add(buildJsonObject {
+                            put("id", r.lesson.id)
+                            put("outcome", r.outcome?.let { DataJson.encodeToJsonElement(LessonOutcome.serializer(), it) } ?: JsonNull)
+                            put("evidence", r.evidence.key)
+                            putJsonArray("repos") { r.repos.forEach { add(it) } }
+                            put("matches", matchesLesson(r, input.str("search")))
+                        })
+                    }
+                }
+                put("prompt", lessonPrompt(rows))
+            }
+        },
+        "lesson-results" to { input ->
+            val plan = planLessonResults(parseLessonResults(input.str("text")), decode(LessonsFile.serializer(), input, "file"))
+            buildJsonObject {
+                putJsonArray("matched") {
+                    plan.matched.forEach { m ->
+                        val outcome = DataJson.encodeToJsonElement(LessonOutcome.serializer(), m.outcome).jsonObject
+                        add(JsonObject(outcome + mapOf("id" to JsonPrimitive(m.id), "text" to JsonPrimitive(m.text))))
+                    }
+                }
+                putJsonArray("unknown") { plan.unknown.forEach { add(it) } }
+            }
+        },
+        "lesson-outcomes" to { input ->
+            val file = decode(LessonOutcomesFile.serializer(), input, "file")
+            val edits = input.jsonObject.getValue("edits").jsonObject
+                .mapValues { (_, e) -> if (e is JsonNull) null else DataJson.decodeFromJsonElement(LessonOutcome.serializer(), e) }
+            val edited = setLessonOutcomes(file, edits, input.str("now"))
+            val merged = mergeLessonOutcomes(edited ?: file, decode(LessonOutcomesFile.serializer(), input, "other"))
+            buildJsonObject {
+                put("edited", edited?.let { DataJson.encodeToJsonElement(LessonOutcomesFile.serializer(), it) } ?: JsonNull)
+                put("merged", DataJson.encodeToJsonElement(LessonOutcomesFile.serializer(), merged))
             }
         },
         "pick-line" to { input ->

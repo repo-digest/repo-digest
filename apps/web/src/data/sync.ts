@@ -3,11 +3,14 @@ import {
   addDays,
   assessmentStage,
   emptyAssessments,
+  emptyLessonOutcomes,
+  emptyLessons,
   emptyProfile,
   emptyRepoStatus,
   emptySaved,
   emptyStars,
   emptySwipes,
+  mergeLessonOutcomes,
   mergeProfile,
   mergeSaved,
   mergeSwipes,
@@ -18,6 +21,7 @@ import {
   type AssessmentRun,
   type AssessmentsFile,
   type DigestFile,
+  type LessonsFile,
   type RepoStatusFile,
   type StarsFile,
 } from '@repo-digest/domain';
@@ -93,6 +97,7 @@ async function run(): Promise<void> {
     await refreshStars(client);
     await refreshRepoStatus(client);
     await refreshAssessments(client);
+    await refreshLessons(client);
     await maybeDispatchDigest(client);
     setState({ syncStatus: 'idle', lastSyncedAt: nowIso() });
   } catch (error) {
@@ -116,11 +121,13 @@ async function run(): Promise<void> {
 async function pushLocalChanges(client: DataRepoClient): Promise<void> {
   for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt++) {
     const start = getState();
-    const [profileText, swipesText, savedText] = await Promise.all([
-      client.readFile(PATHS.profile),
-      client.readFile(PATHS.swipes),
-      client.readFile(PATHS.saved),
-    ]);
+    const [profileText, swipesText, savedText, outcomesText] =
+      await Promise.all([
+        client.readFile(PATHS.profile),
+        client.readFile(PATHS.swipes),
+        client.readFile(PATHS.saved),
+        client.readFile(PATHS.lessonOutcomes),
+      ]);
     const merged = {
       profile: mergeProfile(
         start.profile,
@@ -133,6 +140,10 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
       saved: mergeSaved(
         start.saved,
         parseFile(PATHS.saved, savedText, emptySaved),
+      ),
+      lessonOutcomes: mergeLessonOutcomes(
+        start.lessonOutcomes,
+        parseFile(PATHS.lessonOutcomes, outcomesText, emptyLessonOutcomes),
       ),
     };
     const writes: FileWrite[] = [];
@@ -164,6 +175,12 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
       merged.saved,
       Object.keys(merged.saved.saved).length === 0,
     );
+    queue(
+      PATHS.lessonOutcomes,
+      outcomesText,
+      merged.lessonOutcomes,
+      Object.keys(merged.lessonOutcomes.outcomes).length === 0,
+    );
     try {
       await client.commitFiles(
         writes,
@@ -186,6 +203,9 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
       saved: changedMeanwhile
         ? mergeSaved(current.saved, merged.saved)
         : merged.saved,
+      lessonOutcomes: changedMeanwhile
+        ? mergeLessonOutcomes(current.lessonOutcomes, merged.lessonOutcomes)
+        : merged.lessonOutcomes,
       dirty: changedMeanwhile,
     });
     if (changedMeanwhile) rerun = true;
@@ -266,6 +286,24 @@ function refreshRepoStatus(client: DataRepoClient): Promise<void> {
   );
 }
 
+/** FR-021l: the lessons of all assessments. A refusal keeps the last known ones and never stops the sync. */
+async function refreshLessons(client: DataRepoClient): Promise<void> {
+  const { lessons, lessonsEtag } = getState();
+  try {
+    await refreshPipelineFile<LessonsFile>(
+      client,
+      PATHS.lessons,
+      emptyLessons,
+      { value: lessons, etag: lessonsEtag },
+      (value, etag) => setState({ lessons: value, lessonsEtag: etag }),
+    );
+  } catch (error) {
+    if (!(error instanceof GitHubError || error instanceof AccessError))
+      throw error;
+    console.warn('lessons not read', error);
+  }
+}
+
 /** FR-021f: finished assessments, and whether the one this device started has ended. */
 async function refreshAssessments(client: DataRepoClient): Promise<void> {
   // Asked first: a run that ended before the file was read has its verdicts in it.
@@ -342,7 +380,9 @@ async function hasEnded(
 async function checkAssessment(): Promise<void> {
   const { token, assessing } = getState();
   if (!token || !assessing || inFlight || checking || !navigator.onLine) return;
-  checking = refreshAssessments(new DataRepoClient(token))
+  const client = new DataRepoClient(token);
+  checking = refreshAssessments(client)
+    .then(() => refreshLessons(client))
     // The next look, or the next sync, tries again.
     .catch((error: unknown) => console.warn('Assessment check failed', error))
     .finally(() => {

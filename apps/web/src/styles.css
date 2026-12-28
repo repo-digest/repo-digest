@@ -247,9 +247,9 @@ main {
   align-items: center;
   justify-content: center;
   gap: 0.15rem;
-  min-width: 5.25rem;
+  flex: 0 1 5.25rem; /* four tabs also fit a narrow phone */
   min-height: 3.4rem; /* --tabs-h counts on it */
-  padding: 0.3rem 0.75rem;
+  padding: 0.3rem 0.25rem;
   border-radius: 0.6rem;
   font-family: var(--font-display);
   font-size: 0.8rem;
@@ -906,16 +906,20 @@ main {
     inset 0 -2px 3px rgb(0 0 0 / 0.35),
     0 1px 2px rgb(0 0 0 / 0.5);
 }
-.seal.adopt {
+.seal.adopt,
+.seal.proven {
   --wax: var(--emerald-600);
 }
-.seal.trial {
+.seal.trial,
+.seal.not-proven {
   --wax: var(--gold-700);
 }
-.seal.watch {
+.seal.watch,
+.seal.already {
   --wax: var(--arcane-700);
 }
-.seal.skip {
+.seal.skip,
+.seal.rejected {
   --wax: var(--crimson-600);
 }
 .stamp {
@@ -942,6 +946,38 @@ main {
 }
 .badge.unavailable {
   color: var(--crimson-600);
+}
+.lesson-text {
+  grid-column: 1 / -1;
+  font-weight: 600;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.lesson-id {
+  color: var(--ink-soft);
+  font-variant-numeric: tabular-nums;
+}
+.lesson-use {
+  margin: 0 0 0.6rem;
+}
+.lesson-sources {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  overflow-wrap: anywhere;
+}
+.lesson-sources li {
+  padding-top: 0.5rem;
+  border-top: 1px dashed var(--parch-edge);
+}
+.lesson-links {
+  display: flex;
+  gap: 1.1rem;
+}
+.lesson-links .link-btn {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
 }
 .empty.filtered {
   margin: 1.5rem 0;

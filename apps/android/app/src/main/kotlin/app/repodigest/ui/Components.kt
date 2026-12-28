@@ -48,6 +48,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
+import app.repodigest.domain.LessonResult
 import app.repodigest.domain.Rank
 import app.repodigest.domain.Verdict
 
@@ -229,20 +230,30 @@ fun InkLink(text: String, onClick: () -> Unit, label: String = text, color: Colo
     }
 }
 
-/** A blob of wax, pressed by hand: no two corners alike. It always says the verdict, so the color is never the only sign. */
 @Composable
-fun VerdictSeal(verdict: Verdict) {
-    val (hi, lo) = when (verdict) {
-        Verdict.Adopt -> Guild.emerald600 to Guild.emerald700
-        Verdict.Trial -> Guild.gold700 to Color(0xFF553A0B)
-        Verdict.Watch -> Guild.arcane700 to Color(0xFF2E1C62)
-        Verdict.Skip -> Guild.crimson600 to Guild.crimson700
-    }
+fun VerdictSeal(verdict: Verdict) = when (verdict) {
+    Verdict.Adopt -> Seal(verdict.name, Guild.emerald600, Guild.emerald700)
+    Verdict.Trial -> Seal(verdict.name, Guild.gold700, Color(0xFF553A0B))
+    Verdict.Watch -> Seal(verdict.name, Guild.arcane700, Color(0xFF2E1C62))
+    Verdict.Skip -> Seal(verdict.name, Guild.crimson600, Guild.crimson700)
+}
+
+@Composable
+fun ResultSeal(result: LessonResult) = when (result) {
+    LessonResult.Proven -> Seal(result.label, Guild.emerald600, Guild.emerald700)
+    LessonResult.NotProven -> Seal(result.label, Guild.gold700, Color(0xFF553A0B))
+    LessonResult.Already -> Seal(result.label, Guild.arcane700, Color(0xFF2E1C62))
+    LessonResult.Rejected -> Seal(result.label, Guild.crimson600, Guild.crimson700)
+}
+
+/** A blob of wax, pressed by hand: no two corners alike. It always has a word, so the color is never the only sign. */
+@Composable
+private fun Seal(text: String, hi: Color, lo: Color) {
     val shape = RoundedCornerShape(topStartPercent = 60, topEndPercent = 46, bottomEndPercent = 56, bottomStartPercent = 44)
     Box(
         Modifier.shadow(2.dp, shape).background(Brush.verticalGradient(listOf(hi, lo)), shape)
             .border(1.5.dp, Color.White.copy(alpha = 0.18f), shape).padding(horizontal = 11.dp, vertical = 2.dp),
     ) {
-        Text(verdict.name, color = Color(0xFFFFF8E6), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
+        Text(text, color = Color(0xFFFFF8E6), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }

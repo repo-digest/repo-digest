@@ -167,6 +167,32 @@ export const lines = {
       },
     ];
   },
+  lessons(total: number, open: number): Line[] {
+    if (total === 0)
+      return [
+        {
+          text: 'No field notes yet. The scholars write some down whenever they appraise a treasure.',
+          mood: 'smile',
+        },
+      ];
+    if (open === 0)
+      return [
+        {
+          text: 'Every field note has been put to the test. The scholars are impressed!',
+          mood: 'happy',
+        },
+      ];
+    return [
+      {
+        text: `${plural(open, 'field note is', 'field notes are')} still hearsay. Pick a few and put them to the test.`,
+        mood: 'smile',
+      },
+      {
+        text: 'Wisdom from other halls is only a rumor until it works in ours.',
+        mood: 'wink',
+      },
+    ];
+  },
   tags(count: number): Line[] {
     return [
       {

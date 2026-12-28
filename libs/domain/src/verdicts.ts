@@ -1,5 +1,6 @@
 // FR-021d: read the verdict table an evaluation chat returns (FR-021c) and turn it into saved-repo edits.
 import type { SavedFile } from './files.js';
+import { cells, isRule, plain } from './markdown-table.js';
 import type { SavedEdit } from './saved-edit.js';
 
 export type Verdict = 'Adopt' | 'Trial' | 'Watch' | 'Skip';
@@ -16,30 +17,6 @@ export interface ParsedVerdict {
 const NAME = /(?:github\.com\/)?([\w.-]+\/[\w.-]+)/i;
 export const VERDICT_LINE = /^verdict:\s*(adopt|trial|watch|skip)\b/i;
 
-/** Strip the inline Markdown a chat tends to put in table cells. */
-function plain(cell: string): string {
-  return cell
-    .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1') // [text](url) → text
-    .replace(/[*_`~]/g, '')
-    .replace(/\\\|/g, '|')
-    .replace(/<br\s*\/?>/gi, ' ')
-    .replace(/\s+/g, ' ')
-    .trim();
-}
-
-/** Split a Markdown table row on unescaped pipes. Returns null for lines that are not table rows. */
-function cells(line: string): string[] | null {
-  const trimmed = line.trim();
-  if (!trimmed.includes('|')) return null;
-  const parts = trimmed.split(/(?<!\\)\|/);
-  if (trimmed.startsWith('|')) parts.shift();
-  if (trimmed.endsWith('|') && !trimmed.endsWith('\\|')) parts.pop();
-  return parts.map((c) => c.trim());
-}
-
-const isRule = (row: readonly string[]) =>
-  row.every((c) => /^:?-{2,}:?$/.test(c));
-
 function toVerdict(cell: string): Verdict | null {
   // A cell may carry decoration, e.g. "✅ **Adopt**" or "Trial (medium)".
   const word = plain(cell).match(/\b(adopt|trial|watch|skip)\b/i)?.[1];
@@ -49,7 +26,9 @@ function toVerdict(cell: string): Verdict | null {
 
 function toName(cell: string): string | null {
   // Raw cell first, so a link's URL still yields owner/name when its text is just the name.
-  const match = plain(cell).match(NAME) ?? cell.match(NAME);
+  // A name holds no * or ~, so what is left of them is emphasis on a part of it: acme/**rocket**.
+  const match =
+    plain(cell).replace(/[*~]/g, '').match(NAME) ?? cell.match(NAME);
   return match?.[1]?.replace(/\.git$/, '') ?? null;
 }
 

@@ -83,6 +83,15 @@ object Lines {
         )
     }
 
+    fun lessons(total: Int, open: Int): List<Line> = when {
+        total == 0 -> listOf(Line("No field notes yet. The scholars write some down whenever they appraise a treasure.", Mood.Smile))
+        open == 0 -> listOf(Line("Every field note has been put to the test. The scholars are impressed!", Mood.Happy))
+        else -> listOf(
+            Line("${plural(open, "field note is", "field notes are")} still hearsay. Pick a few and put them to the test.", Mood.Smile),
+            Line("Wisdom from other halls is only a rumor until it works in ours.", Mood.Wink),
+        )
+    }
+
     fun tags(count: Int) = listOf(
         Line("Your charter lists ${plural(count, "calling", "callings")}. I sort the board by them every dawn.", Mood.Smile),
         Line("Add a calling and tomorrow’s board will reflect it. Remove one and I’ll stop posting it.", Mood.Smile),
