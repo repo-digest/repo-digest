@@ -2,10 +2,12 @@
 // Triggers: app open, network back, 5 s after a change, and the app going to the background (FR-017b).
 package app.repodigest.data
 
+import app.repodigest.domain.AssessmentsFile
 import app.repodigest.domain.DigestFile
 import app.repodigest.domain.Paths
 import app.repodigest.domain.ProfileFile
 import app.repodigest.domain.RepoStatusFile
+import app.repodigest.domain.Rules
 import app.repodigest.domain.SavedFile
 import app.repodigest.domain.StarsFile
 import app.repodigest.domain.SwipesFile
@@ -24,6 +26,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.SerializationException
 import android.util.Log
 import java.io.IOException
 
@@ -34,6 +37,7 @@ class Syncer(
     private val isOnline: () -> Boolean,
 ) {
     private val mutex = Mutex()
+    private val starting = Mutex()
     @Volatile private var rerun = false
     private var debounce: Job? = null
 
@@ -73,6 +77,7 @@ class Syncer(
             refreshDigest(github)
             refreshStars(github)
             refreshRepoStatus(github)
+            refreshAssessments(github)
             maybeDispatchDigest(github)
             store.update { it.copy(syncStatus = SyncStatus.Idle, lastSyncedAt = store.clock.nowIso()) }
         } catch (e: AccessError) {
@@ -183,6 +188,82 @@ class Syncer(
         }
     }
 
+    /** FR-021f: finished assessments, and whether the one this device started has ended. */
+    private suspend fun refreshAssessments(github: GitHubClient) {
+        // Asked first: a run that ended before the file was read has its verdicts in it.
+        val request = store.value.data.assessing
+        val ended = request != null && hasEnded(github, request.runId)
+        val d = store.value.data
+        refreshPipelineFile(github, Paths.ASSESSMENTS, AssessmentsFile.serializer(), ::AssessmentsFile, d.assessments, d.assessmentsEtag) { v, e ->
+            store.update { it.copy(data = it.data.copy(assessments = v, assessmentsEtag = e)) }
+        }
+        store.update { s ->
+            val saved = s.data.assessments?.runs.orEmpty().map { it.id }.toSet()
+            // A failed run can still succeed when the user runs it again on GitHub.
+            val failed = s.data.assessmentFailed?.takeIf { it.runId.toString() !in saved }
+            val running = s.data.assessing
+            when {
+                running != null && running.runId.toString() in saved -> s.copy(data = s.data.copy(assessing = null, assessmentFailed = failed))
+                running != null && running == request && ended -> s.copy(data = s.data.copy(assessing = null, assessmentFailed = running))
+                else -> s.copy(data = s.data.copy(assessmentFailed = failed))
+            }
+        }
+    }
+
+    /** A deleted run has ended too. Any other refusal must not stop the sync: runs.json still tells of a success. */
+    private suspend fun hasEnded(github: GitHubClient, runId: Long): Boolean = try {
+        github.runConclusion(runId) != null
+    } catch (e: GitHubError) {
+        Log.w(TAG, "assessment run not read", e)
+        e.status == 404
+    } catch (e: AccessError) {
+        Log.w(TAG, "assessment run not read", e)
+        false
+    }
+
+    /**
+     * Look only for the end of the assessment, without the rest of a sync. A network problem is ignored: the next
+     * look, or the next sync, tries again.
+     */
+    suspend fun checkAssessment() = mutex.withLock {
+        val token = store.value.token
+        if (token == null || store.value.data.assessing == null || !isOnline()) return@withLock
+        try {
+            refreshAssessments(client(token))
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Log.w(TAG, "assessment check failed", e)
+        }
+    }
+
+    /**
+     * FR-021f: assess these saved repos in the data repo. Syncs first, because the workflow reads the saved list
+     * from the data repo. Returns what went wrong, or null when the run started.
+     */
+    suspend fun startAssessment(repos: List<String>, rules: Rules): String? = starting.withLock {
+        syncNow()
+        if (store.value.data.assessing != null) return "An assessment is already running." // started twice, e.g. after a tab switch
+        val token = store.value.token ?: return "GitHub refused the token."
+        if (store.value.data.dirty || store.value.syncStatus != SyncStatus.Idle) return "Your saved list could not sync, so nothing was started. Try again."
+        try {
+            val runId = client(token).startWorkflow(ASSESS_WORKFLOW, mapOf("repos" to repos.joinToString(" "), "rules" to rules.key))
+            store.update { it.copy(data = it.data.copy(assessing = AssessmentRequest(runId, repos.size), assessmentFailed = null)) }
+            null
+        } catch (e: AccessError) {
+            Log.w(TAG, "assessment refused", e)
+            "Your GitHub token may not start workflows. It needs Actions read and write."
+        } catch (e: GitHubError) {
+            Log.w(TAG, "assessment refused", e)
+            if (e.status == 404) "The data repo has no $ASSESS_WORKFLOW workflow yet." else "GitHub said no (HTTP ${e.status}). Try again."
+        } catch (e: SerializationException) {
+            Log.w(TAG, "assessment: unexpected answer", e)
+            "The assessment started, but GitHub did not say as which run. Its verdicts show up here when it ends."
+        } catch (e: IOException) {
+            Log.w(TAG, "assessment: network", e)
+            "Could not reach GitHub. Check your connection."
+        }
+    }
+
     /** R2: if today's digest is missing after 07:30 SGT, dispatch digest.yml once per day per device. */
     private suspend fun maybeDispatchDigest(github: GitHubClient) {
         val now = store.clock.now()
@@ -198,6 +279,7 @@ class Syncer(
         const val DEBOUNCE_MS = 5_000L
         private const val TAG = "RepoDigest"
         private const val MAX_ATTEMPTS = 3
+        private const val ASSESS_WORKFLOW = "assess.yml"
         private const val FALLBACK_AFTER_MINUTES = 7 * 60 + 30
     }
 }

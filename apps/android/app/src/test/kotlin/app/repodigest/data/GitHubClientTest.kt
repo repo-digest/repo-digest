@@ -81,6 +81,23 @@ class GitHubClientTest {
     }
 
     @Test
+    fun `starting a workflow sends its inputs and returns the run id`() = runBlocking {
+        respond(200, """{"workflow_run_id":77,"run_url":"u","html_url":"h"}""")
+        assertEquals(77L, client.startWorkflow("assess.yml", mapOf("repos" to "a/b c/d", "rules" to "work")))
+        val request = server.takeRequest()
+        assertEquals("/repos/o/data/actions/workflows/assess.yml/dispatches", request.url.encodedPath)
+        assertEquals("""{"ref":"main","inputs":{"repos":"a/b c/d","rules":"work"},"return_run_details":true}""", request.body?.utf8())
+    }
+
+    @Test
+    fun `a run has no conclusion until it ends`() = runBlocking {
+        respond(200, """{"id":77,"status":"in_progress","conclusion":null}""")
+        respond(200, """{"id":77,"status":"completed","conclusion":"failure"}""")
+        assertEquals(null, client.runConclusion(77))
+        assertEquals("failure", client.runConclusion(77))
+    }
+
+    @Test
     fun `a commit that loses the race reports the ref moved`() = runBlocking {
         respond(200, """{"object":{"sha":"c1"}}""")
         respond(200, """{"sha":"c1","tree":{"sha":"t1"}}""")

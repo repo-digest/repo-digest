@@ -43,6 +43,9 @@ class FakeGitHub:
     log: list[str] = field(default_factory=list)
     commit_messages: list[str] = field(default_factory=list)
     dispatches: list[str] = field(default_factory=list)
+    inputs: list[dict[str, str]] = field(default_factory=list)  # of each dispatch that asked for its run id
+    workflows: set[str] = field(default_factory=set)
+    conclusions: dict[str, str] = field(default_factory=dict)  # run id -> how it ended; absent while it runs
     revoked: bool = False
     down: bool = False
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -58,6 +61,9 @@ class FakeGitHub:
             self.log.clear()
             self.commit_messages.clear()
             self.dispatches.clear()
+            self.inputs.clear()
+            self.workflows = {"digest.yml", "assess.yml"}
+            self.conclusions = {}
             self.revoked = False
             self.down = False
 
@@ -193,8 +199,20 @@ def handler_for(gh: FakeGitHub):
                 return self.send(200, {"total_count": 0, "workflow_runs": []})
             m = re.fullmatch(r"/actions/workflows/([\w.]+)/dispatches", rest)
             if m and method == "POST":
+                b = self.body()
+                if m[1] not in gh.workflows:
+                    return self.send(404, {"message": "Not Found"})
                 gh.dispatches.append(m[1])
-                return self.send(204)
+                if not b.get("return_run_details"):
+                    return self.send(204)
+                gh.inputs.append(b["inputs"])
+                return self.send(200, {"workflow_run_id": 7000 + len(gh.inputs), "run_url": "", "html_url": ""})
+            m = re.fullmatch(r"/actions/runs/(\d+)", rest)
+            if m and method == "GET":
+                end = gh.conclusions.get(m[1])
+                if end == "deleted":
+                    return self.send(404, {"message": "Not Found"})
+                return self.send(200, {"id": int(m[1]), "status": "completed" if end else "in_progress", "conclusion": end})
             self.send(404, {"message": f"fake has no {method} {rest}"})
 
         def do_GET(self) -> None:

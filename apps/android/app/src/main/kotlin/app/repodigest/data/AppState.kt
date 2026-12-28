@@ -1,10 +1,12 @@
 package app.repodigest.data
 
+import app.repodigest.domain.AssessmentsFile
 import app.repodigest.domain.DigestDate
 import app.repodigest.domain.DigestFile
 import app.repodigest.domain.Iso
 import app.repodigest.domain.ProfileFile
 import app.repodigest.domain.RepoStatusFile
+import app.repodigest.domain.Rules
 import app.repodigest.domain.SavedFile
 import app.repodigest.domain.StarsFile
 import app.repodigest.domain.SwipesFile
@@ -29,6 +31,15 @@ data class PersistedState(
     /** T042: archived / unavailable flags for saved repos. */
     val repoStatus: RepoStatusFile? = null,
     val repoStatusEtag: String? = null,
+    /** FR-021f: finished assessments, the one in progress, and the last that failed. */
+    val assessments: AssessmentsFile? = null,
+    val assessmentsEtag: String? = null,
+    val assessing: AssessmentRequest? = null,
+    val assessmentFailed: AssessmentRequest? = null,
+    /** When the last run that the user applied or discarded here had finished. */
+    val assessmentHandledAt: Iso? = null,
+    /** The user's last choice. */
+    val assessmentRules: Rules = Rules.Work,
     /** FR-005b: how many of that digest's extra cards this device has revealed. */
     val revealedExtra: RevealedExtra? = null,
     /** R2: at most one fallback dispatch per day per device. */
@@ -36,6 +47,10 @@ data class PersistedState(
     /** FR-030a: the token stopped working; setup asks for a new one and keeps the outbox. */
     val accessExpired: Boolean = false,
 )
+
+/** An assessment that this device started. */
+@Serializable
+data class AssessmentRequest(val runId: Long, val repos: Int)
 
 @Serializable
 data class RevealedExtra(val date: DigestDate, val count: Int)

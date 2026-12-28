@@ -67,6 +67,16 @@ def stars(**histories):
     return stable({"version": 1, "repos": {k[1:]: {"nodeId": f"R_{k[1:]}", "history": [{"date": d, "stars": s} for d, s in h]} for k, h in histories.items()}})
 
 
+def assessment(id: str, verdicts, rules="work", handoff="/tool-adoption-verification for these repos", at="2026-12-15T01:05:00.000Z"):
+    """One run of assessments/runs.json; verdicts are (name, verdict, reason)."""
+    return {"id": id, "finishedAt": at, "rules": rules, "handoff": handoff,
+            "verdicts": [{"name": n, "commit": "c1", "verdict": v, "reason": r} for n, v, r in verdicts]}
+
+
+def assessments(*runs):
+    return stable({"version": 1, "runs": list(runs)})
+
+
 DAY = "2026-12-15"
 CARDS = [
     card(101, "acme/rocket", gain=3400),

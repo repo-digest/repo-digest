@@ -122,6 +122,8 @@ description: 'Task list for Personal Repo Discovery Digest'
 - [x] T043 [US2] Build the SavedItem editor for data-model.md `SavedRepo.note` and `SavedRepo.status` as LWW fields through the outbox (FR-019, FR-020, FR-022) in `apps/web/src/components/SavedItem.tsx`. Each row edits its status with a select and its note inline (Save, Cancel, Ctrl+Enter, Escape). Edits go through `editSaved()` in `libs/domain/src/saved-edit.ts`, which stamps only the fields whose value changes and stores notes trimmed
 - [x] T043a [US2] Paste verdicts: parse the verdict table from an evaluation (name, verdict, reason), preview the matched and unrecognised names, then apply each verdict as a note verdict line, the reviewed mark, and status dropped for Skip (FR-021d). In `libs/domain/src/verdicts.ts` and `apps/web/src/components/PasteVerdicts.tsx` (depends on T043)
 - [x] T043b [US2] Add a repo by URL (FR-021e): parse the link, look the repo up on GitHub, and save it as data-model.md `SavedRepo.origin = "manual"` with a save swipe that has no tags. In `libs/domain/src/saved-add.ts`, its Kotlin mirror `SavedAdd.kt`, and `apps/android/app/src/main/kotlin/app/repodigest/ui/AddRepo.kt` (depends on T043)
+- [x] T043c [US2] Assess saved repos (FR-021f, FR-021h): `data-repo-template/.github/workflows/assess.yml` and `assess/`, the start panel, the progress line and the verdict preview in `apps/android/app/src/main/kotlin/app/repodigest/ui/Assessment.kt`, and which run waits in `apps/android/domain/src/main/kotlin/app/repodigest/domain/Assessment.kt` (depends on T043a)
+- [x] T043d [US2] Share the JSON export and the verification prompt out, and a chat's reply in (FR-021g), in `MainActivity.kt` and `AppRoot.kt` (depends on T043c)
 - [x] T044 [US2] Implement removal: set data-model.md `SavedRepo.removed` and write a skip `Swipe` with `gainAtSkip` from `starGain()` over `snapshots/stars.json` (FR-019a). In `apps/web/src/components/SavedItem.tsx` (depends on T043). The gain is taken as of the repo's latest snapshot, the skip keeps the save swipe's `matchedTags` (none for a brief save, FR-028), and the list offers one-step undo that restores the entry and the earlier swipe. Logic in `libs/domain/src/saved-remove.ts`
 
 **Checkpoint**: US1 and US2 both work on their own.
@@ -229,3 +231,4 @@ US2 (notes, status, removal) → US3 (visible learning) → US4 (briefs). Each o
 
 - Constrained fields are cited as data-model.md `Entity.field`. The data model is the source of truth for their rules.
 - Commit after each task or logical group.
+- [ ] An assessment is offered again after a reinstall, or on another device, when the user reworded its verdict line in the note (`Assessment.kt`, `waitingRun`). The preview shows the verdict before it replaces anything.

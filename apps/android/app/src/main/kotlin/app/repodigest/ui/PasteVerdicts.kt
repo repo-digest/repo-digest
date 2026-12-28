@@ -30,13 +30,13 @@ import androidx.compose.ui.unit.dp
 import app.repodigest.domain.SavedEdit
 import app.repodigest.domain.SavedFile
 import app.repodigest.domain.Verdict
+import app.repodigest.domain.VerdictPlan
 import app.repodigest.domain.parseVerdicts
 import app.repodigest.domain.planVerdicts
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
-fun PasteVerdicts(saved: SavedFile, readClipboard: () -> String?, onApply: (Map<String, SavedEdit>, Int) -> Unit, onCancel: () -> Unit) {
-    var text by rememberSaveable { mutableStateOf("") }
+fun PasteVerdicts(saved: SavedFile, shared: String?, readClipboard: () -> String?, onApply: (Map<String, SavedEdit>, Int) -> Unit, onCancel: () -> Unit) {
+    var text by rememberSaveable(shared) { mutableStateOf(shared.orEmpty()) }
     val plan = planVerdicts(parseVerdicts(text), saved)
     val n = plan.matched.size
     Parchment(Modifier.fillMaxWidth().semantics { contentDescription = "Paste verdicts" }) {
@@ -53,27 +53,36 @@ fun PasteVerdicts(saved: SavedFile, readClipboard: () -> String?, onApply: (Map<
         if (text.isNotBlank() && n == 0 && plan.unknown.isEmpty()) {
             Hint("No verdict table found. Paste a table with name, verdict and reason columns.")
         }
-        plan.matched.forEach { m ->
-            FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text(m.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Guild.ink)
-                VerdictBadge(m.verdict)
-                if (m.reason.isNotEmpty()) Text(m.reason, style = MaterialTheme.typography.bodySmall, color = Guild.inkSoft)
-            }
-        }
-        if (plan.unknown.isNotEmpty()) Hint("Not in your saved list: ${plan.unknown.joinToString(", ")}")
+        VerdictRows(plan)
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             GuildButton("Cancel", onCancel, Modifier.weight(1f))
             GuildButton(
-                if (n == 0) "Apply verdicts" else "Apply $n ${if (n == 1) "verdict" else "verdicts"}",
+                applyLabel(n),
                 { onApply(plan.edits, n) }, Modifier.weight(1.4f), Tone.Gold, enabled = n > 0,
             )
         }
     }
 }
 
+fun applyLabel(n: Int) = if (n == 0) "Apply verdicts" else "Apply $n ${if (n == 1) "verdict" else "verdicts"}"
+
+/** What applying the plan changes: each matched repo with its verdict, then the names that match nothing. */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun Hint(text: String) = Text(text, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = Guild.inkSoft)
+fun VerdictRows(plan: VerdictPlan) {
+    plan.matched.forEach { m ->
+        FlowRow(Modifier.padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text(m.name, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold, color = Guild.ink)
+            VerdictBadge(m.verdict)
+            if (m.reason.isNotEmpty()) Text(m.reason, style = MaterialTheme.typography.bodySmall, color = Guild.inkSoft)
+        }
+    }
+    if (plan.unknown.isNotEmpty()) Hint("Not in your saved list: ${plan.unknown.joinToString(", ")}")
+}
+
+@Composable
+fun Hint(text: String) = Text(text, Modifier.padding(top = 6.dp), style = MaterialTheme.typography.bodySmall, color = Guild.inkSoft)
 
 @Composable
 private fun VerdictBadge(verdict: Verdict) {

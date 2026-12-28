@@ -2,6 +2,7 @@ package app.repodigest.ui
 
 import android.content.ClipData
 import android.content.ClipboardManager
+import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.provider.Settings
@@ -46,6 +47,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import app.repodigest.BuildConfig
+import app.repodigest.MainActivity
 import app.repodigest.RepoDigestApp
 import app.repodigest.data.AccessError
 import app.repodigest.data.AppState
@@ -53,14 +55,17 @@ import app.repodigest.data.GitHubError
 import app.repodigest.data.SyncStatus
 import app.repodigest.data.TopicHit
 import app.repodigest.domain.Lines
+import app.repodigest.domain.Paths
 import app.repodigest.domain.SavedEdit
 import app.repodigest.domain.Status
 import app.repodigest.domain.board
 import app.repodigest.domain.evaluationExport
 import app.repodigest.domain.evaluationExportJson
 import app.repodigest.domain.SavedRow
+import app.repodigest.domain.plan
 import app.repodigest.domain.sgDate
 import app.repodigest.domain.starTrend
+import app.repodigest.domain.waitingRun
 import app.repodigest.receptionist.ReceptionistDock
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
@@ -157,6 +162,8 @@ private fun SetupFlow(app: RepoDigestApp, state: AppState, topics: Topics, onDon
 private fun ColumnScope.MainScreens(app: RepoDigestApp, state: AppState, topics: Topics, animate: Boolean) {
     var tab by rememberSaveable { mutableStateOf(Tab.Today) }
     val context = LocalContext.current
+    val shared by app.sharedText.collectAsStateWithLifecycle()
+    LaunchedEffect(shared) { if (shared != null) tab = Tab.Saved }
     LaunchedEffect(state.syncStatus) {
         when (state.syncStatus) {
             SyncStatus.Offline -> app.receptionist.say(Lines.offline())
@@ -282,11 +289,33 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
     var openPanel by rememberSaveable { mutableStateOf<SavedPanel?>(null) }
     var lookup by remember { mutableStateOf<Job?>(null) }
     var addError by remember { mutableStateOf<String?>(null) }
+    var starting by remember { mutableStateOf(false) }
+    var startError by remember { mutableStateOf<String?>(null) }
+    // A chat's reply, shared from another app: straight into the preview.
+    var sharedReply by rememberSaveable { mutableStateOf<String?>(null) }
+    val incoming by app.sharedText.collectAsStateWithLifecycle()
+    LaunchedEffect(incoming) {
+        val text = incoming ?: return@LaunchedEffect
+        app.sharedText.value = null
+        sharedReply = text
+        openPanel = SavedPanel.PasteVerdicts
+        notice = null
+    }
+    val waiting = waitingRun(d.assessments, d.assessmentHandledAt, d.saved)
+    val run = waiting ?: d.assessments?.runs?.lastOrNull()
+    val runPlan = run?.plan(d.saved)
+    val assessment = when {
+        d.assessing != null -> AssessmentStatus.Running(d.assessing.repos)
+        d.assessmentFailed != null -> AssessmentStatus.Failed
+        waiting != null && runPlan != null -> AssessmentStatus.Ready(runPlan.matched.size)
+        run != null -> AssessmentStatus.Handled
+        else -> AssessmentStatus.None
+    }
     val filter = filterName?.let(Status::valueOf)
     // Again when the list stops or starts being empty, so she never calls a filled ledger empty.
     LaunchedEffect(all.isEmpty()) { app.receptionist.say(Lines.saved(all.size, all.count { !it.reviewed })) }
-    val ui = SavedUi(all, filter, selected.toSet(), notice, openPanel)
-    val plural = { n: Int, one: String -> "$n ${if (n == 1) one else one + "s"}" }
+    val ui = SavedUi(all, filter, selected.toSet(), notice, openPanel, assessment)
+    val pickedJson = { evaluationExportJson(evaluationExport(ui.picked.map { SavedRow(it.entry, it.trend) }, d.profile.activeTags, app.clock.nowIso())) }
     SavedScreen(
         ui,
         object : SavedActions {
@@ -300,11 +329,14 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
                 selected = ids; notice = null
             }
             override fun copy() {
-                val picked = ui.picked
-                val json = evaluationExportJson(evaluationExport(picked.map { SavedRow(it.entry, it.trend) }, d.profile.activeTags, app.clock.nowIso()))
-                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Saved repos", json))
-                notice = Notice("Copied ${plural(picked.size, "repo")} as JSON.")
+                context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Saved repos", pickedJson()))
+                notice = Notice("Copied ${plural(ui.picked.size, "repo")} as JSON.")
             }
+            override fun share() = share(context, "Saved repos", pickedJson())
+            override fun openRun() {
+                d.assessmentFailed?.let { open("https://github.com/${BuildConfig.DATA_REPO}/actions/runs/${it.runId}") }
+            }
+            override fun dismissFailure() = app.store.dismissAssessmentFailure()
             override fun markReviewed() {
                 val picked = ui.picked
                 app.store.setReviewed(picked.map { it.entry.repo.id }, true)
@@ -312,7 +344,7 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
                 selected = emptyList()
             }
             override fun openPanel(panel: SavedPanel) {
-                openPanel = panel; notice = null; addError = null
+                openPanel = panel; notice = null; addError = null; startError = null; sharedReply = null
             }
             override fun open(row: SavedRowUi) = open(row.entry.repo.url)
             override fun note(row: SavedRowUi, note: String) = app.store.editSavedRepo(row.entry.repo.id, SavedEdit(note = note))
@@ -329,16 +361,51 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
             }
         },
         pad,
-    ) { open ->
+    ) { panel ->
         val readClipboard = {
             context.getSystemService(ClipboardManager::class.java).primaryClip?.takeIf { it.itemCount > 0 }?.getItemAt(0)?.coerceToText(context)?.toString()
         }
-        when (open) {
-            SavedPanel.PasteVerdicts -> PasteVerdicts(d.saved, readClipboard, { edits: Map<String, SavedEdit>, n: Int ->
+        when (panel) {
+            SavedPanel.PasteVerdicts -> PasteVerdicts(d.saved, sharedReply, readClipboard, { edits: Map<String, SavedEdit>, n: Int ->
                 app.store.editSavedRepos(edits)
                 openPanel = null
                 notice = Notice("Applied ${plural(n, "verdict")}.")
             }) { openPanel = null }
+            SavedPanel.Assess -> StartAssessment(ui.picked.size, ui.picked.filter { it.unavailable }.map { it.entry.repo.nameWithOwner }, d.assessmentRules, starting, startError, app.store::setAssessmentRules, {
+                val picked = ui.picked
+                starting = true
+                startError = null
+                // In the app's scope: leaving this screen must not stop a run between GitHub's answer and the store.
+                app.scope.launch {
+                    try {
+                        startError = app.syncer.startAssessment(picked.map { it.entry.repo.nameWithOwner }, d.assessmentRules)
+                        if (startError == null) {
+                            openPanel = null
+                            selected = emptyList()
+                        }
+                    } finally {
+                        starting = false
+                    }
+                }
+            }) { openPanel = null }
+            SavedPanel.Assessment -> if (run != null && runPlan != null) {
+                val handled = { text: String ->
+                    app.store.assessmentHandled(run)
+                    openPanel = null
+                    notice = Notice(text)
+                }
+                AssessedVerdicts(
+                    run, runPlan, waiting != null,
+                    onReport = { open("https://github.com/${BuildConfig.DATA_REPO}/blob/main/${Paths.report(run.id)}") },
+                    onShareHandoff = { share(context, "Verification prompt", run.handoff) },
+                    onApply = {
+                        app.store.editSavedRepos(runPlan.edits)
+                        handled("Applied ${plural(runPlan.matched.size, "verdict")}.")
+                    },
+                    onDiscard = { handled("Discarded ${plural(runPlan.matched.size, "verdict")}.") },
+                    onClose = { openPanel = null },
+                )
+            }
             SavedPanel.AddRepo -> AddRepo(lookup != null, addError, readClipboard, { addError = null }, { name ->
                 addError = null
                 // In the app's scope: the repo is still added when the user leaves this screen during the lookup.
@@ -388,6 +455,13 @@ private fun appTopics(app: RepoDigestApp, token: String?) = object : Topics {
     override suspend fun exists(tag: String): Boolean = app.client(token ?: "").topicExists(tag)
     override fun cached(tag: String): Boolean? = app.topics.get(tag)
     override fun remember(tag: String, exists: Boolean) = app.topics.set(tag, exists)
+}
+
+private fun share(context: Context, title: String, text: String) {
+    val send = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text)
+    // This app takes shared text too, but its own is never a verdict table.
+    val chooser = Intent.createChooser(send, title).putExtra(Intent.EXTRA_EXCLUDE_COMPONENTS, arrayOf(ComponentName(context, MainActivity::class.java)))
+    context.startActivity(chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
 }
 
 private fun open(context: Context, url: String) {

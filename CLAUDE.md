@@ -14,6 +14,9 @@
   Before switching `PIPELINE_REF`, run the new bundle for real without writing anything: `npx nx run pipeline:bundle`, then `GITHUB_TOKEN=$(gh auth token) node dist/apps/pipeline/pipeline.mjs digest --data ../repo-digest-data --dry-run` (about 2 min, mostly waiting out GitHub's search rate limit).
   Check `gh run list -R repo-digest/repo-digest-data` too: a failed daily run there has no other alarm.
 
+- The data repo's `assess.yml` and `assess/` are copies of `data-repo-template/`: change both together. `assess/skill/` and `assess/user.md` differ on purpose.
+  The user's own skill holds their work rules and this repo is public: never copy it into the template.
+
 ## Shared logic
 
 - The Android app's domain logic mirrors `libs/domain`, kept in step by the shared fixtures in `libs/domain/fixtures/`: change both sides together and re-record the fixtures from TS.

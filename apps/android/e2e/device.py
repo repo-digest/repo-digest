@@ -290,6 +290,18 @@ def launch() -> None:
     find("(?i)set up this device|access expired|your interests|quest board|no digest yet", timeout=15)
 
 
+def share_text(text: str) -> None:
+    """Another app shares text to this one, as the Claude app does with a reply."""
+    require_emulator()
+    quoted = "'" + text.replace("'", "'\\''") + "'"
+    adb("shell", "am", "start", "-a", "android.intent.action.SEND", "-t", "text/plain", "-n", f"{PKG}/.MainActivity",
+        "--es", "android.intent.extra.TEXT", quoted)
+
+
+def top_activity() -> str:
+    return adb("shell", "dumpsys activity activities | grep -m1 topResumedActivity")
+
+
 def home() -> None:
     adb("shell", "input", "keyevent", "KEYCODE_HOME")
     settle()

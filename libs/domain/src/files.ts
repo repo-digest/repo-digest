@@ -144,6 +144,26 @@ export interface RepoStatusFile {
   repos: Record<string, { isArchived: boolean; unavailable: boolean }>;
 }
 
+/** assessments/runs.json: what assess.yml found, oldest run first, the latest 20 (FR-021f). */
+export interface AssessmentsFile {
+  version: 1;
+  runs: {
+    /** The GitHub Actions run id. The full report is assessments/<id>.md. */
+    id: string;
+    finishedAt: Iso;
+    rules: 'work' | 'personal';
+    /** The prompt that starts a verification of the Trial and Watch repos. Empty when there are none. */
+    handoff: string;
+    /** `commit` is the one that was read. */
+    verdicts: {
+      name: string;
+      commit: string;
+      verdict: 'Adopt' | 'Trial' | 'Watch' | 'Skip';
+      reason: string;
+    }[];
+  }[];
+}
+
 export const FILE_VERSION = 1 as const;
 
 export const PATHS = {
@@ -153,6 +173,7 @@ export const PATHS = {
   briefs: 'briefs/briefs.json',
   stars: 'snapshots/stars.json',
   repoStatus: 'meta/repo-status.json',
+  assessments: 'assessments/runs.json',
   digest: (date: DigestDate) => `digests/${date}.json`,
   matchResult: (briefId: string) => `briefs/results/${briefId}.json`,
 } as const;

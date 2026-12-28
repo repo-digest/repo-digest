@@ -165,6 +165,35 @@ data class RepoStatus(val isArchived: Boolean, val unavailable: Boolean)
 @Serializable
 data class RepoStatusFile(val version: Int = FILE_VERSION, val repos: Map<String, RepoStatus> = emptyMap())
 
+/** What the user picks before an assessment: judge by their work rules, or without them. */
+@Serializable
+enum class Rules(val label: String) {
+    @SerialName("work") Work("Work"),
+    @SerialName("personal") Personal("Personal");
+
+    /** As the workflow's `rules` input and runs.json write it. */
+    val key: String get() = name.lowercase()
+}
+
+/** `commit` is the one that was read. */
+@Serializable
+data class AssessedRepo(val name: String, val commit: String, val verdict: Verdict, val reason: String)
+
+@Serializable
+data class AssessmentRun(
+    /** The GitHub Actions run id. The full report is assessments/<id>.md. */
+    val id: String,
+    val finishedAt: Iso,
+    val rules: Rules,
+    /** The prompt that starts a verification of the Trial and Watch repos. Empty when there are none. */
+    val handoff: String,
+    val verdicts: List<AssessedRepo>,
+)
+
+/** FR-021f: what assess.yml found, oldest run first. */
+@Serializable
+data class AssessmentsFile(val version: Int = FILE_VERSION, val runs: List<AssessmentRun> = emptyList())
+
 const val FILE_VERSION = 1
 
 object Paths {
@@ -173,6 +202,8 @@ object Paths {
     const val SAVED = "state/saved.json"
     const val STARS = "snapshots/stars.json"
     const val REPO_STATUS = "meta/repo-status.json"
+    const val ASSESSMENTS = "assessments/runs.json"
+    fun report(runId: String) = "assessments/$runId.md"
     fun digest(date: DigestDate) = "digests/$date.json"
 }
 

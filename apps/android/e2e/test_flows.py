@@ -240,6 +240,153 @@ def test_paste_verdicts_from_clipboard(gh):
     assert s["101"]["status"]["value"] == "to-try"
 
 
+RUNS = "assessments/runs.json"
+
+
+def start_assessment(gh) -> str:
+    """Pick the two unreviewed repos and assess them by personal rules. Returns the run id."""
+    d.tap("^Select unreviewed$")
+    d.tap("^Assess$")
+    d.tap("^Personal rules$")
+    d.tap("^Assess 2 repos$")
+    d.find("^Assessing 2 repos")
+    return str(7000 + len(gh.inputs))
+
+
+def test_assess_then_apply_the_verdicts(gh):
+    saved_seed(gh)
+    set_up(gh)
+    d.tap("^Saved$")
+    # An edit that has not synced yet must reach the data repo before the workflow reads it.
+    d.scroll_to("Add note on acme/rocket")
+    d.tap("Add note on acme/rocket")
+    d.type_text("mine")
+    d.hide_keyboard()
+    d.tap("^Save note$")
+    d.scroll_to_top()
+    run = start_assessment(gh)
+    assert gh.dispatches == ["assess.yml"]
+    assert gh.inputs[0]["rules"] == "personal"
+    assert set(gh.inputs[0]["repos"].split(" ")) == {"acme/rocket", "acme/drill"}
+    assert saved_ids(gh)["101"]["note"]["value"] == "mine"
+    d.shot("assess-running")
+    d.tap("^Select unreviewed$")
+    assert not d.find("^Assess$").enabled
+    sync(gh)
+    d.find("^Assessing 2 repos")
+
+    gh.write(RUNS, data.assessments(data.assessment(run, [("acme/rocket", "Trial", "Solid"), ("acme/drill", "Skip", "Stale")], rules="personal")))
+    gh.conclusions[run] = "success"
+    # Found by the app's own check, with no sync from outside.
+    d.tap("^2 verdicts ready$", timeout=40)
+    d.find("^Judged by personal rules")
+    d.find("^Stale$")
+    d.shot("assess-verdicts")
+    d.tap("^Later$")
+    d.tap("^2 verdicts ready$")
+    d.tap("^Apply 2 verdicts$")
+    d.find("Applied 2 verdicts.")
+    d.absent("verdicts ready$")
+    sync(gh)
+    s = saved_ids(gh)
+    assert s["101"]["note"]["value"] == "Verdict: Trial - Solid\nmine" and s["101"]["status"]["value"] == "to-try"
+    assert s["102"]["status"]["value"] == "dropped" and s["102"]["reviewed"]["value"] is True
+
+    # The report and the prompt stay available, and the rules are remembered.
+    d.tap("^Last assessment$")
+    d.find("^Full report$")
+    d.absent("^Discard$")
+    d.tap("^Verification prompt$")
+    d.wait_for(lambda: "ChooserActivity" in d.top_activity(), what="the share sheet")
+    d.back()
+    d.tap("^Close$")
+    d.tap("^Assess$")  # the two repos picked during the run are still selected
+    d.find("^Your work rules are left out.$")
+
+
+def test_a_failed_assessment_says_so(gh):
+    saved_seed(gh)
+    set_up(gh)
+    d.tap("^Saved$")
+    run = start_assessment(gh)
+    gh.conclusions[run] = "failure"
+    sync(gh)
+    d.find("^The assessment failed.")
+    d.find("^Open the run$")
+    d.shot("assess-failed")
+    d.tap("^Dismiss$")
+    d.absent("^The assessment failed.")
+
+    # Run again on GitHub, it succeeds: its verdicts replace the message.
+    run = start_assessment(gh)
+    gh.conclusions[run] = "failure"
+    sync(gh)
+    d.find("^The assessment failed.")
+    gh.write(RUNS, data.assessments(data.assessment("1", []), data.assessment(run, [("acme/rocket", "Adopt", "Fine")])))
+    sync(gh)
+    d.find("^1 verdict ready$")
+    d.absent("^The assessment failed.")
+
+    # Deleted on GitHub before the app saw its end: the app does not wait forever, and still syncs.
+    run = start_assessment(gh)
+    gh.conclusions[run] = "deleted"
+    sync(gh)
+    d.find("^The assessment failed.")
+    d.tap("^Dismiss$")
+
+    gh.workflows.remove("assess.yml")
+    d.tap("^Select unreviewed$")
+    d.tap("^Assess$")
+    d.tap("^Assess 2 repos$")
+    d.find("^The data repo has no assess.yml workflow yet.$")
+    d.absent("^Assessing")
+
+
+def test_discarded_verdicts_change_nothing(gh):
+    saved_seed(gh)
+    gh.write(RUNS, data.assessments(
+        data.assessment("1", [("acme/rocket", "Skip", "Old view"), ("acme/drill", "Skip", "Stale")], at="2026-12-14T00:00:00.000Z"),
+        data.assessment("2", [("acme/rocket", "Adopt", "New view")]),
+    ))
+    set_up(gh)
+    d.tap("^Saved$")
+    d.tap("^1 verdict ready$")
+    d.find("^Stale$")
+    d.absent("^Old view$")  # the later run judged that repo again
+    d.tap("^Discard$")
+    d.find("Discarded 1 verdict.")
+    d.tap("^1 verdict ready$")  # the next run, in the order they finished
+    d.find("^New view$")
+    d.tap("^Discard$")
+    d.find("^Last assessment$")
+    sync(gh)
+    assert saved_ids(gh)["101"]["note"]["value"] == "" and saved_ids(gh)["101"]["status"]["value"] == "to-try"
+
+
+def test_share_to_and_from_the_chat(gh):
+    saved_seed(gh)
+    set_up(gh)
+    d.tap("^Saved$")
+    d.tap("^Select unreviewed$")
+    d.tap("^Share JSON$")
+    d.wait_for(lambda: "ChooserActivity" in d.top_activity(), what="the share sheet")
+    d.absent("^Apply verdicts$")  # the app does not offer itself
+    d.shot("share-json")
+    d.back()
+    d.tap("^Today$")
+    d.share_text("My picks:\n\n| acme/rocket | Adopt | It's solid |\n| acme/drill | Skip | Stale |")
+    d.find("^It's solid$|It's solid")
+    d.shot("shared-verdicts")
+    d.tap("^Apply 2 verdicts$")
+    d.find("Applied 2 verdicts.")
+    # The next reply replaces the first, also when the app was not running.
+    d.adb("shell", "am", "force-stop", d.PKG)
+    d.share_text("| acme/rocket | Watch | Changed |")
+    d.tap("^Apply 1 verdict$", timeout=15)
+    sync(gh)
+    assert saved_ids(gh)["101"]["note"]["value"] == "Verdict: Watch - Changed"
+
+
 def test_add_a_repo_by_url(gh):
     seed(gh)
     # One repo that is nowhere in the digest, and one that is on today's board.

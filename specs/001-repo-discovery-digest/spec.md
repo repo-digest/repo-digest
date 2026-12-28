@@ -61,6 +61,8 @@ They add a personal note and set a status: to try, tried, using, or dropped.
 4. **Given** a saved repository, **When** the user removes it from the list, **Then** it disappears from the list and is treated as skipped.
 5. **Given** an evaluation's verdict table, **When** the user pastes it into the saved list and applies it, **Then** each named repository's note holds its verdict and reason, it is marked reviewed, and a Skip verdict sets its status to dropped.
 6. **Given** the link of a public GitHub repository, **When** the user adds it to the saved list, **Then** it appears there with status "to try", like a repository saved from a card.
+7. **Given** selected saved repositories, **When** the user assesses them and the run ends, **Then** the app shows that the verdicts are ready, and applying them has the same effect as pasting them.
+8. **Given** an assessment that fails, **When** the app learns of it, **Then** it says so with a link to the run, and no saved repository changes.
 
 ---
 
@@ -178,6 +180,16 @@ Each match can be saved like a digest card.
   Any link into the repository works, as do a clone address and plain `owner/name`. Text that is not one of these is refused before any lookup.
   The app looks the repository up on GitHub, follows a rename, and says so when there is no such public repository or it is already saved.
   An added repository behaves like any saved repository. One that was removed earlier returns with its note, status and reviewed mark. Adding a repository MUST NOT add tag weight of its own. It replaces an earlier skip, so the effect of that skip on tag weights goes too.
+- **FR-021f**: Users MUST be able to assess 1 to 10 selected saved repositories from the app.
+  An assessment runs Claude in the user's own data repo and gives each repository one verdict with a reason (FR-021d), and one full report.
+  Before each run the user picks work rules or personal rules, and the app remembers the last choice.
+  The app MUST show that a run is in progress, that it failed, or that its verdicts are ready.
+  It MUST change no saved repository until the user looks at the verdicts and applies them. The user can also discard them.
+  When several runs wait, the app offers them in the order they finished, without the verdicts on repositories that a later run judged again.
+- **FR-021g**: Users MUST be able to share the JSON export (FR-021c) and an assessment's verification prompt to another app.
+  Text that another app shares to repo-digest MUST open in the verdict preview (FR-021d).
+- **FR-021h**: An assessment MUST use only the Claude token stored in that user's own data repo.
+  The app, its public repo and its releases MUST NOT contain or ask for a Claude token.
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
 
 **Personalisation**
@@ -199,7 +211,7 @@ Each match can be saved like a digest card.
 - **FR-030**: Each device MUST need a one-time setup before use. The access it grants MUST be limited to the user's own data.
 - **FR-030a**: When a device's access expires or is revoked, the app MUST return to setup and keep changes not yet synced.
 - **FR-031**: The user's tags, weights, swipes, saves, notes and briefs MUST be private to the user. No other site or app MUST be able to read the device's access.
-- **FR-032**: System MUST run at $0 per month.
+- **FR-032**: System MUST run at $0 per month. Assessments (FR-021f) are optional and use a Claude subscription that the user already has.
 
 ### Key Entities
 
@@ -232,6 +244,6 @@ Each match can be saved like a digest card.
 - **Star gain**: Stars today minus stars on the recorded day closest to 7 days ago, using only a record 1–7 days old. When that record is under 7 days old, the gain is scaled to 7 days. With no such record, the gain is unknown and counts as 0 for ranking, the wildcard and skip records. Source signals are for display only.
 - **Success tracking**: SC-001 and SC-002 are checked by hand from the sync history (days with activity, saves per week). The app adds no tracking feature.
 - **Source access**: The listed sources stay reachable without payment, and their terms allow personal, low-volume reading. Trendshift's paid API is not used.
-- **No AI in v1**: Summaries and fit come from repository data and rules, not an LLM. Optional LLM summaries may come in a later version.
+- **No AI in v1**: Summaries and fit come from repository data and rules, not an LLM. Optional LLM summaries may come in a later version. The one exception is the optional assessment of saved repositories (FR-021f), which the user starts.
 - **Out of scope for v1**: Verifying repository claims or running repository code, Reddit and other sources, push notifications, native mobile apps, and multiple users.
 - **Platform**: An installable web app on phone and laptop meets the "easily accessible" goal.

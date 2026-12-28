@@ -1,6 +1,9 @@
 // FR-021d: read the verdict table an evaluation chat returns (FR-021c) and turn it into saved-repo edits.
 package app.repodigest.domain
 
+import kotlinx.serialization.Serializable
+
+@Serializable
 enum class Verdict { Adopt, Trial, Watch, Skip }
 
 data class ParsedVerdict(

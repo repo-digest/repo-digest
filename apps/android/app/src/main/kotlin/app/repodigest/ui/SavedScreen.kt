@@ -1,5 +1,6 @@
 // T040 + FR-021a–d: saved repos by stars (reviewed ones last) with their daily trend, a reviewed mark, a
-// JSON export of the picked repos for evaluation in a chat, and the chat's verdicts pasted back in.
+// JSON export of the picked repos for evaluation in a chat, and the chat's verdicts pasted back in. FR-021f–g: an
+// assessment without leaving the app, and sharing to and from the chat.
 package app.repodigest.ui
 
 import androidx.compose.foundation.background
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -42,7 +44,7 @@ import app.repodigest.domain.Status
 data class Notice(val text: String, val undo: (() -> Unit)? = null)
 
 /** The sheet open under the header, if any. */
-enum class SavedPanel { AddRepo, PasteVerdicts }
+enum class SavedPanel { AddRepo, PasteVerdicts, Assess, Assessment }
 
 data class SavedUi(
     val all: List<SavedRowUi>,
@@ -50,6 +52,7 @@ data class SavedUi(
     val selected: Set<Long>,
     val notice: Notice?,
     val panel: SavedPanel?,
+    val assessment: AssessmentStatus = AssessmentStatus.None,
 ) {
     val rows: List<SavedRowUi> get() = if (filter == null) all else all.filter { it.entry.status.value == filter }
     val picked: List<SavedRowUi> get() = rows.filter { it.entry.repo.id in selected }
@@ -60,6 +63,9 @@ interface SavedActions {
     fun toggle(id: Long)
     fun pick(ids: List<Long>)
     fun copy()
+    fun share()
+    fun openRun()
+    fun dismissFailure()
     fun markReviewed()
     fun openPanel(panel: SavedPanel)
     fun open(row: SavedRowUi)
@@ -87,6 +93,9 @@ fun SavedScreen(ui: SavedUi, actions: SavedActions, contentPadding: PaddingValue
                         LinkButton("Add repo", { actions.openPanel(SavedPanel.AddRepo) }, color = Guild.gold300)
                         if (ui.all.isNotEmpty()) LinkButton("Paste verdicts", { actions.openPanel(SavedPanel.PasteVerdicts) }, color = Guild.gold300)
                     }
+                }
+                if (ui.panel != SavedPanel.Assessment) {
+                    AssessmentLine(ui.assessment, { actions.openPanel(SavedPanel.Assessment) }, actions::openRun, actions::dismissFailure)
                 }
                 ui.panel?.let {
                     Spacer(Modifier.height(8.dp))
@@ -132,9 +141,16 @@ fun SavedScreen(ui: SavedUi, actions: SavedActions, contentPadding: PaddingValue
                         color = Guild.gold300, enabled = rows.any { !it.reviewed },
                     )
                 }
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    GuildButton("Copy JSON", actions::copy, Modifier.weight(1f), Tone.Gold, enabled = picked.isNotEmpty())
-                    GuildButton("Mark reviewed", actions::markReviewed, Modifier.weight(1f), enabled = picked.isNotEmpty() && !picked.all { it.reviewed })
+                ButtonRow {
+                    GuildButton(
+                        "Assess", { actions.openPanel(SavedPanel.Assess) }, Modifier.weight(1f).fillMaxHeight(), Tone.Gold,
+                        enabled = picked.isNotEmpty() && ui.assessment !is AssessmentStatus.Running && ui.panel != SavedPanel.Assess,
+                    )
+                    GuildButton("Mark reviewed", actions::markReviewed, Modifier.weight(1f).fillMaxHeight(), enabled = picked.isNotEmpty() && !picked.all { it.reviewed })
+                }
+                Row {
+                    LinkButton("Share JSON", actions::share, color = Guild.gold300, enabled = picked.isNotEmpty())
+                    LinkButton("Copy JSON", actions::copy, color = Guild.gold300, enabled = picked.isNotEmpty())
                 }
                 NoticeLine(ui.notice)
                 if (rows.isEmpty() && ui.filter != null) {

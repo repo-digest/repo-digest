@@ -42,6 +42,7 @@ if [ "$mode" != "--android" ]; then
   step "licensed files" . npm run check:licensed
   step format . npm run format:check
   step "lint, types, tests" . npx nx run-many -t lint typecheck test
+  node scripts/check-data-repo.mjs # only warns
 fi
 
 if [ "$mode" != "--ts" ]; then

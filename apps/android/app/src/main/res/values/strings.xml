@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">Repo Digest</string>
+    <string name="share_target">Apply verdicts</string>
 </resources>

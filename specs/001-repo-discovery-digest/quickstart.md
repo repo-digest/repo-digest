@@ -23,6 +23,20 @@ Implementation detail lives in `tasks.md`. Data shapes are in [contracts/](./con
    - Expiry: 1 year
 7. Open `https://<org>.github.io/repo-digest/`. Paste the token on the Setup screen. Add tags, e.g. `react`, `nestjs`, `typescript`, `ai-agents`.
 
+### Optional: assessments (FR-021f)
+
+You need a paid Claude plan and Claude Code on your computer.
+
+1. Copy `data-repo-template/.github/workflows/assess.yml` and `data-repo-template/assess/` into `repo-digest-data`.
+2. Describe your computer in `assess/user.md`.
+3. Write your work rules in `assess/skill/references/org-constraints.md`, or replace `assess/skill/` with your own assessment skill.
+4. Run `claude setup-token` and copy the token it prints.
+5. Run `gh secret set CLAUDE_CODE_OAUTH_TOKEN -R <org>/repo-digest-data` and paste the token at its prompt.
+
+If you share the app with another person, they do this whole setup for themselves: their own data repo, their own app build (`-PdataRepo=<their org>/repo-digest-data`) and their own Claude token.
+Your token stays an encrypted secret in your data repo. It is not in the app or in the public repo.
+Do not add people to your data repo, because anyone who can push to it can use your token.
+
 ## Local checks
 
 ```bash
@@ -55,6 +69,7 @@ node dist/apps/pipeline/pipeline.mjs digest --data ../repo-digest-data --date 20
 | V16 | FR-016               | Fetch the digest, go offline for 2 days, open                 | The cards show "Digest from <date>"                                                                                                          |
 | V17 | FR-030a              | Revoke the token, make a change, open the app                 | Setup screen. The change syncs after a new token is pasted                                                                                   |
 | V18 | R2 fallback          | Delete today's digest after 07:30 SGT and open the app twice  | Exactly one `digest.yml` dispatch                                                                                                            |
+| V19 | US2, FR-021f         | Select 2 saved repos → Assess → pick the rules → wait → apply | "2 verdicts ready" appears within a few minutes. Each note starts with its verdict line                                                      |
 
 ## Success criteria tracking
 

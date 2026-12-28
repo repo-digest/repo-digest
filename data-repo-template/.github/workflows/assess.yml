@@ -1,0 +1,85 @@
+# Assess saved repos with Claude on the owner's subscription, and commit the verdicts to assessments/.
+# Copy into the private data repo with the assess/ folder (contracts/workflows.md).
+# Needs the repo secret CLAUDE_CODE_OAUTH_TOKEN, made with `claude setup-token`. Each data repo has its own:
+# anyone who can push to this repo can use up that subscription, so do not add people to it.
+name: Assess repos
+
+on:
+  workflow_dispatch:
+    inputs:
+      repos:
+        description: 'Saved repos as owner/name, separated by spaces'
+        required: true
+      rules:
+        description: 'work applies assess/skill/references/org-constraints.md, personal leaves it out'
+        type: choice
+        options: [work, personal]
+        required: true
+
+permissions: {}
+
+concurrency:
+  group: assess
+  cancel-in-progress: false
+
+jobs:
+  assess: # reads untrusted repos, so it can write nothing
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - name: Install Claude Code
+        run: npm install -g @anthropic-ai/claude-code@2.1.358
+      - name: Prepare the workspace
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          REPOS: ${{ inputs.repos }}
+          RULES: ${{ inputs.rules }}
+        run: |
+          read -ra names <<< "$REPOS"
+          node assess/prepare.mjs "$RUNNER_TEMP/workspace" "${names[@]}"
+      - name: Assess
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: bash assess/run.sh "$RUNNER_TEMP/workspace" "$RUNNER_TEMP/result.json"
+      - name: Collect the result
+        if: always()
+        run: mkdir -p "$RUNNER_TEMP/out" && cp "$RUNNER_TEMP/workspace/request.json" "$RUNNER_TEMP/result.json" "$RUNNER_TEMP/out/"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: result
+          path: ${{ runner.temp }}/out
+          retention-days: 14
+
+  save:
+    needs: assess
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ github.ref_name }} # not the commit from the start: another run can have added to runs.json since
+      - uses: actions/download-artifact@v8
+        with:
+          name: result
+          path: ${{ runner.temp }}/out
+      - name: Check the result
+        run: node assess/check.mjs "$RUNNER_TEMP/out/request.json" "$RUNNER_TEMP/out/result.json" "${{ github.run_id }}" assessments
+      - name: Commit and push
+        run: |
+          git config user.name "repo-digest-bot"
+          git config user.email "repo-digest-bot@users.noreply.github.com"
+          git add assessments
+          git commit -m "assess: run ${{ github.run_id }}"
+          for i in 1 2 3; do git pull --rebase && git push && exit 0; sleep 5; done
+          exit 1

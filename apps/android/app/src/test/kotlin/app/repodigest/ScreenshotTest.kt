@@ -12,12 +12,15 @@ import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.unit.Density
 import app.repodigest.data.TopicHit
+import app.repodigest.domain.AssessedRepo
+import app.repodigest.domain.AssessmentRun
 import app.repodigest.domain.Card
 import app.repodigest.domain.DigestFile
 import app.repodigest.domain.Lww
 import app.repodigest.domain.Mood
 import app.repodigest.domain.Origin
 import app.repodigest.domain.Repository
+import app.repodigest.domain.Rules
 import app.repodigest.domain.SavedEntry
 import app.repodigest.domain.SavedFile
 import app.repodigest.domain.Sighting
@@ -28,11 +31,15 @@ import app.repodigest.domain.StarGain
 import app.repodigest.domain.StarTrend
 import app.repodigest.domain.Status
 import app.repodigest.domain.SwipesFile
+import app.repodigest.domain.Verdict
 import app.repodigest.domain.board
+import app.repodigest.domain.plan
 import app.repodigest.receptionist.AvatarStatus
 import app.repodigest.receptionist.ReceptionistDock
 import app.repodigest.receptionist.SpokenLine
 import app.repodigest.ui.AddRepo
+import app.repodigest.ui.AssessedVerdicts
+import app.repodigest.ui.AssessmentStatus
 import app.repodigest.ui.GuildTheme
 import app.repodigest.ui.LastSwipe
 import app.repodigest.ui.Notice
@@ -42,6 +49,7 @@ import app.repodigest.ui.SavedPanel
 import app.repodigest.ui.SavedRowUi
 import app.repodigest.ui.SavedScreen
 import app.repodigest.ui.SavedUi
+import app.repodigest.ui.StartAssessment
 import app.repodigest.ui.TagsScreen
 import app.repodigest.ui.TodayScreen
 import app.repodigest.ui.TokenStep
@@ -110,6 +118,9 @@ class ScreenshotTest {
         override fun toggle(id: Long) = Unit
         override fun pick(ids: List<Long>) = Unit
         override fun copy() = Unit
+        override fun share() = Unit
+        override fun openRun() = Unit
+        override fun dismissFailure() = Unit
         override fun markReviewed() = Unit
         override fun openPanel(panel: SavedPanel) = Unit
         override fun open(row: SavedRowUi) = Unit
@@ -158,9 +169,50 @@ class ScreenshotTest {
     fun pasteVerdicts() = snap("paste_verdicts") {
         val file = SavedFile(saved = savedRows.associate { it.entry.repo.id.toString() to it.entry })
         SavedScreen(SavedUi(savedRows, null, emptySet(), null, SavedPanel.PasteVerdicts), noActions, PaddingValues()) {
-            PasteVerdicts(file, { null }, { _, _ -> }) {}
+            PasteVerdicts(file, null, { null }, { _, _ -> }) {}
         }
     }
+
+    private fun assessment(name: String, status: AssessmentStatus, panel: SavedPanel?, fontScale: Float = 1f, content: @Composable () -> Unit = {}) =
+        snap(name, fontScale) {
+            SavedScreen(SavedUi(savedRows, null, setOf(1L, 2L), null, panel, status), noActions, PaddingValues()) { content() }
+        }
+
+    private val run = AssessmentRun(
+        "77", at, Rules.Work, "Verify",
+        listOf(
+            AssessedRepo("facebook/react", "c1", Verdict.Adopt, "The default choice, with years of releases behind it"),
+            AssessedRepo("acme/a-rather-long-repository-name-that-wraps", "c2", Verdict.Skip, "Archived, and its last release breaks on Node 24"),
+            AssessedRepo("acme/gone", "c3", Verdict.Watch, "Removed from the list since"),
+        ),
+    )
+
+    @Composable
+    private fun Verdicts(waiting: Boolean) =
+        AssessedVerdicts(run, run.plan(SavedFile(saved = savedRows.associate { it.entry.repo.id.toString() to it.entry })), waiting, {}, {}, {}, {}, {})
+
+    @Test
+    fun assessStart() = assessment("assess_start", AssessmentStatus.Handled, SavedPanel.Assess) {
+        StartAssessment(2, emptyList(), Rules.Personal, busy = false, error = null, {}, {}) {}
+    }
+
+    @Test
+    fun assessTooMany() = assessment("assess_too_many", AssessmentStatus.Failed, SavedPanel.Assess) {
+        StartAssessment(12, emptyList(), Rules.Work, busy = false, error = null, {}, {}) {}
+    }
+
+    @Test
+    fun assessRunning() = assessment("assess_running", AssessmentStatus.Running(2), null)
+
+    @Test
+    fun assessReady() = assessment("assess_ready", AssessmentStatus.Ready(2), null)
+
+    @Test
+    fun assessVerdicts() = assessment("assess_verdicts", AssessmentStatus.Ready(2), SavedPanel.Assessment) { Verdicts(waiting = true) }
+
+    @Test
+    fun assessVerdictsLargestText() =
+        assessment("assess_verdicts_font200", AssessmentStatus.Ready(2), SavedPanel.Assessment, fontScale = 2f) { Verdicts(waiting = true) }
 
     @Test
     fun addRepoToAnEmptyList() = snap("add_repo") {

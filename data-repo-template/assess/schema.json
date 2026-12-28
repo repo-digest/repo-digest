@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["verdicts", "report", "handoff"],
+  "properties": {
+    "verdicts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["name", "verdict", "reason"],
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "verdict": {
+            "type": "string",
+            "enum": ["Adopt", "Trial", "Watch", "Skip"]
+          },
+          "reason": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "report": {
+      "type": "string"
+    },
+    "handoff": {
+      "type": "string"
+    }
+  }
+}

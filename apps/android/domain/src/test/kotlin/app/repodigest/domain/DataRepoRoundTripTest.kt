@@ -22,6 +22,7 @@ class DataRepoRoundTripTest {
             Paths.SAVED to SavedFile.serializer(),
             Paths.STARS to StarsFile.serializer(),
             Paths.REPO_STATUS to RepoStatusFile.serializer(),
+            Paths.ASSESSMENTS to AssessmentsFile.serializer(),
         ) + File(root, "digests").listFiles().orEmpty().map { "digests/${it.name}" to DigestFile.serializer() }
         return kinds.filter { File(root, it.first).exists() }.map { (path, serializer) ->
             DynamicTest.dynamicTest(path) {

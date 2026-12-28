@@ -155,3 +155,10 @@ Facts checked on 2026-12-13. Re-check anything marked **Verify** during implemen
 
 - **Decision**: Every run snapshots repos seen today plus every saved and skipped repo. Keep snapshots whose date is within the last 8 **calendar days**. Drop repos with no snapshot in that window, unless they are saved or skipped.
 - **Rationale**: The gain is always measured against a real recent count, never a stale one. A repo that comes back after a gap gets an unknown gain until it has fresh history.
+
+## R20. Assessing saved repos (FR-021f to FR-021h)
+
+- **Decision**: A workflow in the private data repo runs Claude Code with the owner's subscription token. One job reads the untrusted repos and cannot write. A second job checks the result and commits it. The app starts the run and shows the verdicts before it applies them.
+- **Rationale**: The manual way took nine steps across two apps. The data repo already has the saved list, free Actions minutes and a place for a private secret, so the app needs no new access and holds no Claude token.
+- **Alternatives**: Calling Claude from the app puts a token on every device and stops when the app closes. Rejected. Sharing to the Claude app stays as the second way, for a discussion of the verdicts (FR-021g).
+- **Risk**: A repo can try to steer its own verdict. Claude has no tool that writes, runs commands or opens pages there, and the user sees each verdict before it applies.

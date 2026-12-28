@@ -132,6 +132,15 @@ undo of a digest save: swipe → "none", saved.removed → true
 undo of a remove:     saved.removed → false, swipe → the swipe it replaced (or "none"), re-stamped
 ```
 
+### AssessmentRun
+
+One finished assessment (FR-021f), in `assessments/runs.json`. Its shape is in [contracts/data-repo-files.md](./contracts/data-repo-files.md). Only `assess.yml` writes it.
+
+A run waits until this device applies or discards it, and the runs wait in the order they finished.
+A verdict stops waiting when a later run judges the same repo.
+A run also stops waiting when every note already holds its verdict, for example because another device applied it.
+What a device applied or discarded is device-local, because the applied notes are what syncs.
+
 ### ProjectBrief
 
 | Field       | Type           | Rule                 |

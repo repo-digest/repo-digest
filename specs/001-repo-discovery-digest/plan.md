@@ -10,7 +10,8 @@
 A single-user PWA shows up to 10 GitHub repos a day as swipe cards: 9 tag-matched plus 1 wildcard.
 A daily GitHub Actions job in a private data repo runs a bundled pipeline. The pipeline collects candidates from 4 sources, ranks them with rule-based tag weights and one star-gain function, and commits a digest JSON file every day.
 The PWA is hosted on its own origin. It reads and writes the data repo directly with a fine-grained token, works offline from the latest fetched digest, and syncs changes within seconds.
-There is no LLM, no server and no database. Running cost is $0.
+There is no server and no database, and the digest uses no LLM. Running cost is $0.
+The optional assessment of saved repos (FR-021f, R20) runs Claude on the user's own subscription.
 
 ## Technical Context
 
@@ -44,7 +45,7 @@ No `memory/constitution.md` exists. Gates taken from your stated principles:
 
 | Gate                                    | Status | Evidence                                                                                                                                   |
 | --------------------------------------- | ------ | ------------------------------------------------------------------------------------------------------------------------------------------ |
-| KISS: simplest thing that works         | ✅     | No server, no DB, no LLM, no state library. 2 apps + 1 lib. Pipeline shipped as one bundled file                                           |
+| KISS: simplest thing that works         | ✅     | No server, no DB, no LLM in the digest, no state library. 2 apps + 1 lib. Pipeline shipped as one bundled file                             |
 | No speculative abstraction              | ✅     | One shared lib, used by both apps. No alias tables or plugin system for sources                                                            |
 | SOLID: single responsibility            | ✅     | One writer per file. One source of truth per fact (`saved.json` for saves). One pure function per rule (gain, score, weight, match, merge) |
 | Strict TS: no `any`, no unexplained `!` | ✅     | Shared typed file contracts. Parsers return `Result` types                                                                                 |

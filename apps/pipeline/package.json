@@ -9,6 +9,13 @@
   },
   "nx": {
     "name": "pipeline",
+    "namedInputs": {
+      "default": [
+        "{projectRoot}/**/*",
+        "sharedGlobals",
+        "{workspaceRoot}/data-repo-template/assess/**/*"
+      ]
+    },
     "targets": {
       "bundle": {
         "executor": "nx:run-commands",

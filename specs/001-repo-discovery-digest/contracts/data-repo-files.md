@@ -19,7 +19,12 @@ repo-digest-data/                    writer
 ├── digests/<YYYY-MM-DD>.json        pipeline
 ├── snapshots/stars.json             pipeline
 ├── meta/repo-status.json            pipeline
+├── assessments/
+│   ├── runs.json                    assess.yml
+│   └── <runId>.md                   assess.yml
+├── assess/                          owner (copied from data-repo-template/)
 └── .github/workflows/
+    ├── assess.yml
     ├── digest.yml
     └── match.yml
 ```
@@ -168,6 +173,26 @@ export interface StarsFile {
 export interface RepoStatusFile {
   version: 1;
   repos: Record<string, { isArchived: boolean; unavailable: boolean }>;
+}
+
+/** assessments/runs.json: what assess.yml found, oldest run first, the latest 20 (FR-021f). */
+export interface AssessmentsFile {
+  version: 1;
+  runs: {
+    /** The GitHub Actions run id. The full report is assessments/<id>.md. */
+    id: string;
+    finishedAt: Iso;
+    rules: 'work' | 'personal';
+    /** The prompt that starts a verification of the Trial and Watch repos. Empty when there are none. */
+    handoff: string;
+    /** `commit` is the one that was read. */
+    verdicts: {
+      name: string;
+      commit: string;
+      verdict: 'Adopt' | 'Trial' | 'Watch' | 'Skip';
+      reason: string;
+    }[];
+  }[];
 }
 ```
 

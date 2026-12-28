@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.repodigest.data.AppClock
@@ -21,7 +22,12 @@ import app.repodigest.receptionist.ReceptionistState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 class RepoDigestApp : Application() {
@@ -63,7 +69,17 @@ class RepoDigestApp : Application() {
                 if (!isOnline()) store.update { it.copy(syncStatus = SyncStatus.Offline) }
             }
         })
-        ProcessLifecycleOwner.get().lifecycle.addObserver(object : DefaultLifecycleObserver {
+        // While an assessment runs and the app is open, look for its end. Otherwise the next sync finds it.
+        val lifecycle = ProcessLifecycleOwner.get().lifecycle
+        scope.launch {
+            store.state.map { it.data.assessing != null }.distinctUntilChanged().collectLatest { assessing ->
+                while (assessing) {
+                    delay(ASSESSMENT_CHECK_MS)
+                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) syncer.checkAssessment()
+                }
+            }
+        }
+        lifecycle.addObserver(object : DefaultLifecycleObserver {
             override fun onStop(owner: LifecycleOwner) {
                 if (store.value.data.dirty) SyncWorker.enqueue(this@RepoDigestApp)
             }
@@ -74,8 +90,13 @@ class RepoDigestApp : Application() {
         })
     }
 
+    /** Text shared to the app from another one (FR-021g), until the Saved screen takes it. */
+    val sharedText = MutableStateFlow<String?>(null)
+
     fun isOnline(): Boolean = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
 }
+
+private const val ASSESSMENT_CHECK_MS = 20_000L
 
 val Context.app: RepoDigestApp get() = applicationContext as RepoDigestApp

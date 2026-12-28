@@ -112,6 +112,16 @@ class GitHubClient(
         exchange(post("/repos/$repo/actions/workflows/$workflow/dispatches", """{"ref":"$BRANCH","inputs":{}}""")) { assertOk(it) }
     }
 
+    /** Start a workflow that takes inputs. Returns the id of its run. */
+    suspend fun startWorkflow(workflow: String, inputs: Map<String, String>): Long {
+        val body = json.encodeToString(Dispatch.serializer(), Dispatch(BRANCH, inputs, return_run_details = true))
+        return json.decodeFromString(Dispatched.serializer(), jsonCall(post("/repos/$repo/actions/workflows/$workflow/dispatches", body))).workflow_run_id
+    }
+
+    /** How a workflow run ended, e.g. "success" or "failure". Null while it is queued or running. */
+    suspend fun runConclusion(runId: Long): String? =
+        json.decodeFromString(RunState.serializer(), jsonCall(get("/repos/$repo/actions/runs/$runId"))).conclusion
+
     /** True when the workflow has a queued or in-progress run (R2). */
     suspend fun hasActiveRun(workflow: String): Boolean = listOf("queued", "in_progress").any { status ->
         val body = jsonCall(get("/repos/$repo/actions/workflows/$workflow/runs?status=$status&per_page=1"))
@@ -190,6 +200,11 @@ class GitHubClient(
         val id: Long, val node_id: String, val full_name: String, val description: String? = null, val language: String? = null,
         val topics: List<String> = emptyList(), val archived: Boolean = false, val private: Boolean = false, val stargazers_count: Long,
     )
+    @Suppress("PropertyName")
+    @Serializable private data class Dispatch(val ref: String, val inputs: Map<String, String>, val return_run_details: Boolean)
+    @Suppress("PropertyName")
+    @Serializable private data class Dispatched(val workflow_run_id: Long)
+    @Serializable private data class RunState(val conclusion: String? = null)
     @Serializable private data class Sha(val sha: String)
     @Serializable private data class Ref(val `object`: Sha)
     @Serializable private data class Commit(val tree: Sha)

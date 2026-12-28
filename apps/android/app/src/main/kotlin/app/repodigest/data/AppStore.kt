@@ -1,6 +1,7 @@
 package app.repodigest.data
 
 import android.util.AtomicFile
+import app.repodigest.domain.AssessmentRun
 import app.repodigest.domain.BATCH_SIZE
 import app.repodigest.domain.Card
 import app.repodigest.domain.DEFAULT_WEIGHT
@@ -9,6 +10,7 @@ import app.repodigest.domain.Lww
 import app.repodigest.domain.Origin
 import app.repodigest.domain.RepoId
 import app.repodigest.domain.Repository
+import app.repodigest.domain.Rules
 import app.repodigest.domain.SavedEdit
 import app.repodigest.domain.SavedEntry
 import app.repodigest.domain.SavedState
@@ -187,6 +189,13 @@ class AppStore(
 
     fun setReviewed(repoIds: Collection<RepoId>, reviewed: Boolean) =
         editSavedRepos(repoIds.associate { it.toString() to SavedEdit(reviewed = reviewed) })
+
+    /** FR-021f: the user applied or discarded this run. Device-local: the applied notes are what syncs. */
+    fun assessmentHandled(run: AssessmentRun) = update { it.copy(data = it.data.copy(assessmentHandledAt = run.finishedAt)) }
+
+    fun setAssessmentRules(rules: Rules) = update { it.copy(data = it.data.copy(assessmentRules = rules)) }
+
+    fun dismissAssessmentFailure() = update { it.copy(data = it.data.copy(assessmentFailed = null)) }
 
     /** FR-005b: reveal the next batch of extra cards. Device-local, so no sync. */
     fun revealMoreCards() = update { s ->
