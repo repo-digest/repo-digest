@@ -30,6 +30,8 @@ while [ -z "$phone" ]; do
   tries=$((tries + 1))
   # Only a phone with wireless debugging on has this entry. Other devices on the network show up as _adb._tcp.
   phone=$("$ADB" mdns services | tr -d '\r' | awk '/_adb-tls-connect/ { print $NF; exit }')
+  # Discovery can miss a phone that is already connected. The check for the app below refuses any other device.
+  [ -n "$phone" ] || phone=$("$ADB" devices | tr -d '\r' | awk '$2 == "device" && $1 ~ /^[0-9.]+:[0-9]+$/ { print $1; exit }')
 done
 "$ADB" connect "$phone"
 "$ADB" -s "$phone" wait-for-device
