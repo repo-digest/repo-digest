@@ -153,9 +153,13 @@ export async function mountLive2D(
       core.setParameterValueByIndex(mouthIndex, mouth);
   });
 
+  let destroyed = false;
   return {
     say(mood, lineId) {
-      void model.expression(EXPRESSION[mood]);
+      // The plugin throws when the model is destroyed while an expression still loads.
+      model.expression(EXPRESSION[mood]).catch((error: unknown) => {
+        if (!destroyed) throw error;
+      });
       if (options.reducedMotion) return;
       const pool =
         mood === 'surprised' ? MAGIC : mood === 'smile' ? null : GESTURES;
@@ -183,6 +187,7 @@ export async function mountLive2D(
       frame();
     },
     destroy() {
+      destroyed = true;
       // The model first, while the ticker it unregisters from still exists. Its texture stays in Pixi's
       // asset cache for the next mount (e.g. setup's receptionist handing over to the app's).
       app.stage.removeChild(model);

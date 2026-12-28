@@ -68,6 +68,10 @@ async function mockDataRepo(page: Page): Promise<void> {
 
 async function setUp(page: Page): Promise<void> {
   await page.goto('/#/setup');
+  await finishSetUp(page);
+}
+
+async function finishSetUp(page: Page): Promise<void> {
   await page.getByLabel('Token').fill('test-token');
   await page.getByRole('button', { name: 'Continue' }).click();
   await page.getByRole('combobox', { name: 'Search topics' }).fill('rea');
@@ -242,6 +246,35 @@ test('with the Live2D files present, Mao is on duty, animated and credited', asy
     'sample data owned and copyrighted by Live2D Inc.',
   );
   // Loading the runtime and model needs no CSP exceptions beyond the ones in vite.config.ts.
+  expect(errors).toEqual([]);
+});
+
+test('Mao can leave while an expression still loads, without an error', async ({
+  page,
+}) => {
+  test.skip(!hasLive2D, 'Live2D sample model not downloaded (local-only)');
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  // Hold the expressions back until setup's Mao is gone.
+  let release = () => {};
+  const held = new Promise<void>((resolve) => (release = resolve));
+  let asked = false;
+  await page.context().route('**/live2d/mao/expressions/*', async (route) => {
+    asked = true;
+    await held;
+    await route.continue();
+  });
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockDataRepo(page);
+  await page.goto('/#/setup');
+  await expect.poll(() => asked).toBe(true);
+  await finishSetUp(page);
+  await expect(page.getByRole('link', { name: 'Tags' })).toBeVisible();
+  const loaded = page.waitForResponse('**/live2d/mao/expressions/*');
+  release();
+  await loaded;
+  await expect(page.locator('.mira-name')).toContainText('Mao');
+  await page.waitForLoadState('networkidle');
   expect(errors).toEqual([]);
 });
 
