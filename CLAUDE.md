@@ -29,6 +29,8 @@
 
 - The service worker must keep `skipWaiting`, `clientsClaim` and `sw-claim.js`: without them a new version waits until every tab closes, and a hard refresh loses Mao. `e2e/updates.spec.ts` covers both.
 - CI runs the browser tests on Linux with other fonts: assert structure (one line, no overflow), not font-dependent pixels.
+- To retire the web app, first publish a last version whose `sw.js` unregisters itself and whose page says where the app went, and only then delete the code.
+  Deleting `pages.yml` alone leaves the last build online, and taking the site down alone leaves the copies that browsers saved.
 
 ## Licensed assets
 
@@ -43,6 +45,6 @@
 
 ## Agents
 
-- After a change touching `libs/domain`, `apps/android/domain`, `apps/pipeline`, `data-repo-template` or `specs/*/contracts`, and before tagging a `pipeline-v*`, dispatch `domain-parity-reviewer` once with the `git diff --stat` file list.
+- After a change touching `libs/domain`, `apps/android/domain`, `apps/pipeline`, `data-repo-template`, `specs/*/contracts` or either app's sync code (`apps/web/src/data`, the Android app's `data` package), and before tagging a `pipeline-v*`, dispatch `domain-parity-reviewer` once with the `git diff --stat` file list.
   Fix its must-fix findings together, add the follow-ups to the feature's `tasks.md` under "Review follow-ups", then re-review only the files the fixes touched.
 - Use `Explore` for any search likely to read more than 3 files.

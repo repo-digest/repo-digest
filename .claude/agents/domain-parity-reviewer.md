@@ -1,6 +1,6 @@
 ---
 name: domain-parity-reviewer
-description: Checks that the TS domain (libs/domain), the Kotlin domain (apps/android/domain) and the data repo contract stay in step, and that no licensed Live2D file is tracked. Use after any change touching libs/domain, apps/android/domain, apps/pipeline, data-repo-template or specs/*/contracts, and before tagging a pipeline-v* release.
+description: Checks that the TS domain (libs/domain), the Kotlin domain (apps/android/domain) and the data repo contract stay in step, and that no licensed Live2D file is tracked. Use after any change touching libs/domain, apps/android/domain, apps/pipeline, data-repo-template, specs/*/contracts, apps/web/src/data or the Android app's data package, and before tagging a pipeline-v* release.
 tools: Read, Grep, Glob, Bash
 model: opus
 effort: high
@@ -21,6 +21,11 @@ Use Bash only for read-only commands (`git diff`, `git ls-files`, `git show`); n
 - A changed shared rule has its fixture re-recorded from TS (`UPDATE_FIXTURES=1` with `libs/domain/test/shared-fixtures.spec.ts`), never hand-edited, and both `shared-fixtures.spec.ts` and `SharedFixturesTest.kt` cover it.
   A new shared rule without a fixture is a finding.
 - Constants (`constants.ts` / `Constants.kt`) hold the same values.
+
+## Web and Android sync parity
+
+- `sync.ts` and `github-client.ts` in `apps/web/src/data/` behave like `Syncer.kt` and `GitHubClient.kt`: order of steps, error handling, and what the user is told.
+  Compare what happens when a change, a second sync or an assessment check starts while a sync runs: Kotlin holds a mutex, TS does not.
 
 ## Data repo contract
 
