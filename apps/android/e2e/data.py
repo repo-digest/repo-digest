@@ -73,6 +73,12 @@ def assessment(id: str, verdicts, rules="work", handoff="/tool-adoption-verifica
             "verdicts": [{"name": n, "commit": "c1", "verdict": v, "reason": r} for n, v, r in verdicts]}
 
 
+def reading_job(since: str):
+    """The jobs of a run in which Claude has been reading the repos since that time."""
+    return [{"name": "assess", "status": "in_progress", "conclusion": None, "started_at": since, "completed_at": None,
+             "steps": [{"name": "Assess", "status": "in_progress", "started_at": since}]}]
+
+
 def assessments(*runs):
     return stable({"version": 1, "runs": list(runs)})
 

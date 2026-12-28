@@ -14,6 +14,8 @@ import androidx.compose.ui.unit.Density
 import app.repodigest.data.TopicHit
 import app.repodigest.domain.AssessedRepo
 import app.repodigest.domain.AssessmentRun
+import app.repodigest.domain.AssessmentStage
+import app.repodigest.domain.StageName
 import app.repodigest.domain.Card
 import app.repodigest.domain.DigestFile
 import app.repodigest.domain.Lww
@@ -175,7 +177,7 @@ class ScreenshotTest {
 
     private fun assessment(name: String, status: AssessmentStatus, panel: SavedPanel?, fontScale: Float = 1f, content: @Composable () -> Unit = {}) =
         snap(name, fontScale) {
-            SavedScreen(SavedUi(savedRows, null, setOf(1L, 2L), null, panel, status), noActions, PaddingValues()) { content() }
+            SavedScreen(SavedUi(savedRows, null, setOf(1L, 2L), null, panel, status) { java.time.Instant.parse("2026-12-15T01:01:00Z") }, noActions, PaddingValues()) { content() }
         }
 
     private val run = AssessmentRun(
@@ -202,7 +204,7 @@ class ScreenshotTest {
     }
 
     @Test
-    fun assessRunning() = assessment("assess_running", AssessmentStatus.Running(2), null)
+    fun assessRunning() = assessment("assess_running", AssessmentStatus.Running(2, AssessmentStage(StageName.Reading, "2026-12-15T01:00:00Z")), null)
 
     @Test
     fun assessReady() = assessment("assess_ready", AssessmentStatus.Ready(2), null)

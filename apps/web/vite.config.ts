@@ -63,12 +63,12 @@ export default defineConfig({
         // The plugin sets this only when it injects the registration itself. Without it a new version waits
         // until every tab of the app is closed.
         skipWaiting: true,
-        importScripts: ['sw-claim.js'],
+        importScripts: ['sw-claim.js', 'sw-notify.js'],
         // Take over the page on first install, so its first fetches (e.g. the receptionist's files,
         // see live2d-assets.ts) already go through the cache.
         clientsClaim: true,
         // The Live2D receptionist (local-only, ~4 MB) is cached on first use instead of precached.
-        globIgnores: ['**/*-vietnamese-*', 'live2d/**', 'sw-claim.js'],
+        globIgnores: ['**/*-vietnamese-*', 'live2d/**', 'sw-*.js'],
         runtimeCaching: [
           {
             urlPattern: /\/live2d\//,

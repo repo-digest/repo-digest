@@ -186,12 +186,15 @@ Each match can be saved like a digest card.
   Before each run the user picks work rules or personal rules, and the app remembers the last choice.
   The app MUST show that a run is in progress, that it failed, or that its verdicts are ready.
   It MUST change no saved repository until the user looks at the verdicts and applies them. The user can also discard them.
-  When several runs wait, the app offers them in the order they finished, without the verdicts on repositories that a later run judged again.
+  When several runs wait, the app offers the newest first, without the verdicts on repositories that a later run judged again.
 - **FR-021g**: Users MUST be able to share the JSON export (FR-021c) and an assessment's verification prompt to another app.
   Text that another app shares to repo-digest MUST open in the verdict preview (FR-021d).
   This applies to the Android app. In the web app the user copies and pastes instead.
 - **FR-021h**: An assessment MUST use only the Claude token stored in that user's own data repo.
   The app, its public repo and its releases MUST NOT contain or ask for a Claude token.
+- **FR-021i**: While an assessment runs, the app MUST show a progress bar with the stage that GitHub reports and, once it has started, an estimate of the time left.
+  When it ends while the user is not looking at the app, the app MUST show a notification with the verdicts, or that it failed.
+  The Android app also shows the progress as a notification. The web app can notify only while the browser keeps its page, because there is no push server.
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
 
 **Personalisation**

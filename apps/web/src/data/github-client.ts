@@ -5,6 +5,7 @@ import {
   wildcardSearchTerm,
   wildcardToRegExp,
   type Repository,
+  type RunJob,
 } from '@repo-digest/domain';
 
 const API = 'https://api.github.com';
@@ -273,6 +274,14 @@ export class DataRepoClient {
       `/repos/${this.repo}/actions/runs/${runId}`,
     );
     return run.conclusion;
+  }
+
+  /** The jobs of a workflow run with their steps, to tell how far it is. */
+  async runJobs(runId: number): Promise<RunJob[]> {
+    const body = await this.json<{ jobs: RunJob[] }>(
+      `/repos/${this.repo}/actions/runs/${runId}/jobs`,
+    );
+    return body.jobs;
   }
 
   /** True when the workflow has a queued or in-progress run (R2). */

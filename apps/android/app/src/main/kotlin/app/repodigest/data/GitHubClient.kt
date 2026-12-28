@@ -2,6 +2,7 @@
 package app.repodigest.data
 
 import app.repodigest.domain.Repository
+import app.repodigest.domain.RunJob
 import app.repodigest.domain.isWildcard
 import app.repodigest.domain.normalise
 import app.repodigest.domain.wildcardSearchTerm
@@ -122,6 +123,10 @@ class GitHubClient(
     suspend fun runConclusion(runId: Long): String? =
         json.decodeFromString(RunState.serializer(), jsonCall(get("/repos/$repo/actions/runs/$runId"))).conclusion
 
+    /** The jobs of a workflow run with their steps, to tell how far it is. */
+    suspend fun runJobs(runId: Long): List<RunJob> =
+        json.decodeFromString(RunJobs.serializer(), jsonCall(get("/repos/$repo/actions/runs/$runId/jobs"))).jobs
+
     /** True when the workflow has a queued or in-progress run (R2). */
     suspend fun hasActiveRun(workflow: String): Boolean = listOf("queued", "in_progress").any { status ->
         val body = jsonCall(get("/repos/$repo/actions/workflows/$workflow/runs?status=$status&per_page=1"))
@@ -205,6 +210,7 @@ class GitHubClient(
     @Suppress("PropertyName")
     @Serializable private data class Dispatched(val workflow_run_id: Long)
     @Serializable private data class RunState(val conclusion: String? = null)
+    @Serializable private data class RunJobs(val jobs: List<RunJob>)
     @Serializable private data class Sha(val sha: String)
     @Serializable private data class Ref(val `object`: Sha)
     @Serializable private data class Commit(val tree: Sha)

@@ -1,6 +1,7 @@
 // T017: pull → merge (LWW) → one commit → refresh digest. Triggers: open, online, 5 s after a change, hidden.
 import {
   addDays,
+  assessmentStage,
   emptyAssessments,
   emptyProfile,
   emptyRepoStatus,
@@ -20,6 +21,7 @@ import {
   type RepoStatusFile,
   type StarsFile,
 } from '@repo-digest/domain';
+import { plural } from '../plural';
 import { maybeDispatchDigest } from './digest-fallback';
 import {
   AccessError,
@@ -28,13 +30,14 @@ import {
   RefMovedError,
   type FileWrite,
 } from './github-client';
+import { notifyWhenHidden } from './notify';
 import type { AssessmentRequest } from './outbox';
 import { getState, nowIso, setState } from './store';
 
 const DEBOUNCE_MS = 5_000;
 const MAX_ATTEMPTS = 3;
 const ASSESS_WORKFLOW = 'assess.yml';
-const ASSESSMENT_CHECK_MS = 20_000;
+const ASSESSMENT_CHECK_MS = 10_000;
 
 let inFlight: Promise<void> | null = null;
 /** A look at the running assessment. A sync waits for it, so its older answer never lands on a newer one. */
@@ -55,10 +58,8 @@ export function startSyncTriggers(): void {
     if (document.visibilityState === 'hidden' && getState().dirty)
       void syncNow(); // best effort
   });
-  // While an assessment runs and the app is on screen, look for its end. Otherwise the next sync finds it.
-  setInterval(() => {
-    if (document.visibilityState === 'visible') void checkAssessment();
-  }, ASSESSMENT_CHECK_MS);
+  // While an assessment runs, follow it. Also in the background, where browsers slow this down, to notify.
+  setInterval(() => void checkAssessment(), ASSESSMENT_CHECK_MS);
 }
 
 export function syncNow(): Promise<void> {
@@ -270,6 +271,7 @@ async function refreshAssessments(client: DataRepoClient): Promise<void> {
   // Asked first: a run that ended before the file was read has its verdicts in it.
   const request = getState().assessing;
   const ended = request !== null && (await hasEnded(client, request));
+  if (request && !ended) await refreshStage(client, request);
   const { assessments, assessmentsEtag } = getState();
   await refreshPipelineFile<AssessmentsFile>(
     client,
@@ -284,12 +286,42 @@ async function refreshAssessments(client: DataRepoClient): Promise<void> {
     !!now.assessments?.runs.some((run) => run.id === String(r.runId));
   // A failed run can still succeed when the user runs it again on GitHub.
   const failed = finished(now.assessmentFailed) ? null : now.assessmentFailed;
-  if (finished(now.assessing))
+  if (finished(now.assessing)) {
+    const run = now.assessments?.runs.find(
+      (r) => r.id === String(now.assessing?.runId),
+    );
     setState({ assessing: null, assessmentFailed: failed });
-  else if (ended && now.assessing === request)
+    await notify(
+      `${plural(run?.verdicts.length ?? 0, 'verdict')} ready`,
+      run?.verdicts.map((v) => `${v.name}: ${v.verdict}`).join('\n') ?? '',
+    );
+  } else if (ended && now.assessing === request) {
     setState({ assessing: null, assessmentFailed: request });
-  else if (failed !== now.assessmentFailed)
+    await notify(
+      'The assessment failed',
+      'Nothing changed in your list. Tap to see more.',
+    );
+  } else if (failed !== now.assessmentFailed)
     setState({ assessmentFailed: failed });
+}
+
+/** A browser that refuses the notification must not stop the sync. */
+const notify = (title: string, body: string) =>
+  notifyWhenHidden(title, body).catch((error: unknown) =>
+    console.warn('Notification not shown', error),
+  );
+
+/** Only for the progress bar, so a problem keeps the last known stage and never stops the sync. */
+async function refreshStage(
+  client: DataRepoClient,
+  request: AssessmentRequest,
+): Promise<void> {
+  try {
+    const stage = assessmentStage(await client.runJobs(request.runId));
+    if (getState().assessing === request) setState({ assessmentStage: stage });
+  } catch (error) {
+    console.warn('Assessment progress not read', error);
+  }
 }
 
 /** A deleted run has ended too. Any other refusal must not stop the sync: runs.json still tells of a success. */
@@ -348,6 +380,7 @@ export async function startAssessment(
       return 'The assessment started, but GitHub did not say as which run. Its verdicts show up here when it ends.';
     setState({
       assessing: { runId, repos: repos.length },
+      assessmentStage: null,
       assessmentFailed: null,
     });
     return null;

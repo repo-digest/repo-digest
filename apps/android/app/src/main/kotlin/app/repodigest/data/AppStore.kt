@@ -25,6 +25,7 @@ import app.repodigest.domain.gainAtRemoval
 import app.repodigest.domain.gainValue
 import app.repodigest.domain.isValidWildcard
 import app.repodigest.domain.isWildcard
+import app.repodigest.domain.key
 import app.repodigest.domain.normalise
 import app.repodigest.domain.removeSaved
 import app.repodigest.domain.restoreSaved
@@ -191,7 +192,11 @@ class AppStore(
         editSavedRepos(repoIds.associate { it.toString() to SavedEdit(reviewed = reviewed) })
 
     /** FR-021f: the user applied or discarded this run. Device-local: the applied notes are what syncs. */
-    fun assessmentHandled(run: AssessmentRun) = update { it.copy(data = it.data.copy(assessmentHandledAt = run.finishedAt)) }
+    fun assessmentHandled(run: AssessmentRun) = update {
+        // Only the runs that the file still lists, so this does not grow forever.
+        val listed = it.data.assessments?.runs.orEmpty().map { r -> r.key }.toSet()
+        it.copy(data = it.data.copy(assessmentsHandled = it.data.assessmentsHandled.filter(listed::contains) + run.key))
+    }
 
     fun setAssessmentRules(rules: Rules) = update { it.copy(data = it.data.copy(assessmentRules = rules)) }
 

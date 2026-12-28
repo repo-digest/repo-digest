@@ -53,6 +53,8 @@ data class SavedUi(
     val notice: Notice?,
     val panel: SavedPanel?,
     val assessment: AssessmentStatus = AssessmentStatus.None,
+    /** The clock for the progress bar. */
+    val now: () -> java.time.Instant = java.time.Instant::now,
 ) {
     val rows: List<SavedRowUi> get() = if (filter == null) all else all.filter { it.entry.status.value == filter }
     val picked: List<SavedRowUi> get() = rows.filter { it.entry.repo.id in selected }
@@ -95,7 +97,7 @@ fun SavedScreen(ui: SavedUi, actions: SavedActions, contentPadding: PaddingValue
                     }
                 }
                 if (ui.panel != SavedPanel.Assessment) {
-                    AssessmentLine(ui.assessment, { actions.openPanel(SavedPanel.Assessment) }, actions::openRun, actions::dismissFailure)
+                    AssessmentLine(ui.assessment, ui.now, { actions.openPanel(SavedPanel.Assessment) }, actions::openRun, actions::dismissFailure)
                 }
                 ui.panel?.let {
                     Spacer(Modifier.height(8.dp))

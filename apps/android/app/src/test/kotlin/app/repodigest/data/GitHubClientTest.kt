@@ -98,6 +98,15 @@ class GitHubClientTest {
     }
 
     @Test
+    fun `a run tells its jobs and steps`() = runBlocking {
+        respond(200, """{"total_count":1,"jobs":[{"id":5,"name":"assess","status":"in_progress","conclusion":null,"started_at":"2026-12-15T01:00:00Z","completed_at":null,
+            "steps":[{"name":"Assess","status":"pending","conclusion":null,"number":6,"started_at":null,"completed_at":null}]}]}""")
+        val job = client.runJobs(77).single()
+        assertEquals("2026-12-15T01:00:00Z", job.startedAt)
+        assertEquals("pending", job.steps.single().status)
+    }
+
+    @Test
     fun `a commit that loses the race reports the ref moved`() = runBlocking {
         respond(200, """{"object":{"sha":"c1"}}""")
         respond(200, """{"sha":"c1","tree":{"sha":"t1"}}""")

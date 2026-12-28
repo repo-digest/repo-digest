@@ -11,6 +11,7 @@ import {
   normalise,
   removeSaved,
   restoreSaved,
+  runKey,
   sgDate,
   type AssessmentRun,
   type Card,
@@ -179,7 +180,15 @@ export function addSavedRepo(repo: Repository): boolean {
 
 /** FR-021f: the user applied or discarded this run. Device-local: the applied notes are what syncs. */
 export function assessmentHandled(run: AssessmentRun): void {
-  setState({ assessmentHandledAt: run.finishedAt });
+  const { assessments, assessmentsHandled } = getState();
+  // Only the runs that the file still lists, so this does not grow forever.
+  const listed = new Set(assessments?.runs.map(runKey));
+  setState({
+    assessmentsHandled: [
+      ...assessmentsHandled.filter((key) => listed.has(key)),
+      runKey(run),
+    ],
+  });
 }
 
 export function setAssessmentRules(rules: AssessmentRun['rules']): void {

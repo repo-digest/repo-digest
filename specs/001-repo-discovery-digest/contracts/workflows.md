@@ -97,5 +97,8 @@ POST /repos/{owner}/repo-digest-data/actions/workflows/assess.yml/dispatches
 ```
 
 The answer holds `workflow_run_id`.
-Every 20 seconds while the app is open, and on each sync, the app reads `GET /repos/{owner}/repo-digest-data/actions/runs/{id}` and then `assessments/runs.json`.
+Every 10 seconds, and on each sync, the app reads `GET /repos/{owner}/repo-digest-data/actions/runs/{id}` and then `assessments/runs.json`.
+Both apps also do this in the background, but a browser slows it down or stops it.
+While the run has no `conclusion`, the app reads `.../actions/runs/{id}/jobs` too, for the progress bar (FR-021i).
+The bar depends on the job name `assess` and the step name `Assess` in `assess.yml`: change them there and in `assessmentStage` together.
 The run is done when `runs.json` holds its id. It failed when it has a `conclusion`, or no longer exists (404), and `runs.json` does not hold its id.

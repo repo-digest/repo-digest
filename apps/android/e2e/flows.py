@@ -25,12 +25,12 @@ def enter_token(token: str = TOKEN) -> None:
     d.tap("^Continue$")
 
 
-def set_up(gh, lands_on: str = "(?i)quest board") -> None:
+def set_up(gh, lands_on: str = "(?i)quest board", notifications: bool = True) -> None:
     """A device already set up: token stored and tags synced from the data repo.
 
     Skips the setup screens through a debug hook, which saves about 2 s a test; the setup tests drive them for real.
     """
-    d.fresh_start(token=TOKEN)
+    d.fresh_start(token=TOKEN, notifications=notifications)
     d.find(lands_on, timeout=15)
 
 

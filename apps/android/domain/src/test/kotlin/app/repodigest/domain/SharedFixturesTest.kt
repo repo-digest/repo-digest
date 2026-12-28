@@ -110,7 +110,17 @@ class SharedFixturesTest {
             }
             val runs = DataJson.decodeFromJsonElement(ListSerializer(AssessmentRun.serializer()), input.jsonObject.getValue("runs"))
             val handledAt = (input.jsonObject.getValue("handledAt") as? JsonPrimitive)?.takeIf { it.isString }?.content
-            waitingRun(AssessmentsFile(runs = runs), handledAt, saved)?.let { DataJson.encodeToJsonElement(AssessmentRun.serializer(), it) } ?: JsonNull
+            waitingRun(AssessmentsFile(runs = runs), handledAt, input.strings("handled"), saved)?.let { DataJson.encodeToJsonElement(AssessmentRun.serializer(), it) } ?: JsonNull
+        },
+        "assessment-progress" to { input ->
+            val stage = input.jsonObject.getValue("jobs").takeIf { it !is JsonNull }
+                ?.let { assessmentStage(DataJson.decodeFromJsonElement(ListSerializer(RunJob.serializer()), it)) }
+            val progress = assessmentProgress(stage, input.jsonObject.getValue("repos").jsonPrimitive.int, java.time.Instant.parse(input.str("now")))
+            buildJsonObject {
+                put("stage", stage?.let { DataJson.encodeToJsonElement(AssessmentStage.serializer(), it) } ?: JsonNull)
+                put("percent", JsonPrimitive(progress.percent))
+                put("text", JsonPrimitive(progress.text))
+            }
         },
         "pick-line" to { input ->
             val texts = input.strings("texts")

@@ -1,5 +1,6 @@
 package app.repodigest.data
 
+import app.repodigest.domain.AssessmentStage
 import app.repodigest.domain.AssessmentsFile
 import app.repodigest.domain.DigestDate
 import app.repodigest.domain.DigestFile
@@ -36,8 +37,10 @@ data class PersistedState(
     val assessmentsEtag: String? = null,
     val assessing: AssessmentRequest? = null,
     val assessmentFailed: AssessmentRequest? = null,
-    /** When the last run that the user applied or discarded here had finished. */
+    /** From older app versions, which kept only a time: every run that finished up to then is handled. */
     val assessmentHandledAt: Iso? = null,
+    /** The `key` of the runs that the user applied or discarded here. */
+    val assessmentsHandled: List<String> = emptyList(),
     /** The user's last choice. */
     val assessmentRules: Rules = Rules.Work,
     /** FR-005b: how many of that digest's extra cards this device has revealed. */
@@ -64,6 +67,8 @@ data class AppState(
     val syncStatus: SyncStatus = SyncStatus.Idle,
     val syncError: String? = null,
     val lastSyncedAt: Iso? = null,
+    /** FR-021i: how far the assessment in progress is. Null until GitHub was asked. */
+    val assessmentStage: AssessmentStage? = null,
     /** Bumped on every local change, so sync can tell whether edits happened while it ran. */
     val localVersion: Long = 0,
 )

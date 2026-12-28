@@ -1,6 +1,7 @@
 // FR-021f: start an assessment of the picked repos, follow it, and look at its verdicts before applying them.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
+  assessmentProgress,
   MAX_ASSESSED_REPOS,
   PATHS,
   planRun,
@@ -15,7 +16,8 @@ import {
   setAssessmentRules,
 } from '../data/actions';
 import { DATA_REPO } from '../data/github-client';
-import { useAppState } from '../data/store';
+import { askToNotify } from '../data/notify';
+import { nowIso, useAppState } from '../data/store';
 import { startAssessment } from '../data/sync';
 import { plural } from '../plural';
 import { applyLabel, VerdictRows } from './VerdictRows';
@@ -41,12 +43,31 @@ export function useAssessment(): {
 } | null {
   const assessments = useAppState((s) => s.assessments);
   const handledAt = useAppState((s) => s.assessmentHandledAt);
+  const handled = useAppState((s) => s.assessmentsHandled);
   const saved = useAppState((s) => s.saved);
-  const waiting = waitingRun(assessments, handledAt, saved);
+  const waiting = waitingRun(assessments, handledAt, handled, saved);
   const run = waiting ?? assessments?.runs.at(-1);
   return run
     ? { run, plan: planRun(run, saved), waiting: waiting !== null }
     : null;
+}
+
+/** FR-021i: a bar with GitHub's own steps. In between, it moves by the time that such a run usually takes. */
+function Progress({ repos }: { repos: number }) {
+  const stage = useAppState((s) => s.assessmentStage);
+  const [now, setNow] = useState(nowIso);
+  useEffect(() => {
+    const timer = setInterval(() => setNow(nowIso()), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  const { percent, text } = assessmentProgress(stage, repos, now);
+  return (
+    <>
+      <p>Assessing {plural(repos, 'repo')}. You can leave the app.</p>
+      <progress aria-label="Assessment progress" max={100} value={percent} />
+      <p className="assessment-stage">{text}</p>
+    </>
+  );
 }
 
 /** Where the latest assessment stands, above the list. */
@@ -57,10 +78,7 @@ export function AssessmentLine({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="assessment-line" aria-live="polite">
       {assessing ? (
-        <p>
-          Assessing {plural(assessing.repos, 'repo')}. This takes a few minutes,
-          and you can close the app.
-        </p>
+        <Progress repos={assessing.repos} />
       ) : failed ? (
         <>
           <p>The assessment failed. Nothing changed in your list.</p>
@@ -120,6 +138,7 @@ export function StartAssessment({
           : null;
 
   const start = async () => {
+    askToNotify();
     setBusy(true);
     setError(null);
     const problem = await startAssessment(repos, rules);
@@ -186,10 +205,13 @@ export function AssessedVerdicts({
 }: {
   onClose: (notice: string | null) => void;
 }) {
-  const latest = useAssessment();
+  // The run that was opened: one that finishes meanwhile must not take its place under the user's finger.
+  const [opened] = useState(useAssessment());
+  const saved = useAppState((s) => s.saved);
   const [copied, setCopied] = useState<string | null>(null);
-  if (!latest) return null;
-  const { run, plan, waiting } = latest;
+  if (!opened) return null;
+  const { run, waiting } = opened;
+  const plan = planRun(run, saved);
   const count = plural(plan.matched.length, 'verdict');
 
   const copyPrompt = async () => {

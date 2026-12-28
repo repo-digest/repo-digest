@@ -5,6 +5,7 @@ Run: ANDROID_SERIAL=emulator-5554 uv run --no-project --with pytest --with uiaut
 from __future__ import annotations
 
 import base64
+import re
 
 import pytest
 
@@ -304,6 +305,62 @@ def test_assess_then_apply_the_verdicts(gh):
     d.find("^Your work rules are left out.$")
 
 
+def test_progress_and_a_notification_when_the_app_is_left(gh):
+    saved_seed(gh)
+    set_up(gh, notifications=False)
+    d.tap("^Saved$")
+    d.tap("^Select unreviewed$")
+    d.tap("^Assess$")
+    d.tap("^Assess 2 repos$")
+    d.tap("^Allow$")  # Android's own question, the first time
+    d.find("^Waiting for GitHub to start.$")
+    gh.jobs["7001"] = data.reading_job("2026-12-15T01:00:00Z")
+    d.find("^Claude is reading the code. About 3 min left.$", timeout=20)  # the app asks by itself
+    d.shot("assess-progress")
+
+    d.home()
+    shown = d.wait_for(lambda: re.search(r"Assessing 2 repos \| Claude is reading the code.* \| (\d+)", d.notifications()), timeout=25, what="the progress notification")
+    assert 14 <= int(shown[1]) < 60
+    d.adb("shell", "cmd", "statusbar", "expand-notifications")
+    d.find("^Assessing 2 repos$")
+    d.shot("assess-notification")
+    d.adb("shell", "cmd", "statusbar", "collapse")
+    asked = len(gh.log)
+    gh.write(RUNS, data.assessments(data.assessment("7001", [("acme/rocket", "Trial", "Solid"), ("acme/drill", "Skip", "Stale")])))
+    gh.conclusions["7001"] = "success"
+    # Found while the app is in the background.
+    d.wait_for(lambda: "2 verdicts ready | acme/rocket: Trial" in d.notifications(), timeout=30, what="the result notification")
+    assert "/actions/runs/7001" in "".join(gh.log[asked:])
+    assert "Assessing" not in d.notifications()
+    d.open_notification("^2 verdicts ready$")
+    d.find("^Judged by work rules")
+    d.find("^Solid$")
+    d.wait_for(lambda: not d.notifications(), what="the notification to go")
+
+
+def test_a_failed_assessment_notifies_and_one_on_screen_does_not(gh):
+    saved_seed(gh)
+    older = data.assessment("1", [("acme/drill", "Trial", "Old request")], at="2026-12-14T00:00:00.000Z")
+    gh.write(RUNS, data.assessments(older))
+    set_up(gh)
+    d.tap("^Saved$")
+    d.tap("^1 verdict ready$")
+    d.find("^Old request$")
+    d.tap("^Later$")
+    run = start_assessment(gh)
+    d.home()
+    gh.conclusions[run] = "failure"
+    d.wait_for(lambda: "The assessment failed" in d.notifications(), timeout=30, what="the failure notification")
+    d.open_notification("^The assessment failed$")
+    d.find("^Open the run$")
+    d.absent("^Old request$")  # not the verdicts that still wait from an earlier run
+    d.tap("^Dismiss$")
+    run = start_assessment(gh)
+    gh.write(RUNS, data.assessments(older, data.assessment(run, [("acme/rocket", "Trial", "Solid")])))
+    d.find("^1 verdict ready$", timeout=20)
+    d.wait_for(lambda: not d.notifications(), what="the progress notification to go")
+
+
 def test_a_failed_assessment_says_so(gh):
     saved_seed(gh)
     set_up(gh)
@@ -342,6 +399,25 @@ def test_a_failed_assessment_says_so(gh):
     d.absent("^Assessing")
 
 
+def test_a_run_that_finishes_meanwhile_does_not_replace_the_open_verdicts(gh):
+    saved_seed(gh)
+    older = data.assessment("1", [("acme/drill", "Trial", "Being read")], at="2026-12-14T00:00:00.000Z")
+    gh.write(RUNS, data.assessments(older))
+    set_up(gh)
+    d.tap("^Saved$")
+    d.tap("^1 verdict ready$")
+    d.find("^Being read$")
+    gh.write(RUNS, data.assessments(older, data.assessment("2", [("acme/rocket", "Skip", "Not seen yet")])))
+    sync(gh)
+    d.absent("^Not seen yet$")
+    d.tap("^Apply 1 verdict$")
+    d.tap("^1 verdict ready$")  # only now the newer run
+    d.find("^Not seen yet$")
+    sync(gh)
+    s = saved_ids(gh)
+    assert s["102"]["note"]["value"] == "Verdict: Trial - Being read" and s["101"]["status"]["value"] == "to-try"
+
+
 def test_discarded_verdicts_change_nothing(gh):
     saved_seed(gh)
     gh.write(RUNS, data.assessments(
@@ -351,12 +427,13 @@ def test_discarded_verdicts_change_nothing(gh):
     set_up(gh)
     d.tap("^Saved$")
     d.tap("^1 verdict ready$")
-    d.find("^Stale$")
-    d.absent("^Old view$")  # the later run judged that repo again
+    d.find("^New view$")  # the newest run comes first
+    d.absent("^Stale$")
     d.tap("^Discard$")
     d.find("Discarded 1 verdict.")
-    d.tap("^1 verdict ready$")  # the next run, in the order they finished
-    d.find("^New view$")
+    d.tap("^1 verdict ready$")  # the older run still waits
+    d.find("^Stale$")
+    d.absent("^Old view$")  # the later run judged that repo again
     d.tap("^Discard$")
     d.find("^Last assessment$")
     sync(gh)

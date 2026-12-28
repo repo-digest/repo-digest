@@ -1,0 +1,719 @@
+{
+  "cases": [
+    {
+      "input": {
+        "jobs": null,
+        "repos": 1,
+        "now": "2026-12-28T09:11:40Z"
+      },
+      "expected": {
+        "stage": null,
+        "percent": 2,
+        "text": "Waiting for GitHub to start."
+      }
+    },
+    {
+      "input": {
+        "jobs": [],
+        "repos": 1,
+        "now": "2026-12-28T09:11:40Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "queued",
+          "since": null
+        },
+        "percent": 2,
+        "text": "Waiting for GitHub to start."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "queued",
+            "conclusion": null,
+            "started_at": null,
+            "completed_at": null,
+            "steps": []
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:11:40Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "queued",
+          "since": null
+        },
+        "percent": 2,
+        "text": "Waiting for GitHub to start."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "pending",
+                "started_at": null
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:11:50Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "preparing",
+          "since": "2026-12-28T09:11:45Z"
+        },
+        "percent": 8,
+        "text": "Getting the code ready. About 3 min left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "pending",
+                "started_at": null
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:11:30Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "preparing",
+          "since": "2026-12-28T09:11:45Z"
+        },
+        "percent": 5,
+        "text": "Getting the code ready. About 3 min left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "pending",
+                "started_at": null
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:13:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "preparing",
+          "since": "2026-12-28T09:11:45Z"
+        },
+        "percent": 17,
+        "text": "Getting the code ready. This takes longer than usual."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:12:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 17,
+        "text": "Claude is reading the code. About 2 min left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:12:30.500Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 33,
+        "text": "Claude is reading the code. About 2 min left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:13:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 49,
+        "text": "Claude is reading the code. About a minute left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:13:10Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 54,
+        "text": "Claude is reading the code. About a minute left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:14:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 81,
+        "text": "Claude is reading the code. About a minute left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:14:30Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 82,
+        "text": "Claude is reading the code. About a minute left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:15:01Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 83,
+        "text": "Claude is reading the code. This takes longer than usual."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:41:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 87,
+        "text": "Claude is reading the code. This takes longer than usual."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 3,
+        "now": "2026-12-28T09:13:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 33,
+        "text": "Claude is reading the code. About 3 min left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "in_progress",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": null,
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "in_progress",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 10,
+        "now": "2026-12-28T09:13:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 15,
+        "text": "Claude is reading the code. About 7 min left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": "2026-12-28T09:14:05Z",
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "completed",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          },
+          {
+            "name": "save",
+            "status": "queued",
+            "conclusion": null,
+            "started_at": null,
+            "completed_at": null,
+            "steps": []
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:14:05Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "saving",
+          "since": "2026-12-28T09:14:05Z"
+        },
+        "percent": 88,
+        "text": "Saving the verdicts. Almost done."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": "2026-12-28T09:14:05Z",
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "completed",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          },
+          {
+            "name": "save",
+            "status": "queued",
+            "conclusion": null,
+            "started_at": null,
+            "completed_at": null,
+            "steps": []
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:14:20Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "saving",
+          "since": "2026-12-28T09:14:05Z"
+        },
+        "percent": 96,
+        "text": "Saving the verdicts. Almost done."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "completed",
+            "conclusion": "success",
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": "2026-12-28T09:14:05Z",
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "completed",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          },
+          {
+            "name": "save",
+            "status": "queued",
+            "conclusion": null,
+            "started_at": null,
+            "completed_at": null,
+            "steps": []
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:30:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "saving",
+          "since": "2026-12-28T09:14:05Z"
+        },
+        "percent": 99,
+        "text": "Saving the verdicts. Almost done."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "completed",
+            "conclusion": "failure",
+            "started_at": "2026-12-28T09:11:45Z",
+            "completed_at": "2026-12-28T09:14:05Z",
+            "steps": [
+              {
+                "name": "Prepare the workspace",
+                "status": "completed",
+                "started_at": "2026-12-28T09:11:54Z"
+              },
+              {
+                "name": "Assess",
+                "status": "completed",
+                "started_at": "2026-12-28T09:12:00Z"
+              }
+            ]
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:14:05Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "reading",
+          "since": "2026-12-28T09:12:00Z"
+        },
+        "percent": 81,
+        "text": "Claude is reading the code. About a minute left."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "other",
+            "started_at": "2026-12-28T09:11:45Z",
+            "status": "in_progress"
+          }
+        ],
+        "repos": 2,
+        "now": "2026-12-28T09:12:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "queued",
+          "since": null
+        },
+        "percent": 2,
+        "text": "Waiting for GitHub to start."
+      }
+    },
+    {
+      "input": {
+        "jobs": [
+          {
+            "name": "assess",
+            "status": "queued",
+            "conclusion": null,
+            "started_at": "2026-12-28T09:11:35Z",
+            "completed_at": null,
+            "steps": []
+          }
+        ],
+        "repos": 1,
+        "now": "2026-12-28T09:20:00Z"
+      },
+      "expected": {
+        "stage": {
+          "name": "queued",
+          "since": null
+        },
+        "percent": 2,
+        "text": "Waiting for GitHub to start."
+      }
+    }
+  ]
+}

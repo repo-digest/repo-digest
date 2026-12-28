@@ -12,6 +12,7 @@ import app.repodigest.domain.SavedFile
 import app.repodigest.domain.StarsFile
 import app.repodigest.domain.SwipesFile
 import app.repodigest.domain.addDays
+import app.repodigest.domain.assessmentStage
 import app.repodigest.domain.mergeProfile
 import app.repodigest.domain.mergeSaved
 import app.repodigest.domain.mergeSwipes
@@ -35,6 +36,8 @@ class Syncer(
     private val scope: CoroutineScope,
     private val client: (token: String) -> GitHubClient,
     private val isOnline: () -> Boolean,
+    /** The assessment that this device started has ended: its verdicts are in the store, or it failed. */
+    private val onAssessmentEnd: (AssessmentRequest) -> Unit = {},
 ) {
     private val mutex = Mutex()
     private val starting = Mutex()
@@ -193,20 +196,37 @@ class Syncer(
         // Asked first: a run that ended before the file was read has its verdicts in it.
         val request = store.value.data.assessing
         val ended = request != null && hasEnded(github, request.runId)
+        if (request != null && !ended) refreshStage(github, request)
         val d = store.value.data
         refreshPipelineFile(github, Paths.ASSESSMENTS, AssessmentsFile.serializer(), ::AssessmentsFile, d.assessments, d.assessmentsEtag) { v, e ->
             store.update { it.copy(data = it.data.copy(assessments = v, assessmentsEtag = e)) }
         }
+        var end: AssessmentRequest? = null
         store.update { s ->
             val saved = s.data.assessments?.runs.orEmpty().map { it.id }.toSet()
             // A failed run can still succeed when the user runs it again on GitHub.
             val failed = s.data.assessmentFailed?.takeIf { it.runId.toString() !in saved }
             val running = s.data.assessing
+            val succeeded = running != null && running.runId.toString() in saved
+            // Set on every try: the update can run more than once.
+            end = running?.takeIf { succeeded || (it == request && ended) }
             when {
-                running != null && running.runId.toString() in saved -> s.copy(data = s.data.copy(assessing = null, assessmentFailed = failed))
-                running != null && running == request && ended -> s.copy(data = s.data.copy(assessing = null, assessmentFailed = running))
-                else -> s.copy(data = s.data.copy(assessmentFailed = failed))
+                end == null -> s.copy(data = s.data.copy(assessmentFailed = failed))
+                succeeded -> s.copy(data = s.data.copy(assessing = null, assessmentFailed = failed))
+                else -> s.copy(data = s.data.copy(assessing = null, assessmentFailed = end))
             }
+        }
+        end?.let(onAssessmentEnd)
+    }
+
+    /** Only for the progress bar, so a problem keeps the last known stage and never stops the sync. */
+    private suspend fun refreshStage(github: GitHubClient, request: AssessmentRequest) {
+        try {
+            val stage = assessmentStage(github.runJobs(request.runId))
+            store.update { if (it.data.assessing == request) it.copy(assessmentStage = stage) else it }
+        } catch (e: Exception) {
+            if (e is kotlinx.coroutines.CancellationException) throw e
+            Log.w(TAG, "assessment progress not read", e)
         }
     }
 
@@ -222,7 +242,7 @@ class Syncer(
     }
 
     /**
-     * Look only for the end of the assessment, without the rest of a sync. A network problem is ignored: the next
+     * Look only at the assessment in progress, without the rest of a sync. A network problem is ignored: the next
      * look, or the next sync, tries again.
      */
     suspend fun checkAssessment() = mutex.withLock {
@@ -247,7 +267,7 @@ class Syncer(
         if (store.value.data.dirty || store.value.syncStatus != SyncStatus.Idle) return "Your saved list could not sync, so nothing was started. Try again."
         try {
             val runId = client(token).startWorkflow(ASSESS_WORKFLOW, mapOf("repos" to repos.joinToString(" "), "rules" to rules.key))
-            store.update { it.copy(data = it.data.copy(assessing = AssessmentRequest(runId, repos.size), assessmentFailed = null)) }
+            store.update { it.copy(data = it.data.copy(assessing = AssessmentRequest(runId, repos.size), assessmentFailed = null), assessmentStage = null) }
             null
         } catch (e: AccessError) {
             Log.w(TAG, "assessment refused", e)

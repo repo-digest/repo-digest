@@ -125,6 +125,7 @@ description: 'Task list for Personal Repo Discovery Digest'
 - [x] T043c [US2] Assess saved repos (FR-021f, FR-021h): `data-repo-template/.github/workflows/assess.yml` and `assess/`, the start panel, the progress line and the verdict preview in `apps/android/app/src/main/kotlin/app/repodigest/ui/Assessment.kt`, and which run waits in `apps/android/domain/src/main/kotlin/app/repodigest/domain/Assessment.kt` (depends on T043a)
 - [x] T043d [US2] Share the JSON export and the verification prompt out, and a chat's reply in (FR-021g), in `MainActivity.kt` and `AppRoot.kt` (depends on T043c)
 - [x] T043e [US2] Bring the web app back in `apps/web`, with T043b and T043c. The user copies the JSON export and the verification prompt there, because the share sheet (FR-021g) is only in the Android app
+- [x] T043f [US2] Show how far an assessment is, and notify when it ends (FR-021i): the rule in `libs/domain/src/assessment-progress.ts` and `AssessmentProgress.kt`, `AssessmentWorker.kt` and `AssessmentNotifications.kt` in the Android app, and `notify.ts` with `sw-notify.js` in the web app (depends on T043c, T043e)
 - [x] T044 [US2] Implement removal: set data-model.md `SavedRepo.removed` and write a skip `Swipe` with `gainAtSkip` from `starGain()` over `snapshots/stars.json` (FR-019a). In `apps/web/src/components/SavedItem.tsx` (depends on T043). The gain is taken as of the repo's latest snapshot, the skip keeps the save swipe's `matchedTags` (none for a brief save, FR-028), and the list offers one-step undo that restores the entry and the earlier swipe. Logic in `libs/domain/src/saved-remove.ts`
 
 **Checkpoint**: US1 and US2 both work on their own.
@@ -233,3 +234,5 @@ US2 (notes, status, removal) → US3 (visible learning) → US4 (briefs). Each o
 - Constrained fields are cited as data-model.md `Entity.field`. The data model is the source of truth for their rules.
 - Commit after each task or logical group.
 - [ ] An assessment is offered again after a reinstall, or on another device, when the user reworded its verdict line in the note (`Assessment.kt`, `waitingRun`). The preview shows the verdict before it replaces anything.
+- [ ] If a newer run judges the same repo while the older verdicts are open, the app still applies the older verdict (`Assessment.tsx`, `AppRoot.kt`). The app offers the newer verdict next, but a repo that the older one dropped stays dropped.
+- [ ] When the web app is open in two tabs, the hidden one shows a notification although the user watches the assessment end in the other (`notify.ts`).

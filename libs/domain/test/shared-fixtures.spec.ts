@@ -13,6 +13,9 @@ import {
   starGain,
   starTrend,
   waitingRun,
+  assessmentProgress,
+  assessmentStage,
+  type RunJob,
   withVerdictNote,
   type AssessmentRun,
   type Repository,
@@ -84,6 +87,7 @@ const RULES: Record<string, (input: never) => unknown> = {
   'waiting-run': (input: {
     runs: AssessmentRun[];
     handledAt: string | null;
+    handled: string[];
     saved: string[];
     notes: Record<string, string>;
   }) => {
@@ -92,7 +96,20 @@ const RULES: Record<string, (input: never) => unknown> = {
       const entry = saved.saved[id];
       if (entry) entry.note = { ...entry.note, value };
     }
-    return waitingRun({ version: 1, runs: input.runs }, input.handledAt, saved);
+    return waitingRun(
+      { version: 1, runs: input.runs },
+      input.handledAt,
+      input.handled,
+      saved,
+    );
+  },
+  'assessment-progress': (input: {
+    jobs: RunJob[] | null;
+    repos: number;
+    now: string;
+  }) => {
+    const stage = input.jobs && assessmentStage(input.jobs);
+    return { stage, ...assessmentProgress(stage, input.repos, input.now) };
   },
   'pick-line': (input: { day: string; id: number; texts: string[] }) =>
     pickVariant(input.texts.length, input.day, input.id, input.texts[0] ?? ''),

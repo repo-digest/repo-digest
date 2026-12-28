@@ -42,8 +42,10 @@ export interface PersistedState {
   assessmentsEtag: string | null;
   assessing: AssessmentRequest | null;
   assessmentFailed: AssessmentRequest | null;
-  /** When the last run that the user applied or discarded here had finished. */
+  /** From older app versions, which kept only a time: every run that finished up to then is handled. */
   assessmentHandledAt: Iso | null;
+  /** The `runKey` of the runs that the user applied or discarded here. */
+  assessmentsHandled: string[];
   /** The user's last choice. */
   assessmentRules: AssessmentRun['rules'];
   /** FR-005b: how many of that digest's extra cards this device has revealed. */

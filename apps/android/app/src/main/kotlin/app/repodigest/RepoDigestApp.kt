@@ -11,6 +11,8 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import app.repodigest.data.AppClock
 import app.repodigest.data.AppStore
+import app.repodigest.data.AssessmentNotifications
+import app.repodigest.data.AssessmentWorker
 import app.repodigest.data.GitHubClient
 import app.repodigest.data.SyncStatus
 import app.repodigest.data.SyncWorker
@@ -50,7 +52,9 @@ class RepoDigestApp : Application() {
         clock = AppClock(this)
         store = AppStore(filesDir, TokenVault(this), clock, scope)
         connectivity = getSystemService(ConnectivityManager::class.java)
-        syncer = Syncer(store, scope, ::client, ::isOnline)
+        syncer = Syncer(store, scope, ::client, ::isOnline) { ended ->
+            if (!isOnScreen) AssessmentNotifications(this).showEnd(ended)
+        }
         store.onLocalChange = syncer::schedule
         topics = TopicCache(this) { clock.now().toEpochMilli() }
         receptionist = ReceptionistState(this, clock)
@@ -69,13 +73,15 @@ class RepoDigestApp : Application() {
                 if (!isOnline()) store.update { it.copy(syncStatus = SyncStatus.Offline) }
             }
         })
-        // While an assessment runs and the app is open, look for its end. Otherwise the next sync finds it.
+        // While an assessment runs, follow it: here when the app is on screen, otherwise in the worker.
         val lifecycle = ProcessLifecycleOwner.get().lifecycle
         scope.launch {
-            store.state.map { it.data.assessing != null }.distinctUntilChanged().collectLatest { assessing ->
-                while (assessing) {
+            store.state.map { s -> s.data.assessing.takeIf { s.token != null } }.distinctUntilChanged().collectLatest { request ->
+                if (request == null) return@collectLatest
+                AssessmentWorker.enqueue(this@RepoDigestApp, request)
+                while (true) {
                     delay(ASSESSMENT_CHECK_MS)
-                    if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) syncer.checkAssessment()
+                    if (isOnScreen) syncer.checkAssessment()
                 }
             }
         }
@@ -85,6 +91,7 @@ class RepoDigestApp : Application() {
             }
 
             override fun onStart(owner: LifecycleOwner) {
+                AssessmentNotifications.clearEnd(this@RepoDigestApp)
                 if (store.value.loaded) scope.launch { syncer.syncNow() }
             }
         })
@@ -93,10 +100,17 @@ class RepoDigestApp : Application() {
     /** Text shared to the app from another one (FR-021g), until the Saved screen takes it. */
     val sharedText = MutableStateFlow<String?>(null)
 
+    /** A notification of an assessment was tapped (FR-021i), until the Saved screen has opened it. */
+    val assessmentTapped = MutableStateFlow(false)
+
+    val isOnScreen: Boolean get() = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+
     fun isOnline(): Boolean = connectivity.getNetworkCapabilities(connectivity.activeNetwork)
         ?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
-}
 
-private const val ASSESSMENT_CHECK_MS = 20_000L
+    companion object {
+        const val ASSESSMENT_CHECK_MS = 10_000L
+    }
+}
 
 val Context.app: RepoDigestApp get() = applicationContext as RepoDigestApp

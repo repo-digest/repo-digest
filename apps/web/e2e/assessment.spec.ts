@@ -1,5 +1,8 @@
 import { expect, test, type Page } from '@playwright/test';
 
+// The full browser: Playwright's lighter headless one refuses every notification.
+test.use({ channel: 'chromium' });
+
 const t0 = '2026-12-01T00:00:00.000Z';
 const RUNS = 'assessments/runs.json';
 
@@ -45,6 +48,8 @@ class FakeGitHub {
   /** Inputs of each started assessment. Its run id is 7000 plus its place, from 1. */
   started: { repos: string; rules: string }[] = [];
   conclusions = new Map<number, string>();
+  /** The jobs of each run, as GitHub lists them. */
+  jobs = new Map<number, object[]>();
   hasWorkflow = true;
   /** Runs before a commit is answered, to act while a sync is under way. */
   duringCommit: (() => Promise<void>) | null = null;
@@ -101,6 +106,8 @@ async function open(page: Page, saved: Record<string, object>) {
       gh.started.push(body.inputs);
       return json({ workflow_run_id: 7000 + gh.started.length });
     }
+    const jobsOf = path.match(/\/actions\/runs\/(\d+)\/jobs$/)?.[1];
+    if (jobsOf) return json({ jobs: gh.jobs.get(Number(jobsOf)) ?? [] });
     const runId = path.match(/\/actions\/runs\/(\d+)$/)?.[1];
     if (runId) {
       const conclusion = gh.conclusions.get(Number(runId)) ?? null;
@@ -244,6 +251,150 @@ test('a failed or refused assessment says so and changes nothing', async ({
   expect(gh.saved(1)?.note.value).toBe('');
 });
 
+test('a running assessment shows how far it is (FR-021i)', async ({ page }) => {
+  const gh = await open(page, two);
+  await start(page);
+  const bar = page.getByRole('progressbar', { name: 'Assessment progress' });
+  const percent = async () => Number(await bar.getAttribute('value'));
+  await expect(page.getByText('Waiting for GitHub to start.')).toBeVisible();
+  const since = await page.evaluate(() => new Date().toISOString());
+  gh.jobs.set(7001, [
+    {
+      name: 'assess',
+      status: 'in_progress',
+      conclusion: null,
+      started_at: since,
+      steps: [{ name: 'Assess', status: 'in_progress', started_at: since }],
+    },
+  ]);
+  await page.clock.runFor(11_000);
+  await expect(page.getByText('Claude is reading the code.')).toBeVisible();
+  const before = await percent();
+  expect(before).toBeGreaterThanOrEqual(14);
+  await page.screenshot({ path: 'test-results/assess-progress.png' });
+  await noOverflow(page);
+  await page.clock.fastForward(60_000);
+  await expect.poll(percent).toBeGreaterThan(before + 15);
+  expect(await percent()).toBeLessThan(80);
+});
+
+test('an assessment that ends in the background notifies (FR-021i)', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['notifications']);
+  const gh = await open(page, two);
+  await page.evaluate(() => navigator.serviceWorker.ready);
+  await start(page);
+  const shown = () =>
+    page.evaluate(async () => {
+      const registration = await navigator.serviceWorker.getRegistration();
+      const all = (await registration?.getNotifications()) ?? [];
+      return all.map((n) => `${n.title} | ${n.body}`);
+    });
+  await page.evaluate(() =>
+    Object.defineProperty(document, 'visibilityState', { get: () => 'hidden' }),
+  );
+  await page.clock.runFor(11_000);
+  expect(await shown()).toEqual([]);
+  gh.write(RUNS, {
+    version: 1,
+    runs: [run('7001', [['acme/rocket', 'Trial', 'Solid']])],
+  });
+  gh.conclusions.set(7001, 'success');
+  await page.clock.runFor(11_000);
+  await expect.poll(shown).toEqual(['1 verdict ready | acme/rocket: Trial']);
+
+  // A tap brings the user to the verdicts, wherever the app was.
+  await page.getByRole('link', { name: 'Tags' }).click();
+  await expect(page).toHaveURL(/#\/tags$/);
+  await context.serviceWorkers()[0]?.evaluate(async () => {
+    const sw = globalThis as unknown as {
+      registration: ServiceWorkerRegistration;
+    };
+    const [notification] = await sw.registration.getNotifications();
+    const Tap = Reflect.get(globalThis, 'NotificationEvent') as new (
+      type: string,
+      init: object,
+    ) => Event;
+    dispatchEvent(new Tap('notificationclick', { notification }));
+  });
+  await expect(page).toHaveURL(/#\/saved$/);
+  await expect.poll(shown).toEqual([]);
+});
+
+test('a new assessment is offered before older ones that still wait', async ({
+  page,
+}) => {
+  const gh = await open(page, two);
+  const older = run(
+    '1',
+    [['acme/drill', 'Trial', 'Old request']],
+    '2026-12-14T00:00:00.000Z',
+  );
+  gh.write(RUNS, { version: 1, runs: [older] });
+  await page.reload();
+  await expect(button(page, '1 verdict ready')).toBeVisible();
+
+  await page.getByRole('checkbox', { name: 'Select acme/rocket' }).check();
+  await button(page, 'Assess').click();
+  await button(page, 'Assess 1 repo').click();
+  await expect(page.getByText('Assessing 1 repo.')).toBeVisible();
+  expect(gh.started[0]?.repos).toBe('acme/rocket');
+  gh.write(RUNS, {
+    version: 1,
+    runs: [older, run('7001', [['acme/rocket', 'Adopt', 'New request']])],
+  });
+  gh.conclusions.set(7001, 'success');
+  await page.clock.runFor(21_000);
+
+  const panel = page.getByRole('region', { name: 'Assessment verdicts' });
+  await button(page, '1 verdict ready').click();
+  await expect(panel).toContainText('New request');
+  await expect(panel).not.toContainText('Old request');
+  await button(page, 'Apply 1 verdict').click();
+
+  // Handling the new run does not lose the older one, also not over a reload.
+  await page.reload();
+  await button(page, '1 verdict ready').click();
+  await expect(panel).toContainText('Old request');
+  await button(page, 'Discard').click();
+  await expect(button(page, 'Last assessment')).toBeVisible();
+  await page.reload();
+  await expect(button(page, 'Last assessment')).toBeVisible();
+});
+
+test('a run that finishes meanwhile does not replace the open verdicts', async ({
+  page,
+}) => {
+  const gh = await open(page, two);
+  const older = run(
+    '1',
+    [['acme/drill', 'Trial', 'Being read']],
+    '2026-12-14T00:00:00.000Z',
+  );
+  const newer = run('2', [['acme/rocket', 'Skip', 'Not seen yet']]);
+  gh.write(RUNS, { version: 1, runs: [older] });
+  await page.reload();
+  const panel = page.getByRole('region', { name: 'Assessment verdicts' });
+  await button(page, '1 verdict ready').click();
+  await expect(panel).toContainText('Being read');
+
+  gh.write(RUNS, { version: 1, runs: [older, newer] });
+  const read = page.waitForResponse((r) => r.url().includes(RUNS));
+  await page.evaluate(() => window.dispatchEvent(new Event('online')));
+  await read;
+  await page.clock.runFor(1000);
+  await button(page, 'Apply 1 verdict').click();
+  await page.clock.runFor(6000);
+  await expect
+    .poll(() => gh.saved(2)?.note.value)
+    .toBe('Verdict: Trial - Being read');
+  expect(gh.saved(1)?.status.value).toBe('to-try');
+  await button(page, '1 verdict ready').click();
+  await expect(panel).toContainText('Not seen yet');
+});
+
 test('an edit just before Assess does not look like a failed sync', async ({
   page,
 }) => {
@@ -254,7 +405,7 @@ test('an edit just before Assess does not look like a failed sync', async ({
     .fill('mine');
   await button(page, 'Save note').click();
   // The edit's own delayed sync comes due while the one that Assess waits for is still running.
-  gh.duringCommit = () => page.clock.runFor(6000);
+  gh.duringCommit = () => page.clock.fastForward(6000); // runFor replays every frame, too slow here
   await start(page);
   expect(gh.started).toHaveLength(1);
 });

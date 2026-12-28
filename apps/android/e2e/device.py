@@ -270,13 +270,16 @@ def require_emulator() -> None:
                            "Set it, for example ANDROID_SERIAL=emulator-5554.")
 
 
-def fresh_start(now: str = "2026-12-15T01:00:00Z", token: str | None = None) -> None:
+def fresh_start(now: str = "2026-12-15T01:00:00Z", token: str | None = None, notifications: bool = True) -> None:
     """Clean install state, pointed at the fake GitHub, at a fixed time (09:00 in Singapore).
 
     With a token, the app is already set up: the token is stored and the data repo synced before it opens.
+    Without notifications, the app has to ask for them, as on a new phone.
     """
     require_emulator()
     adb("shell", "pm", "clear", PKG)
+    if notifications:
+        adb("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
     # The emulator's alias for the host's loopback: unlike `adb reverse`, it survives adb reconnecting.
     debug(api=f"http://10.0.2.2:{PORT}", now=now, **({"token": token, "sync": "now"} if token else {}))
     launch()
@@ -296,6 +299,23 @@ def share_text(text: str) -> None:
     quoted = "'" + text.replace("'", "'\\''") + "'"
     adb("shell", "am", "start", "-a", "android.intent.action.SEND", "-t", "text/plain", "-n", f"{PKG}/.MainActivity",
         "--es", "android.intent.extra.TEXT", quoted)
+
+
+def notifications() -> str:
+    """The texts of this app's notifications, one line each, e.g. `title | text | 34`."""
+    dump = adb("shell", "dumpsys notification --noredact")
+    shown = []
+    for record in re.split(r"(?=NotificationRecord\()", dump.split("Notification List:")[-1].split("mArchive")[0])[1:]:
+        if f"pkg={PKG} " not in record:
+            continue
+        value = lambda key: (re.search(rf"android\.{key}=\w+ \((.*?)\)\n", record, re.S) or ["", ""])[1]
+        shown.append(" | ".join(value(k) for k in ("title", "text", "progress")))
+    return "\n".join(shown)
+
+
+def open_notification(pattern: str) -> None:
+    adb("shell", "cmd", "statusbar", "expand-notifications")
+    tap(pattern)
 
 
 def top_activity() -> str:

@@ -17,9 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -31,16 +34,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import app.repodigest.domain.AssessmentRun
+import app.repodigest.domain.AssessmentStage
 import app.repodigest.domain.MAX_ASSESSED_REPOS
 import app.repodigest.domain.Rules
 import app.repodigest.domain.VerdictPlan
+import app.repodigest.domain.assessmentProgress
+import kotlinx.coroutines.delay
+import java.time.Instant
 
 fun plural(n: Int, one: String) = "$n ${if (n == 1) one else one + "s"}"
 
 /** Where the latest assessment stands, for the line above the list. */
 sealed interface AssessmentStatus {
     data object None : AssessmentStatus
-    data class Running(val repos: Int) : AssessmentStatus
+    data class Running(val repos: Int, val stage: AssessmentStage?) : AssessmentStatus
     data object Failed : AssessmentStatus
     data class Ready(val verdicts: Int) : AssessmentStatus
     /** Nothing is waiting, but the last run's report and verification prompt can still be opened. */
@@ -48,10 +55,10 @@ sealed interface AssessmentStatus {
 }
 
 @Composable
-fun AssessmentLine(status: AssessmentStatus, onOpen: () -> Unit, onOpenRun: () -> Unit, onDismiss: () -> Unit) {
+fun AssessmentLine(status: AssessmentStatus, now: () -> Instant, onOpen: () -> Unit, onOpenRun: () -> Unit, onDismiss: () -> Unit) {
     when (status) {
         AssessmentStatus.None -> Unit
-        is AssessmentStatus.Running -> StatusText("Assessing ${plural(status.repos, "repo")}. This takes a few minutes, and you can close the app.")
+        is AssessmentStatus.Running -> RunningAssessment(status, now)
         AssessmentStatus.Failed -> {
             StatusText("The assessment failed. Nothing changed in your list.")
             Row {
@@ -65,6 +72,25 @@ fun AssessmentLine(status: AssessmentStatus, onOpen: () -> Unit, onOpenRun: () -
         }
         AssessmentStatus.Handled -> LinkButton("Last assessment", onOpen, color = Guild.gold300)
     }
+}
+
+/** FR-021i: a bar with GitHub's own steps. In between, it moves by the time that such a run usually takes. */
+@Composable
+private fun RunningAssessment(status: AssessmentStatus.Running, now: () -> Instant) {
+    val at by produceState(now()) {
+        while (true) {
+            delay(1000)
+            value = now()
+        }
+    }
+    val progress = assessmentProgress(status.stage, status.repos, at)
+    StatusText("Assessing ${plural(status.repos, "repo")}. You can leave the app.")
+    LinearProgressIndicator(
+        { progress.percent / 100f },
+        Modifier.padding(top = 8.dp).fillMaxWidth().height(10.dp).semantics { contentDescription = "Assessment progress" },
+        color = Guild.gold400, trackColor = Guild.wood950, gapSize = 0.dp, drawStopIndicator = {},
+    )
+    StatusText(progress.text)
 }
 
 @Composable

@@ -233,8 +233,9 @@ test('with the Live2D files present, Mao is on duty, animated and credited', asy
   await expect(stage.locator('canvas')).toBeVisible();
   // She's alive: two frames a moment apart differ (breathing, blinking, hair physics).
   const first = await stage.screenshot();
-  await page.waitForTimeout(700);
-  expect((await stage.screenshot()).equals(first)).toBe(false);
+  await expect
+    .poll(async () => (await stage.screenshot()).equals(first))
+    .toBe(false);
 
   await page.getByRole('link', { name: 'Tags' }).click();
   await expect(page.locator('.credit')).toContainText(

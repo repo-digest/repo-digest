@@ -1,11 +1,15 @@
 package app.repodigest.ui
 
+import android.Manifest
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
+import android.os.Build
 import android.provider.Settings
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
@@ -33,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -164,6 +169,8 @@ private fun ColumnScope.MainScreens(app: RepoDigestApp, state: AppState, topics:
     val context = LocalContext.current
     val shared by app.sharedText.collectAsStateWithLifecycle()
     LaunchedEffect(shared) { if (shared != null) tab = Tab.Saved }
+    val tapped by app.assessmentTapped.collectAsStateWithLifecycle()
+    LaunchedEffect(tapped) { if (tapped) tab = Tab.Saved }
     LaunchedEffect(state.syncStatus) {
         when (state.syncStatus) {
             SyncStatus.Offline -> app.receptionist.say(Lines.offline())
@@ -301,11 +308,29 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
         openPanel = SavedPanel.PasteVerdicts
         notice = null
     }
-    val waiting = waitingRun(d.assessments, d.assessmentHandledAt, d.saved)
+    val waiting = waitingRun(d.assessments, d.assessmentHandledAt, d.assessmentsHandled, d.saved)
     val run = waiting ?: d.assessments?.runs?.lastOrNull()
     val runPlan = run?.plan(d.saved)
+    // A tap on a notification opens the newest verdicts, also when older ones are open. For a run that failed or still
+    // runs, it shows the line that says so: verdicts that wait from an earlier run are not the answer.
+    var taps by remember { mutableIntStateOf(0) }
+    val tapped by app.assessmentTapped.collectAsStateWithLifecycle()
+    LaunchedEffect(tapped) {
+        if (!tapped) return@LaunchedEffect
+        app.assessmentTapped.value = false
+        val ready = waiting != null && d.assessing == null && d.assessmentFailed == null
+        if (ready) taps++
+        if (ready || openPanel == SavedPanel.Assessment) {
+            openPanel = SavedPanel.Assessment.takeIf { ready }
+            notice = null
+        }
+    }
+    // Asked when it is of use: the first time that an assessment starts.
+    val askToNotify = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    // The run that was opened: one that finishes meanwhile must not take its place under the user's finger.
+    val opened = remember(openPanel, run == null, taps) { run?.let { it to (waiting != null) } }
     val assessment = when {
-        d.assessing != null -> AssessmentStatus.Running(d.assessing.repos)
+        d.assessing != null -> AssessmentStatus.Running(d.assessing.repos, state.assessmentStage)
         d.assessmentFailed != null -> AssessmentStatus.Failed
         waiting != null && runPlan != null -> AssessmentStatus.Ready(runPlan.matched.size)
         run != null -> AssessmentStatus.Handled
@@ -314,7 +339,7 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
     val filter = filterName?.let(Status::valueOf)
     // Again when the list stops or starts being empty, so she never calls a filled ledger empty.
     LaunchedEffect(all.isEmpty()) { app.receptionist.say(Lines.saved(all.size, all.count { !it.reviewed })) }
-    val ui = SavedUi(all, filter, selected.toSet(), notice, openPanel, assessment)
+    val ui = SavedUi(all, filter, selected.toSet(), notice, openPanel, assessment, app.clock::now)
     val pickedJson = { evaluationExportJson(evaluationExport(ui.picked.map { SavedRow(it.entry, it.trend) }, d.profile.activeTags, app.clock.nowIso())) }
     SavedScreen(
         ui,
@@ -375,6 +400,7 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
                 val picked = ui.picked
                 starting = true
                 startError = null
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) askToNotify.launch(Manifest.permission.POST_NOTIFICATIONS)
                 // In the app's scope: leaving this screen must not stop a run between GitHub's answer and the store.
                 app.scope.launch {
                     try {
@@ -388,21 +414,22 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
                     }
                 }
             }) { openPanel = null }
-            SavedPanel.Assessment -> if (run != null && runPlan != null) {
+            SavedPanel.Assessment -> opened?.let { (shown, isWaiting) ->
+                val plan = shown.plan(d.saved)
                 val handled = { text: String ->
-                    app.store.assessmentHandled(run)
+                    app.store.assessmentHandled(shown)
                     openPanel = null
                     notice = Notice(text)
                 }
                 AssessedVerdicts(
-                    run, runPlan, waiting != null,
-                    onReport = { open("https://github.com/${BuildConfig.DATA_REPO}/blob/main/${Paths.report(run.id)}") },
-                    onShareHandoff = { share(context, "Verification prompt", run.handoff) },
+                    shown, plan, isWaiting,
+                    onReport = { open("https://github.com/${BuildConfig.DATA_REPO}/blob/main/${Paths.report(shown.id)}") },
+                    onShareHandoff = { share(context, "Verification prompt", shown.handoff) },
                     onApply = {
-                        app.store.editSavedRepos(runPlan.edits)
-                        handled("Applied ${plural(runPlan.matched.size, "verdict")}.")
+                        app.store.editSavedRepos(plan.edits)
+                        handled("Applied ${plural(plan.matched.size, "verdict")}.")
                     },
-                    onDiscard = { handled("Discarded ${plural(runPlan.matched.size, "verdict")}.") },
+                    onDiscard = { handled("Discarded ${plural(plan.matched.size, "verdict")}.") },
                     onClose = { openPanel = null },
                 )
             }

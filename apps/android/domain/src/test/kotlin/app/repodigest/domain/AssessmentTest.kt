@@ -16,33 +16,40 @@ class AssessmentTest {
     private val file = AssessmentsFile(runs = listOf(first, second))
 
     @Test
-    fun `runs wait in the order they finished, until each is handled`() {
-        assertEquals(first, waitingRun(file, null, saved))
-        assertEquals(second, waitingRun(file, T1, saved))
-        assertNull(waitingRun(file, T2, saved))
-        assertNull(waitingRun(null, null, saved))
+    fun `the newest run comes first, and each waits until it is handled`() {
+        assertEquals(second, waitingRun(file, null, emptyList(), saved))
+        assertEquals(first, waitingRun(file, null, listOf(second.key), saved))
+        assertEquals(second, waitingRun(file, null, listOf(first.key), saved))
+        assertNull(waitingRun(file, null, listOf(first.key, second.key), saved))
+        // Repeated on GitHub: the same id with new verdicts.
+        assertEquals(second, waitingRun(file, null, listOf(first.key, "11@$T1"), saved))
+        // A time from an older app version covers every run up to it.
+        assertEquals(second, waitingRun(file, T1, emptyList(), saved))
+        assertNull(waitingRun(file, T1, listOf(second.key), saved))
+        assertNull(waitingRun(file, T2, emptyList(), saved))
+        assertNull(waitingRun(null, null, emptyList(), saved))
     }
 
     @Test
     fun `a run that another device applied is not waiting`() {
         val applied = editSaved(saved, second.plan(saved).edits, T2)!!
-        assertNull(waitingRun(AssessmentsFile(runs = listOf(second)), null, applied))
+        assertNull(waitingRun(AssessmentsFile(runs = listOf(second)), null, emptyList(), applied))
     }
 
     @Test
     fun `a verdict on a repo that a later run judged again is not offered`() {
-        assertEquals(both, waitingRun(AssessmentsFile(runs = listOf(first, both)), null, saved))
+        assertEquals(both, waitingRun(AssessmentsFile(runs = listOf(first, both)), null, emptyList(), saved))
         val older = run("9", T1, 1L to Verdict.Trial, 2L to Verdict.Adopt)
         val redone = AssessmentsFile(runs = listOf(older, second))
-        assertEquals(listOf("acme/repo1"), waitingRun(redone, null, saved)?.verdicts?.map { it.name })
+        assertEquals(listOf("acme/repo1"), waitingRun(redone, null, listOf(second.key), saved)?.verdicts?.map { it.name })
         // Also not on a device that never handled a run, after another one applied both.
         val applied = editSaved(saved, first.plan(saved).edits + both.plan(saved).edits, T2)!!
-        assertNull(waitingRun(AssessmentsFile(runs = listOf(first, both)), null, applied))
+        assertNull(waitingRun(AssessmentsFile(runs = listOf(first, both)), null, emptyList(), applied))
     }
 
     @Test
     fun `a run for repos that left the list is not waiting`() {
-        assertNull(waitingRun(AssessmentsFile(runs = listOf(run("12", T2, 9L to Verdict.Adopt))), null, saved))
+        assertNull(waitingRun(AssessmentsFile(runs = listOf(run("12", T2, 9L to Verdict.Adopt))), null, emptyList(), saved))
     }
 
     @Test

@@ -46,6 +46,7 @@ class FakeGitHub:
     inputs: list[dict[str, str]] = field(default_factory=list)  # of each dispatch that asked for its run id
     workflows: set[str] = field(default_factory=set)
     conclusions: dict[str, str] = field(default_factory=dict)  # run id -> how it ended; absent while it runs
+    jobs: dict[str, list] = field(default_factory=dict)  # run id -> its jobs, as GitHub lists them
     revoked: bool = False
     down: bool = False
     lock: threading.Lock = field(default_factory=threading.Lock)
@@ -64,6 +65,7 @@ class FakeGitHub:
             self.inputs.clear()
             self.workflows = {"digest.yml", "assess.yml"}
             self.conclusions = {}
+            self.jobs = {}
             self.revoked = False
             self.down = False
 
@@ -207,6 +209,9 @@ def handler_for(gh: FakeGitHub):
                     return self.send(204)
                 gh.inputs.append(b["inputs"])
                 return self.send(200, {"workflow_run_id": 7000 + len(gh.inputs), "run_url": "", "html_url": ""})
+            m = re.fullmatch(r"/actions/runs/(\d+)/jobs", rest)
+            if m and method == "GET":
+                return self.send(200, {"jobs": gh.jobs.get(m[1], [])})
             m = re.fullmatch(r"/actions/runs/(\d+)", rest)
             if m and method == "GET":
                 end = gh.conclusions.get(m[1])

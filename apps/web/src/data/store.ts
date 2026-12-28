@@ -4,6 +4,7 @@ import {
   emptyProfile,
   emptySaved,
   emptySwipes,
+  type AssessmentStage,
   type Iso,
 } from '@repo-digest/domain';
 import { loadPersisted, savePersisted, type PersistedState } from './outbox';
@@ -16,6 +17,8 @@ export interface AppState extends PersistedState {
   syncStatus: SyncStatus;
   syncError: string | null;
   lastSyncedAt: Iso | null;
+  /** FR-021i: how far the assessment in progress is. Null until GitHub was asked. */
+  assessmentStage: AssessmentStage | null;
   /** Bumped on every local change, so sync can tell whether edits happened while it ran. */
   localVersion: number;
 }
@@ -38,6 +41,7 @@ let state: AppState = {
   assessing: null,
   assessmentFailed: null,
   assessmentHandledAt: null,
+  assessmentsHandled: [],
   assessmentRules: 'work',
   revealedExtra: null,
   lastDispatchDate: null,
@@ -45,6 +49,7 @@ let state: AppState = {
   syncStatus: 'idle',
   syncError: null,
   lastSyncedAt: null,
+  assessmentStage: null,
   localVersion: 0,
 };
 
@@ -74,6 +79,7 @@ export function setState(patch: Partial<AppState>): void {
     assessing: state.assessing,
     assessmentFailed: state.assessmentFailed,
     assessmentHandledAt: state.assessmentHandledAt,
+    assessmentsHandled: state.assessmentsHandled,
     assessmentRules: state.assessmentRules,
     revealedExtra: state.revealedExtra,
     lastDispatchDate: state.lastDispatchDate,
