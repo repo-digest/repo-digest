@@ -1,0 +1,489 @@
+{
+  "cases": [
+    {
+      "input": {
+        "runs": [],
+        "handledAt": null,
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {}
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "10",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 10"
+              }
+            ]
+          },
+          {
+            "id": "11",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Watch",
+                "reason": "Because 11"
+              }
+            ]
+          }
+        ],
+        "handledAt": null,
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {}
+      },
+      "expected": {
+        "id": "10",
+        "finishedAt": "2026-12-14T00:00:00.000Z",
+        "rules": "work",
+        "handoff": "Verify",
+        "verdicts": [
+          {
+            "name": "acme/rocket",
+            "commit": "c1",
+            "verdict": "Trial",
+            "reason": "Because 10"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "10",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 10"
+              }
+            ]
+          },
+          {
+            "id": "11",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Watch",
+                "reason": "Because 11"
+              }
+            ]
+          }
+        ],
+        "handledAt": "2026-12-14T00:00:00.000Z",
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {}
+      },
+      "expected": {
+        "id": "11",
+        "finishedAt": "2026-12-15T00:00:00.000Z",
+        "rules": "work",
+        "handoff": "Verify",
+        "verdicts": [
+          {
+            "name": "acme/drill",
+            "commit": "c1",
+            "verdict": "Watch",
+            "reason": "Because 11"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "10",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 10"
+              }
+            ]
+          },
+          {
+            "id": "11",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Watch",
+                "reason": "Because 11"
+              }
+            ]
+          }
+        ],
+        "handledAt": "2026-12-15T00:00:00.000Z",
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {}
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "10",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 10"
+              }
+            ]
+          },
+          {
+            "id": "12",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Skip",
+                "reason": "Because 12"
+              },
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Watch",
+                "reason": "Because 12"
+              }
+            ]
+          }
+        ],
+        "handledAt": null,
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {}
+      },
+      "expected": {
+        "id": "12",
+        "finishedAt": "2026-12-15T00:00:00.000Z",
+        "rules": "work",
+        "handoff": "Verify",
+        "verdicts": [
+          {
+            "name": "acme/rocket",
+            "commit": "c1",
+            "verdict": "Skip",
+            "reason": "Because 12"
+          },
+          {
+            "name": "acme/drill",
+            "commit": "c1",
+            "verdict": "Watch",
+            "reason": "Because 12"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "9",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 9"
+              },
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Adopt",
+                "reason": "Because 9"
+              }
+            ]
+          },
+          {
+            "id": "11",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Watch",
+                "reason": "Because 11"
+              }
+            ]
+          }
+        ],
+        "handledAt": null,
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {}
+      },
+      "expected": {
+        "id": "9",
+        "finishedAt": "2026-12-14T00:00:00.000Z",
+        "rules": "work",
+        "handoff": "Verify",
+        "verdicts": [
+          {
+            "name": "acme/rocket",
+            "commit": "c1",
+            "verdict": "Trial",
+            "reason": "Because 9"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "11",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Watch",
+                "reason": "Because 11"
+              }
+            ]
+          }
+        ],
+        "handledAt": null,
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {
+          "2": "Verdict: Watch - Because 11\nmine"
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "10",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 10"
+              }
+            ]
+          },
+          {
+            "id": "12",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Skip",
+                "reason": "Because 12"
+              },
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Watch",
+                "reason": "Because 12"
+              }
+            ]
+          }
+        ],
+        "handledAt": null,
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {
+          "1": "Verdict: Skip - Because 12",
+          "2": "Verdict: Watch - Because 12"
+        }
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "10",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 10"
+              }
+            ]
+          }
+        ],
+        "handledAt": null,
+        "saved": [
+          "other/thing"
+        ],
+        "notes": {}
+      },
+      "expected": null
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "13",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "ACME/Rocket",
+                "commit": "c1",
+                "verdict": "Adopt",
+                "reason": "Because 13"
+              }
+            ]
+          }
+        ],
+        "handledAt": null,
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ],
+        "notes": {}
+      },
+      "expected": {
+        "id": "13",
+        "finishedAt": "2026-12-14T00:00:00.000Z",
+        "rules": "work",
+        "handoff": "Verify",
+        "verdicts": [
+          {
+            "name": "ACME/Rocket",
+            "commit": "c1",
+            "verdict": "Adopt",
+            "reason": "Because 13"
+          }
+        ]
+      }
+    },
+    {
+      "input": {
+        "runs": [
+          {
+            "id": "14",
+            "finishedAt": "2026-12-14T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "acme/rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 14"
+              }
+            ]
+          },
+          {
+            "id": "15",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "Verify",
+            "verdicts": [
+              {
+                "name": "ACME/Rocket",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "Because 15"
+              }
+            ]
+          }
+        ],
+        "handledAt": null,
+        "saved": [
+          "acme/rocket"
+        ],
+        "notes": {}
+      },
+      "expected": {
+        "id": "14",
+        "finishedAt": "2026-12-14T00:00:00.000Z",
+        "rules": "work",
+        "handoff": "Verify",
+        "verdicts": [
+          {
+            "name": "acme/rocket",
+            "commit": "c1",
+            "verdict": "Trial",
+            "reason": "Because 14"
+          }
+        ]
+      }
+    }
+  ]
+}

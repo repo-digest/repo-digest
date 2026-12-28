@@ -128,6 +128,42 @@
         ],
         "edits": {}
       }
+    },
+    {
+      "input": {
+        "text": "| name | verdict | reason |\n|---|---|---|\n| acme/rocket | Trial | First look |\n| acme/drill | Watch | Young |\n| acme/rocket | Adopt | Second look |",
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ]
+      },
+      "expected": {
+        "matched": [
+          {
+            "name": "acme/drill",
+            "verdict": "Watch",
+            "reason": "Young",
+            "repoId": 2
+          },
+          {
+            "name": "acme/rocket",
+            "verdict": "Adopt",
+            "reason": "Second look",
+            "repoId": 1
+          }
+        ],
+        "unknown": [],
+        "edits": {
+          "1": {
+            "note": "Verdict: Adopt - Second look",
+            "reviewed": true
+          },
+          "2": {
+            "note": "Verdict: Watch - Young",
+            "reviewed": true
+          }
+        }
+      }
     }
   ]
 }

@@ -1,4 +1,4 @@
-// Data repo file contract (contracts/data-repo-files.md). Shared by the pipeline and, through libs/domain/fixtures, the Android app.
+// Data repo file contract (contracts/data-repo-files.md). Shared by the pipeline, the web app and, through libs/domain/fixtures, the Android app.
 export type Iso = string; // ISO 8601 UTC, always produced by Date#toISOString
 export type DigestDate = string; // YYYY-MM-DD, Asia/Singapore
 export type RepoId = number; // GitHub databaseId
@@ -174,6 +174,7 @@ export const PATHS = {
   stars: 'snapshots/stars.json',
   repoStatus: 'meta/repo-status.json',
   assessments: 'assessments/runs.json',
+  report: (runId: string) => `assessments/${runId}.md`,
   digest: (date: DigestDate) => `digests/${date}.json`,
   matchResult: (briefId: string) => `briefs/results/${briefId}.json`,
 } as const;
@@ -183,6 +184,10 @@ export const emptySwipes = (): SwipesFile => ({ version: 1, swipes: {} });
 export const emptySaved = (): SavedFile => ({ version: 1, saved: {} });
 export const emptyBriefs = (): BriefsFile => ({ version: 1, briefs: {} });
 export const emptyStars = (): StarsFile => ({ version: 1, repos: {} });
+export const emptyAssessments = (): AssessmentsFile => ({
+  version: 1,
+  runs: [],
+});
 export const emptyRepoStatus = (): RepoStatusFile => ({
   version: 1,
   repos: {},

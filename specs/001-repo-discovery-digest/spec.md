@@ -1,7 +1,8 @@
 # Feature Specification: Personal Repo Discovery Digest
 
-> **Platform change (2026-12-16):** the PWA was retired for a native Android app in `apps/android` (Kotlin, Jetpack Compose).
-> Where this document says PWA, web app or browser, read the Android app; the data repo contract and the pipeline are unchanged.
+> **Platforms:** a native Android app in `apps/android` replaced the web app on 2026-12-16.
+> The web app in `apps/web` returned on 2026-12-28, and the user can use either one.
+> Where this document says PWA, web app or browser, read both apps.
 
 **Feature Branch**: `001-repo-discovery-digest`
 
@@ -188,6 +189,7 @@ Each match can be saved like a digest card.
   When several runs wait, the app offers them in the order they finished, without the verdicts on repositories that a later run judged again.
 - **FR-021g**: Users MUST be able to share the JSON export (FR-021c) and an assessment's verification prompt to another app.
   Text that another app shares to repo-digest MUST open in the verdict preview (FR-021d).
+  This applies to the Android app. In the web app the user copies and pastes instead.
 - **FR-021h**: An assessment MUST use only the Claude token stored in that user's own data repo.
   The app, its public repo and its releases MUST NOT contain or ask for a Claude token.
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
@@ -245,5 +247,5 @@ Each match can be saved like a digest card.
 - **Success tracking**: SC-001 and SC-002 are checked by hand from the sync history (days with activity, saves per week). The app adds no tracking feature.
 - **Source access**: The listed sources stay reachable without payment, and their terms allow personal, low-volume reading. Trendshift's paid API is not used.
 - **No AI in v1**: Summaries and fit come from repository data and rules, not an LLM. Optional LLM summaries may come in a later version. The one exception is the optional assessment of saved repositories (FR-021f), which the user starts.
-- **Out of scope for v1**: Verifying repository claims or running repository code, Reddit and other sources, push notifications, native mobile apps, and multiple users.
+- **Out of scope for v1**: Verifying repository claims or running repository code, Reddit and other sources, push notifications, and multiple users.
 - **Platform**: An installable web app on phone and laptop meets the "easily accessible" goal.

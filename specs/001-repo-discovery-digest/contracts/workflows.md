@@ -63,13 +63,13 @@ Anyone who can push to a data repo can use its secret, so do not add collaborato
 
 ## App repo (`<org>/repo-digest`, public)
 
-| Workflow               | Trigger           | Does                                                            |
-| ---------------------- | ----------------- | --------------------------------------------------------------- |
-| `ci.yml`               | push, PR          | `nx affected -t lint typecheck test`                            |
-| `pages.yml`            | push to `main`    | build `apps/web` → deploy to GitHub Pages                       |
-| `release-pipeline.yml` | tag `pipeline-v*` | `nx run pipeline:bundle` → attach `pipeline.mjs` to the release |
+| Workflow               | Trigger                                             | Does                                                             |
+| ---------------------- | --------------------------------------------------- | ---------------------------------------------------------------- |
+| `ci.yml`               | push, PR                                            | `nx affected -t lint typecheck test e2e`, and the Android checks |
+| `pages.yml`            | push to `main` that changes the web app, or by hand | build `apps/web` → deploy to GitHub Pages                        |
+| `release-pipeline.yml` | tag `pipeline-v*`                                   | `nx run pipeline:bundle` → attach `pipeline.mjs` to the release  |
 
-## Calls from the PWA
+## Calls from the apps
 
 **Find matches**:
 
@@ -80,14 +80,14 @@ POST /repos/{owner}/repo-digest-data/actions/workflows/match.yml/dispatches
 
 The PWA polls `briefs/results/<briefId>.json` until `requestedAt` matches the value it sent.
 
-**Digest fallback** (R2). The PWA dispatches `digest.yml` only when all of these hold:
+**Digest fallback** (R2). Each app dispatches `digest.yml` only when all of these hold:
 
 - today's digest is missing,
 - it's after 07:30 Singapore time,
 - `GET …/actions/workflows/digest.yml/runs?status=queued` and `?status=in_progress` both return no runs, and
 - this device hasn't already dispatched today.
 
-## Calls from the Android app
+## Assessment calls from both apps
 
 **Assess** (FR-021f). The app syncs first, because the workflow reads the saved list:
 

@@ -1,7 +1,8 @@
 # Implementation Plan: Personal Repo Discovery Digest
 
-> **Platform change (2026-12-16):** the PWA was retired for a native Android app in `apps/android` (Kotlin, Jetpack Compose).
-> Where this document says PWA, web app or browser, read the Android app; the data repo contract and the pipeline are unchanged.
+> **Platforms:** a native Android app in `apps/android` replaced the web app on 2026-12-16.
+> The web app in `apps/web` returned on 2026-12-28, and the user can use either one.
+> Where this document says PWA, web app or browser, read both apps.
 
 **Branch**: `001-repo-discovery-digest` | **Date**: 2026-12-13 (revised after independent review) | **Spec**: [spec.md](./spec.md)
 
@@ -78,6 +79,7 @@ Two repos, both owned by a dedicated free GitHub org such as `<you>-digest`, so 
 
 ```text
 apps/
+├── android/                     # Kotlin, Jetpack Compose: `domain` mirrors libs/domain, `app` is the UI
 ├── web/                         # React + Vite PWA
 │   └── src/
 │       ├── screens/             # Setup, Today, Saved, Briefs, Settings
@@ -102,6 +104,9 @@ libs/
         ├── star-gain.ts         # the one gain function (R10)
         ├── weights.ts           # derived weight (R11)
         ├── score.ts             # ranking + wildcard (R10)
+        ├── verdicts.ts          # FR-021d
+        ├── saved-add.ts         # FR-021e
+        ├── assessment.ts        # FR-021f
         ├── resurface.ts         # FR-007 (R12)
         ├── summary.ts           # About → README sentence → "No description"
         └── merge.ts             # LWW per field + tombstones (R13)

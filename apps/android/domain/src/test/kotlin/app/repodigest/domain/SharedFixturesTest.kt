@@ -103,6 +103,15 @@ class SharedFixturesTest {
                 }
             } ?: JsonNull
         },
+        "waiting-run" to { input ->
+            val notes = input.jsonObject.getValue("notes").jsonObject
+            val saved = savedOf(input.strings("saved")).let { file ->
+                file.copy(saved = file.saved.mapValues { (id, e) -> notes[id]?.let { e.copy(note = e.note.copy(value = it.jsonPrimitive.content)) } ?: e })
+            }
+            val runs = DataJson.decodeFromJsonElement(ListSerializer(AssessmentRun.serializer()), input.jsonObject.getValue("runs"))
+            val handledAt = (input.jsonObject.getValue("handledAt") as? JsonPrimitive)?.takeIf { it.isString }?.content
+            waitingRun(AssessmentsFile(runs = runs), handledAt, saved)?.let { DataJson.encodeToJsonElement(AssessmentRun.serializer(), it) } ?: JsonNull
+        },
         "pick-line" to { input ->
             val texts = input.strings("texts")
             val lines = texts.map { Line(it, Mood.Smile) }

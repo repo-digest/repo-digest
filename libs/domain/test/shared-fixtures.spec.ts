@@ -12,7 +12,9 @@ import {
   stableStringify,
   starGain,
   starTrend,
+  waitingRun,
   withVerdictNote,
+  type AssessmentRun,
   type Repository,
   type SavedFile,
   type SavedState,
@@ -79,6 +81,19 @@ const RULES: Record<string, (input: never) => unknown> = {
   'repo-url': (input: { text: string }) => parseRepoUrl(input.text),
   'saved-add': (input: { state: SavedState; repo: Repository; now: string }) =>
     addSaved(input.state, input.repo, input.now),
+  'waiting-run': (input: {
+    runs: AssessmentRun[];
+    handledAt: string | null;
+    saved: string[];
+    notes: Record<string, string>;
+  }) => {
+    const saved = savedOf(input.saved);
+    for (const [id, value] of Object.entries(input.notes)) {
+      const entry = saved.saved[id];
+      if (entry) entry.note = { ...entry.note, value };
+    }
+    return waitingRun({ version: 1, runs: input.runs }, input.handledAt, saved);
+  },
   'pick-line': (input: { day: string; id: number; texts: string[] }) =>
     pickVariant(input.texts.length, input.day, input.id, input.texts[0] ?? ''),
 };

@@ -8,7 +8,9 @@
 
 ## Deploying
 
-- The app is the Android app in `apps/android` (Kotlin, `app.repodigest`); nothing is deployed on push.
+- There are two apps over the same data repo: the Android app in `apps/android` (Kotlin, `app.repodigest`) and the web app in `apps/web` (React).
+- Pushing `main` publishes the web app (`pages.yml`) when `apps/web`, `libs/domain/src` or the lockfile changed. The Tags screen shows the commit that a device runs.
+- The Android app is not deployed on push.
   Build, test and install steps, including on the phone, are in the `run-repo-digest-android` skill: use it before any Gradle, emulator or phone step.
 - A change under `apps/pipeline/` or `libs/domain/` that the pipeline uses goes live only after you tag the next `pipeline-v*` (`release-pipeline.yml` attaches `pipeline.mjs`) and point the data repo at it: `gh variable set PIPELINE_REF -R repo-digest/repo-digest-data --body pipeline-vN`.
   Before switching `PIPELINE_REF`, run the new bundle for real without writing anything: `npx nx run pipeline:bundle`, then `GITHUB_TOKEN=$(gh auth token) node dist/apps/pipeline/pipeline.mjs digest --data ../repo-digest-data --dry-run` (about 2 min, mostly waiting out GitHub's search rate limit).
@@ -20,13 +22,20 @@
 ## Shared logic
 
 - The Android app's domain logic mirrors `libs/domain`, kept in step by the shared fixtures in `libs/domain/fixtures/`: change both sides together and re-record the fixtures from TS.
+- The web app uses `libs/domain` directly. Add a user-facing feature to both apps, or note in `tasks.md` which one lacks it.
 - The data repo's JSON must stay byte-identical to what the TS `stableStringify` writes; `DataRepoRoundTripTest` checks this against a local clone.
+
+## Web app
+
+- The service worker must keep `skipWaiting`, `clientsClaim` and `sw-claim.js`: without them a new version waits until every tab closes, and a hard refresh loses Mao. `e2e/updates.spec.ts` covers both.
+- CI runs the browser tests on Linux with other fonts: assert structure (one line, no overflow), not font-dependent pixels.
 
 ## Licensed assets
 
 - The receptionist's Live2D files (the Cubism SDK and the Niziiro Mao sample) are licensed and this repo is public: never commit them.
-- Mao lives in the private data repo under `live2d/mao/`, which the app downloads per device, and locally in the gitignored `apps/android/live2d-assets/`.
-  Update both copies together.
+- Mao lives in the private data repo under `live2d/mao/`, which the app downloads per device, and locally in the gitignored `apps/android/live2d-assets/` and `apps/web/public/live2d/`.
+  Update all copies together.
+- The web app also needs `live2d/live2dcubismcore.min.js`. Stay on Cubism Core 5.x, because `@naari3/pixi-live2d-display` cannot run Core 6.
 - The app compiles native Live2D only when the Cubism SDK for Java is in the gitignored `apps/android/live2d-sdk/` (see `apps/android/live2d-sdk.md`); without it a stub builds, which is what CI tests.
 - E2E must pass both with and without the SDK and model (CI has neither); Live2D-only tests skip themselves when they're missing.
 - `.githooks/pre-commit` (enabled by `npm install` through the `prepare` script) and CI run `npm run check:licensed`, which fails if the index holds a Live2D file or a signing key.

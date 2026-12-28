@@ -101,6 +101,7 @@ export function parseVerdicts(text: string): ParsedVerdict[] {
       for (const [i, c] of row.entries())
         if (i !== verdictAt && i !== nameAt && plain(c).length > reason.length)
           reason = plain(c);
+    found.delete(name.toLowerCase()); // so that it takes the place of its last row
     found.set(name.toLowerCase(), { name, verdict, reason });
   }
   return [...found.values()];

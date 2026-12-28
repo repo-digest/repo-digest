@@ -42,6 +42,7 @@ if [ "$mode" != "--android" ]; then
   step "licensed files" . npm run check:licensed
   step format . npm run format:check
   step "lint, types, tests" . npx nx run-many -t lint typecheck test
+  step "web app in a browser" . npx nx run web:e2e # needs `npx playwright install chromium` once
   node scripts/check-data-repo.mjs # only warns
 fi
 

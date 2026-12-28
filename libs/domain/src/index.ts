@@ -1,3 +1,4 @@
+export * from './assessment.js';
 export * from './constants.js';
 export * from './dates.js';
 export * from './evaluation-export.js';

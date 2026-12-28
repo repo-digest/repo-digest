@@ -23,7 +23,8 @@ jobs:
       - run: npm run format:check
       - run: npm run check:licensed
       - uses: nrwl/nx-set-shas@v5
-      - run: npx nx affected -t lint typecheck test
+      - run: npx playwright install --with-deps chromium
+      - run: npx nx affected -t lint typecheck test e2e
 
   android:
     runs-on: ubuntu-latest

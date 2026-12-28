@@ -4,6 +4,9 @@
 /.nx/cache
 /.nx/workspace-data
 .nx/self-healing
+test-results
+playwright-report
+apps/web/public/live2d
 # Captured third-party pages: keep byte-for-byte
 apps/pipeline/test/fixtures
 

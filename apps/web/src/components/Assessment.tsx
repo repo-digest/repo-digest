@@ -1,0 +1,266 @@
+// FR-021f: start an assessment of the picked repos, follow it, and look at its verdicts before applying them.
+import { useState } from 'react';
+import {
+  MAX_ASSESSED_REPOS,
+  PATHS,
+  planRun,
+  waitingRun,
+  type AssessmentRun,
+  type VerdictPlan,
+} from '@repo-digest/domain';
+import {
+  assessmentHandled,
+  dismissAssessmentFailure,
+  editSavedRepos,
+  setAssessmentRules,
+} from '../data/actions';
+import { DATA_REPO } from '../data/github-client';
+import { useAppState } from '../data/store';
+import { startAssessment } from '../data/sync';
+import { plural } from '../plural';
+import { applyLabel, VerdictRows } from './VerdictRows';
+
+const RULES = [
+  {
+    key: 'work',
+    label: 'Work rules',
+    hint: 'A tool that breaks your work rules is marked down.',
+  },
+  {
+    key: 'personal',
+    label: 'Personal rules',
+    hint: 'Your work rules are left out.',
+  },
+] as const;
+
+/** The run to show: the one that waits for the user, else the latest. */
+export function useAssessment(): {
+  run: AssessmentRun;
+  plan: VerdictPlan;
+  waiting: boolean;
+} | null {
+  const assessments = useAppState((s) => s.assessments);
+  const handledAt = useAppState((s) => s.assessmentHandledAt);
+  const saved = useAppState((s) => s.saved);
+  const waiting = waitingRun(assessments, handledAt, saved);
+  const run = waiting ?? assessments?.runs.at(-1);
+  return run
+    ? { run, plan: planRun(run, saved), waiting: waiting !== null }
+    : null;
+}
+
+/** Where the latest assessment stands, above the list. */
+export function AssessmentLine({ onOpen }: { onOpen: () => void }) {
+  const assessing = useAppState((s) => s.assessing);
+  const failed = useAppState((s) => s.assessmentFailed);
+  const latest = useAssessment();
+  return (
+    <div className="assessment-line" aria-live="polite">
+      {assessing ? (
+        <p>
+          Assessing {plural(assessing.repos, 'repo')}. This takes a few minutes,
+          and you can close the app.
+        </p>
+      ) : failed ? (
+        <>
+          <p>The assessment failed. Nothing changed in your list.</p>
+          <div className="verdicts-links">
+            <a
+              className="link-btn"
+              href={`https://github.com/${DATA_REPO}/actions/runs/${failed.runId}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              Open the run
+            </a>
+            <button
+              type="button"
+              className="link-btn"
+              onClick={dismissAssessmentFailure}
+            >
+              Dismiss
+            </button>
+          </div>
+        </>
+      ) : latest?.waiting ? (
+        <button type="button" className="btn primary" onClick={onOpen}>
+          {plural(latest.plan.matched.length, 'verdict')} ready
+        </button>
+      ) : latest ? (
+        <button type="button" className="link-btn" onClick={onOpen}>
+          Last assessment
+        </button>
+      ) : null}
+    </div>
+  );
+}
+
+/** The last look before an assessment starts: how many repos, and by which rules. */
+export function StartAssessment({
+  repos,
+  gone,
+  onClose,
+}: {
+  repos: string[];
+  /** The picked repos that are no longer on GitHub. */
+  gone: string[];
+  onClose: (started: boolean) => void;
+}) {
+  const rules = useAppState((s) => s.assessmentRules);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const n = repos.length;
+  const blocked =
+    n === 0
+      ? 'Select the repos to assess in the list below.'
+      : n > MAX_ASSESSED_REPOS
+        ? `Select ${MAX_ASSESSED_REPOS} repos at most. You have ${n}.`
+        : gone.length > 0
+          ? `No longer on GitHub: ${gone.join(', ')}. Unselect it first.`
+          : null;
+
+  const start = async () => {
+    setBusy(true);
+    setError(null);
+    const problem = await startAssessment(repos, rules);
+    setBusy(false);
+    if (problem === null) onClose(true);
+    else setError(problem);
+  };
+
+  return (
+    <section className="verdicts" aria-label="Assess repos">
+      <p className="verdicts-label">
+        Claude reads each repo&apos;s code, issues and releases, and gives a
+        verdict. Each run uses your Claude subscription.
+      </p>
+      <fieldset className="rules" disabled={busy}>
+        <legend className="visually-hidden">Judge by</legend>
+        {RULES.map(({ key, label }) => (
+          <label key={key}>
+            <input
+              type="radio"
+              name="rules"
+              checked={rules === key}
+              onChange={() => setAssessmentRules(key)}
+            />
+            {label}
+          </label>
+        ))}
+      </fieldset>
+      <p className="verdicts-hint">
+        {RULES.find((r) => r.key === rules)?.hint}
+      </p>
+      <p className="verdicts-hint problem" aria-live="polite">
+        {error ?? blocked}
+      </p>
+      <div className="verdicts-actions">
+        <button
+          type="button"
+          className="btn"
+          disabled={busy}
+          onClick={() => onClose(false)}
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          className="btn primary"
+          disabled={busy || blocked !== null}
+          onClick={() => void start()}
+        >
+          {busy
+            ? 'Starting…'
+            : n === 0
+              ? 'Assess'
+              : `Assess ${plural(n, 'repo')}`}
+        </button>
+      </div>
+    </section>
+  );
+}
+
+/** A finished run. While it waits it can be applied or discarded; afterwards it only offers its report and prompt. */
+export function AssessedVerdicts({
+  onClose,
+}: {
+  onClose: (notice: string | null) => void;
+}) {
+  const latest = useAssessment();
+  const [copied, setCopied] = useState<string | null>(null);
+  if (!latest) return null;
+  const { run, plan, waiting } = latest;
+  const count = plural(plan.matched.length, 'verdict');
+
+  const copyPrompt = async () => {
+    try {
+      await navigator.clipboard.writeText(run.handoff);
+      setCopied('Copied. Paste it into Claude Code.');
+    } catch {
+      setCopied('Could not copy. Allow clipboard access and try again.');
+    }
+  };
+
+  return (
+    <section className="verdicts" aria-label="Assessment verdicts">
+      <p className="verdicts-label">
+        Judged by {run.rules} rules.
+        {waiting &&
+          " Applying writes each verdict in the repo's note, marks it reviewed, and drops the ones to skip."}
+      </p>
+      <VerdictRows plan={plan} />
+      <div className="verdicts-links">
+        <a
+          className="link-btn"
+          href={`https://github.com/${DATA_REPO}/blob/main/${PATHS.report(run.id)}`}
+          target="_blank"
+          rel="noreferrer"
+        >
+          Full report
+        </a>
+        {run.handoff && (
+          <button
+            type="button"
+            className="link-btn"
+            onClick={() => void copyPrompt()}
+          >
+            Copy verification prompt
+          </button>
+        )}
+        {waiting && (
+          <button
+            type="button"
+            className="link-btn danger"
+            onClick={() => {
+              assessmentHandled(run);
+              onClose(`Discarded ${count}.`);
+            }}
+          >
+            Discard
+          </button>
+        )}
+      </div>
+      <p className="verdicts-hint" aria-live="polite">
+        {copied}
+      </p>
+      <div className="verdicts-actions">
+        <button type="button" className="btn" onClick={() => onClose(null)}>
+          {waiting ? 'Later' : 'Close'}
+        </button>
+        {waiting && (
+          <button
+            type="button"
+            className="btn primary"
+            onClick={() => {
+              editSavedRepos(plan.edits);
+              assessmentHandled(run);
+              onClose(`Applied ${count}.`);
+            }}
+          >
+            {applyLabel(plan.matched.length)}
+          </button>
+        )}
+      </div>
+    </section>
+  );
+}
