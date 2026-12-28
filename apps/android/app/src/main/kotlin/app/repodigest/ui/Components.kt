@@ -3,6 +3,7 @@ package app.repodigest.ui
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -38,6 +39,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -47,6 +49,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 import app.repodigest.domain.Rank
+import app.repodigest.domain.Verdict
 
 /** The tavern wall: dark planks with candlelight from above. */
 fun Modifier.woodWall(): Modifier = background(Brush.verticalGradient(listOf(Guild.wood800, Guild.wood900, Guild.wood950)))
@@ -214,3 +217,32 @@ val Gap = Arrangement.spacedBy(8.dp)
 /** An icon beside text, sized in sp so it grows with the user's font scale like its label does. */
 @Composable
 fun Modifier.iconSize(size: TextUnit): Modifier = size(with(LocalDensity.current) { size.toDp() })
+
+/** A link, flush with the text around it. `label` tells apart links that look the same. */
+@Composable
+fun InkLink(text: String, onClick: () -> Unit, label: String = text, color: Color = Guild.link) {
+    Box(
+        Modifier.heightIn(min = 48.dp).clickable(role = Role.Button, onClick = onClick).semantics { contentDescription = label },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(text, color = color, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** A blob of wax, pressed by hand: no two corners alike. It always says the verdict, so the color is never the only sign. */
+@Composable
+fun VerdictSeal(verdict: Verdict) {
+    val (hi, lo) = when (verdict) {
+        Verdict.Adopt -> Guild.emerald600 to Guild.emerald700
+        Verdict.Trial -> Guild.gold700 to Color(0xFF553A0B)
+        Verdict.Watch -> Guild.arcane700 to Color(0xFF2E1C62)
+        Verdict.Skip -> Guild.crimson600 to Guild.crimson700
+    }
+    val shape = RoundedCornerShape(topStartPercent = 60, topEndPercent = 46, bottomEndPercent = 56, bottomStartPercent = 44)
+    Box(
+        Modifier.shadow(2.dp, shape).background(Brush.verticalGradient(listOf(hi, lo)), shape)
+            .border(1.5.dp, Color.White.copy(alpha = 0.18f), shape).padding(horizontal = 11.dp, vertical = 2.dp),
+    ) {
+        Text(verdict.name, color = Color(0xFFFFF8E6), style = MaterialTheme.typography.bodySmall, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}

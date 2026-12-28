@@ -38,7 +38,8 @@ def test_setup_board_and_receptionist_with_animations(gh):
     d.find("^2 left$")
 
     d.tap("^Saved$")
-    d.scroll_to("Status of acme/rocket")
+    d.tap("^acme/rocket$")
+    d.find("Status of acme/rocket")
     d.tap("^Today$")
     d.find("^acme/drill$")
 

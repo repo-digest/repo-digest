@@ -126,6 +126,7 @@ description: 'Task list for Personal Repo Discovery Digest'
 - [x] T043d [US2] Share the JSON export and the verification prompt out, and a chat's reply in (FR-021g), in `MainActivity.kt` and `AppRoot.kt` (depends on T043c)
 - [x] T043e [US2] Bring the web app back in `apps/web`, with T043b and T043c. The user copies the JSON export and the verification prompt there, because the share sheet (FR-021g) is only in the Android app
 - [x] T043f [US2] Show how far an assessment is, and notify when it ends (FR-021i): the rule in `libs/domain/src/assessment-progress.ts` and `AssessmentProgress.kt`, `AssessmentWorker.kt` and `AssessmentNotifications.kt` in the Android app, and `notify.ts` with `sw-notify.js` in the web app (depends on T043c, T043e)
+- [x] T043g [US2] Declutter the Saved screen (FR-021j, FR-021k): short cards that open, a local search, a bar for the selected repos, sheets for each task, and a link to each repo's part of the report. The rules are in `libs/domain/src/saved-view.ts` and `SavedView.kt`. The report headings come from `data-repo-template/assess/prompt.md`
 - [x] T044 [US2] Implement removal: set data-model.md `SavedRepo.removed` and write a skip `Swipe` with `gainAtSkip` from `starGain()` over `snapshots/stars.json` (FR-019a). In `apps/web/src/components/SavedItem.tsx` (depends on T043). The gain is taken as of the repo's latest snapshot, the skip keeps the save swipe's `matchedTags` (none for a brief save, FR-028), and the list offers one-step undo that restores the entry and the earlier swipe. Logic in `libs/domain/src/saved-remove.ts`
 
 **Checkpoint**: US1 and US2 both work on their own.
@@ -173,6 +174,9 @@ description: 'Task list for Personal Repo Discovery Digest'
 
 ## Review follow-ups
 
+- [ ] The report link of a repo whose name holds paired underscores (`acme/__init__`) opens the top of the report, because Markdown reads them as bold (`repoReportPath`, `assess/prompt.md`).
+- [ ] `parseVerdicts` on Android reads a non-ASCII letter directly against a repo name as part of the name, and the web app does not (`\w` and `\b` in `Verdicts.kt`).
+- [ ] When a verdict is applied, Android keeps an invisible U+FEFF at the start of a note, and the web app drops it (`trim` in `Verdicts.kt`).
 - [ ] A server fault with no path, or with a deeper path, still marks a live saved repo `unavailable` (`github.ts`, `faults`).
 - [ ] Of two incomplete runs on one day, keep the digest with more cards, extra cards included (`digest.ts`, `incomplete`).
 - [ ] Set `timeout-minutes` in `digest.yml`, in the template and in the data repo.

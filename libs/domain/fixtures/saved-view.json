@@ -1,0 +1,433 @@
+{
+  "cases": [
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "  ",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "ROCKET",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "bundler acme",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "bundler missing",
+        "runs": []
+      },
+      "expected": {
+        "matches": false,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "Ask the Owner",
+        "search": "owner",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": null,
+        "note": "",
+        "search": "null",
+        "runs": []
+      },
+      "expected": {
+        "matches": false,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "Verdict: Adopt - solid",
+        "search": "adopt",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": "Adopt",
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "mine\n  verdict: SKIP",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": "Skip",
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "Verdict: Adopted long ago",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "My verdict: Trial",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "Verdict: Watch - a\nVerdict: Skip - b",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": "Watch",
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "",
+        "runs": [
+          {
+            "id": "1",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "",
+            "verdicts": [
+              {
+                "name": "acme/rocket.js",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "r"
+              }
+            ]
+          },
+          {
+            "id": "2",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "",
+            "verdicts": [
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "r"
+              }
+            ]
+          },
+          {
+            "id": "3",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "",
+            "verdicts": [
+              {
+                "name": "ACME/Rocket.js",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "r"
+              },
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "r"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": "assessments/3.md#acmerocketjs"
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "",
+        "runs": [
+          {
+            "id": "2",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "",
+            "verdicts": [
+              {
+                "name": "acme/drill",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "r"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "my_org/a-b_c.d",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "",
+        "runs": [
+          {
+            "id": "9",
+            "finishedAt": "2026-12-15T00:00:00.000Z",
+            "rules": "work",
+            "handoff": "",
+            "verdicts": [
+              {
+                "name": "my_org/a-b_c.d",
+                "commit": "c1",
+                "verdict": "Trial",
+                "reason": "r"
+              }
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": "assessments/9.md#my_orga-b_cd"
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "Verdict: Adopt推荐",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": "Adopt",
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "Verdict: Skipé",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": "Skip",
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "Verdict: Trial - later",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": "Trial",
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "﻿Verdict: Watch",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": "Watch",
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "Verdict: Adopted",
+        "search": "",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "bundler acme",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "rocket﻿",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Fast TypeScript bundler",
+        "note": "",
+        "search": "fast\tacme\nrocket",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Un éclair au café",
+        "note": "",
+        "search": "ÉCLAIR",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    },
+    {
+      "input": {
+        "name": "acme/Rocket.js",
+        "description": "Οδός και οδος",
+        "note": "",
+        "search": "ΟΔΟΣ",
+        "runs": []
+      },
+      "expected": {
+        "matches": true,
+        "verdict": null,
+        "report": null
+      }
+    }
+  ]
+}

@@ -41,10 +41,13 @@ import app.repodigest.domain.VerdictPlan
 import app.repodigest.domain.assessmentProgress
 import kotlinx.coroutines.delay
 import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.util.Locale
 
 fun plural(n: Int, one: String) = "$n ${if (n == 1) one else one + "s"}"
 
-/** Where the latest assessment stands, for the line above the list. */
+/** Where the latest assessment stands, for the one line above the list. */
 sealed interface AssessmentStatus {
     data object None : AssessmentStatus
     data class Running(val repos: Int, val stage: AssessmentStage?) : AssessmentStatus
@@ -55,22 +58,27 @@ sealed interface AssessmentStatus {
 }
 
 @Composable
-fun AssessmentLine(status: AssessmentStatus, now: () -> Instant, onOpen: () -> Unit, onOpenRun: () -> Unit, onDismiss: () -> Unit) {
+fun AssessmentLine(status: AssessmentStatus, now: () -> Instant, onOpen: () -> Unit, onOpenRun: () -> Unit, onDismiss: () -> Unit, otherwise: @Composable () -> Unit) {
     when (status) {
-        AssessmentStatus.None -> Unit
+        AssessmentStatus.None, AssessmentStatus.Handled -> otherwise()
         is AssessmentStatus.Running -> RunningAssessment(status, now)
         AssessmentStatus.Failed -> {
             StatusText("The assessment failed. Nothing changed in your list.")
-            Row {
-                LinkButton("Open the run", onOpenRun, color = Guild.gold300)
-                LinkButton("Dismiss", onDismiss, color = Guild.gold300)
+            Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+                InkLink("Open the run", onOpenRun, color = Guild.gold300)
+                InkLink("Dismiss", onDismiss, color = Guild.gold300)
             }
         }
-        is AssessmentStatus.Ready -> {
-            Spacer(Modifier.height(8.dp))
-            GuildButton("${plural(status.verdicts, "verdict")} ready", onOpen, Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }, Tone.Gold)
-        }
-        AssessmentStatus.Handled -> LinkButton("Last assessment", onOpen, color = Guild.gold300)
+        is AssessmentStatus.Ready -> LedgerLine("${plural(status.verdicts, "verdict")} ready", "Look at them", onOpen)
+    }
+}
+
+/** One line on the wall: what there is, and what can be done about it. */
+@Composable
+fun LedgerLine(text: String, action: String? = null, onAction: () -> Unit = {}) {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(text, Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite }, color = Guild.onWoodSoft, style = MaterialTheme.typography.bodyMedium)
+        action?.let { LinkButton(it, onAction, color = Guild.gold300) }
     }
 }
 
@@ -102,7 +110,13 @@ private fun StatusText(text: String) = Text(
 /** The last look before an assessment starts: how many repos, and by which rules. */
 @Composable
 fun StartAssessment(repos: Int, gone: List<String>, rules: Rules, busy: Boolean, error: String?, onRules: (Rules) -> Unit, onStart: () -> Unit, onCancel: () -> Unit) {
-    Parchment(Modifier.fillMaxWidth().semantics { contentDescription = "Assess repos" }) {
+    GuildSheet("Assess repos", onCancel, {
+        GuildButton("Cancel", onCancel, Modifier.weight(1f).fillMaxHeight(), enabled = !busy)
+        GuildButton(
+            if (busy) "Starting…" else if (repos == 0) "Assess" else "Assess ${plural(repos, "repo")}",
+            onStart, Modifier.weight(1.4f).fillMaxHeight(), Tone.Gold, enabled = !busy && gone.isEmpty() && repos in 1..MAX_ASSESSED_REPOS,
+        )
+    }) {
         Text(
             "Claude reads each repo's code, issues and releases, and gives a verdict. Each run uses your Claude subscription.",
             style = MaterialTheme.typography.bodyMedium, color = Guild.ink,
@@ -118,21 +132,13 @@ fun StartAssessment(repos: Int, gone: List<String>, rules: Rules, busy: Boolean,
             },
         )
         val problem = error
-            ?: "Select the repos to assess in the list below.".takeIf { repos == 0 }
+            ?: "Close this and select the repos to assess.".takeIf { repos == 0 }
             ?: "Select $MAX_ASSESSED_REPOS repos at most. You have $repos.".takeIf { repos > MAX_ASSESSED_REPOS }
             ?: "No longer on GitHub: ${gone.joinToString(", ")}. Unselect it first.".takeIf { gone.isNotEmpty() }
         problem?.let {
             Text(
                 it, Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold, color = Guild.crimson600,
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        ButtonRow {
-            GuildButton("Cancel", onCancel, Modifier.weight(1f).fillMaxHeight(), enabled = !busy)
-            GuildButton(
-                if (busy) "Starting…" else if (repos == 0) "Assess" else "Assess ${plural(repos, "repo")}",
-                onStart, Modifier.weight(1.4f).fillMaxHeight(), Tone.Gold, enabled = !busy && gone.isEmpty() && repos in 1..MAX_ASSESSED_REPOS,
             )
         }
     }
@@ -153,30 +159,30 @@ private fun RulesChoice(rules: Rules, selected: Boolean, enabled: Boolean, modif
     }
 }
 
+private val day = DateTimeFormatter.ofPattern("d MMM yyyy", Locale.UK)
+
 /** A finished run. While it waits it can be applied or discarded; afterwards it only offers its report and prompt. */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AssessedVerdicts(
     run: AssessmentRun, plan: VerdictPlan, waiting: Boolean,
-    onReport: () -> Unit, onShareHandoff: () -> Unit, onApply: () -> Unit, onDiscard: () -> Unit, onClose: () -> Unit,
+    /** Opens the whole report, or the part on one repo. */
+    onReport: (String?) -> Unit, onShareHandoff: () -> Unit, onApply: () -> Unit, onDiscard: () -> Unit, onClose: () -> Unit,
 ) {
-    Parchment(Modifier.fillMaxWidth().semantics { contentDescription = "Assessment verdicts" }) {
+    GuildSheet(if (waiting) "${plural(plan.matched.size, "verdict")} ready" else "Last assessment", onClose, {
+        GuildButton(if (waiting) "Later" else "Close", onClose, Modifier.weight(1f).fillMaxHeight())
+        if (waiting) GuildButton(applyLabel(plan.matched.size), onApply, Modifier.weight(1.4f).fillMaxHeight(), Tone.Gold)
+    }) {
         Text(
-            "Judged by ${run.rules.label.lowercase()} rules." +
+            "Assessed ${day.format(Instant.parse(run.finishedAt).atZone(ZoneId.systemDefault()))} by your ${run.rules.label.lowercase()} rules." +
                 if (waiting) " Applying writes each verdict in the repo's note, marks it reviewed, and drops the ones to skip." else "",
-            style = MaterialTheme.typography.bodyMedium, color = Guild.ink,
+            style = MaterialTheme.typography.bodyMedium, color = Guild.inkSoft,
         )
-        Spacer(Modifier.height(6.dp))
-        VerdictRows(plan)
-        FlowRow(Modifier.padding(top = 4.dp)) {
-            LinkButton("Full report", onReport)
-            if (run.handoff.isNotEmpty()) LinkButton("Verification prompt", onShareHandoff)
-            if (waiting) LinkButton("Discard", onDiscard, color = Guild.crimson600)
-        }
-        Spacer(Modifier.height(6.dp))
-        ButtonRow {
-            GuildButton(if (waiting) "Later" else "Close", onClose, Modifier.weight(1f).fillMaxHeight())
-            if (waiting) GuildButton(applyLabel(plan.matched.size), onApply, Modifier.weight(1.4f).fillMaxHeight(), Tone.Gold)
+        VerdictRows(plan, onReport)
+        FlowRow(Modifier.padding(top = 4.dp), horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            InkLink("Whole report", { onReport(null) })
+            if (run.handoff.isNotEmpty()) InkLink("Verification prompt", onShareHandoff)
+            if (waiting) InkLink("Discard", onDiscard, color = Guild.crimson600)
         }
     }
 }

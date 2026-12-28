@@ -1,11 +1,15 @@
 // T040 + FR-021a–c: saved repos by stars (reviewed ones last) with their daily trend, a reviewed mark,
 // and a JSON export of the picked repos for evaluation in a chat. Rows edit inline (T043, SavedItem),
 // and the chat's verdicts paste back in (FR-021d, PasteVerdicts). A repo can also be added by its URL (FR-021e)
-// and assessed without leaving the app (FR-021f).
+// and assessed without leaving the app (FR-021f). A search narrows the list, and actions show only when they can be
+// used: a bar for the picked repos, and the rest in an opened card (FR-021j-k).
 import { useEffect, useRef, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import {
   evaluationExport,
+  lastRunOf,
+  matchesSearch,
+  repoReportPath,
   starTrend,
   STATUS_LABELS,
   STATUSES,
@@ -17,8 +21,12 @@ import { AddRepo } from '../components/AddRepo';
 import {
   AssessedVerdicts,
   AssessmentLine,
+  dataRepoUrl,
   StartAssessment,
+  useAssessment,
 } from '../components/Assessment';
+import { SearchIcon, SkipIcon } from '../components/Icons';
+import { Menu } from '../components/Menu';
 import { PasteVerdicts } from '../components/PasteVerdicts';
 import { SavedItem } from '../components/SavedItem';
 import {
@@ -50,19 +58,33 @@ interface Row {
 const isStatus = (v: string | null): v is Status =>
   STATUSES.includes(v as Status);
 
-function NoticeLine({
+/** How long a message stays. One with Undo stays longer. */
+const NOTICE_MS = 5000;
+const UNDO_MS = 12_000;
+
+/** What just happened, on a slip above the tabs. */
+function NoticeSlip({
   notice,
-  centered = false,
+  onGone,
 }: {
   notice: Notice | null;
-  centered?: boolean;
+  onGone: () => void;
 }) {
+  const gone = useRef(onGone);
+  useEffect(() => {
+    gone.current = onGone;
+  });
+  useEffect(() => {
+    if (!notice) return;
+    const timer = setTimeout(
+      () => gone.current(),
+      notice.undo ? UNDO_MS : NOTICE_MS,
+    );
+    return () => clearTimeout(timer);
+  }, [notice]);
   return (
-    <p
-      className={`saved-notice${centered ? ' centered' : ''}`}
-      aria-live="polite"
-    >
-      {notice?.text}
+    <p className="saved-notice" aria-live="polite">
+      {notice && <span>{notice.text}</span>}
       {notice?.undo && (
         <>
           {' '}
@@ -88,7 +110,10 @@ export function Saved() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [panel, setPanel] = useState<Panel | null>(null);
   const assessing = useAppState((s) => s.assessing);
-  const selectAll = useRef<HTMLInputElement>(null);
+  const [search, setSearch] = useState('');
+  const [openId, setOpenId] = useState<number | null>(null);
+  const assessments = useAppState((s) => s.assessments);
+  const latest = useAssessment();
   const greeted = useRef(false);
 
   const all: Row[] = Object.values(saved)
@@ -112,11 +137,14 @@ export function Saved() {
         b.trend.stars - a.trend.stars ||
         a.entry.repo.nameWithOwner.localeCompare(b.entry.repo.nameWithOwner),
     );
+  const found = all.filter((r) => matchesSearch(r.entry, search));
   const rows = filter
-    ? all.filter((r) => r.entry.status.value === filter)
-    : all;
-  const picked = rows.filter((r) => selected.has(r.entry.repo.id));
-  const allPicked = rows.length > 0 && picked.length === rows.length;
+    ? found.filter((r) => r.entry.status.value === filter)
+    : found;
+  // Picks outlive the search and the filter, so that repos from several searches can be picked together.
+  const picked = all.filter((r) => selected.has(r.entry.repo.id));
+  const hidden = picked.filter((r) => !rows.includes(r)).length;
+  const toReview = rows.filter((r) => !r.reviewed);
 
   const unreviewed = all.filter((r) => !r.reviewed).length;
   useEffect(() => {
@@ -124,11 +152,6 @@ export function Saved() {
     greeted.current = true;
     say(lines.saved(all.length, unreviewed));
   }, [all.length, unreviewed]);
-
-  useEffect(() => {
-    if (selectAll.current)
-      selectAll.current.indeterminate = picked.length > 0 && !allPicked;
-  }, [picked.length, allPicked]);
 
   const toggle = (id: number) => {
     const next = new Set(selected);
@@ -138,11 +161,10 @@ export function Saved() {
   };
   const setFilter = (next: Status | null) => {
     setParams(next ? { status: next } : {}, { replace: true });
-    setSelected(new Set());
     setNotice(null);
   };
-  const pick = (ids: number[]) => {
-    setSelected(new Set(ids));
+  const pick = (more: Row[]) => {
+    setSelected(new Set([...selected, ...more.map((r) => r.entry.repo.id)]));
     setNotice(null);
   };
 
@@ -201,6 +223,15 @@ export function Saved() {
     if (text) setNotice({ text });
   };
 
+  const more = [
+    ...(all.length > 0
+      ? [{ text: 'Paste verdicts', onClick: () => openPanel('paste') }]
+      : []),
+    ...(latest
+      ? [{ text: 'Last assessment', onClick: () => openPanel('assessment') }]
+      : []),
+  ];
+
   const top = (
     <>
       <header className="screen-header saved-header">
@@ -208,38 +239,23 @@ export function Saved() {
           <span className="eyebrow">Treasure ledger</span>
           <h1>Saved</h1>
         </div>
-        {!panel && (
-          <div className="saved-header-actions">
-            <button
-              type="button"
-              className="link-btn"
-              onClick={() => openPanel('add')}
-            >
-              Add repo
-            </button>
-            {all.length > 0 && (
-              <button
-                type="button"
-                className="link-btn"
-                onClick={() => openPanel('paste')}
-              >
-                Paste verdicts
-              </button>
-            )}
-          </div>
-        )}
+        <button
+          type="button"
+          className="btn wood"
+          onClick={() => openPanel('add')}
+        >
+          Add repo
+        </button>
+        <Menu label="More actions" items={more} />
       </header>
-      {panel !== 'assessment' && (
-        <AssessmentLine onOpen={() => openPanel('assessment')} />
-      )}
       {panel === 'add' && (
         <AddRepo
           onClose={(added) => {
             closePanel(added && `Added ${added}.`);
-            // So the new repo is in view whatever the filter was.
+            // So the new repo is in view whatever the search and the filter were.
             if (added) {
               setParams({}, { replace: true });
-              setSelected(new Set());
+              setSearch('');
             }
           }}
         />
@@ -271,116 +287,171 @@ export function Saved() {
     </>
   );
 
-  if (all.length === 0)
-    return (
-      <>
-        {top}
-        <p className="empty">
-          Nothing saved yet. Swipe right on a card to save it, or add a repo by
-          its URL.
-        </p>
-        <NoticeLine notice={notice} centered />
-      </>
-    );
-
-  return (
-    <>
-      {top}
-      <div className="saved-toolbar">
+  /** Fixed above the tabs: the last message, and the bar for the picked repos. */
+  const dock = (
+    <div className="saved-dock">
+      <NoticeSlip notice={notice} onGone={() => setNotice(null)} />
+      {picked.length > 0 && (
         <div
-          className="status-filter"
-          role="group"
-          aria-label="Filter by status"
+          className="pick-bar"
+          role="region"
+          aria-label="Actions for the picked repos"
         >
-          {[null, ...STATUSES].map((s) => {
-            const n = s
-              ? all.filter((r) => r.entry.status.value === s).length
-              : all.length;
-            return (
-              <button
-                key={s ?? 'all'}
-                type="button"
-                className="filter-chip"
-                aria-pressed={filter === s}
-                onClick={() => setFilter(s)}
-              >
-                {s ? STATUS_LABELS[s] : 'All'}{' '}
-                <span className="filter-count">{n}</span>
-              </button>
-            );
-          })}
-        </div>
-        <div className="saved-toolbar-row">
-          <label className="select-all">
-            <input
-              ref={selectAll}
-              type="checkbox"
-              checked={allPicked}
-              disabled={rows.length === 0}
-              onChange={() =>
-                pick(allPicked ? [] : rows.map((r) => r.entry.repo.id))
-              }
-            />
-            {picked.length > 0 ? `${picked.length} selected` : 'Select all'}
-          </label>
           <button
             type="button"
-            className="link-btn"
-            disabled={rows.every((r) => r.reviewed)}
-            onClick={() =>
-              pick(rows.filter((r) => !r.reviewed).map((r) => r.entry.repo.id))
-            }
+            className="icon-btn"
+            aria-label="Clear selection"
+            onClick={() => setSelected(new Set())}
           >
-            Select unreviewed
+            <SkipIcon />
           </button>
-        </div>
-        <div className="saved-toolbar-row">
+          <span className="pick-count" aria-live="polite">
+            {picked.length} picked
+            {hidden > 0 && <small> {hidden} not shown</small>}
+          </span>
           <button
             type="button"
-            className="btn primary"
-            disabled={picked.length === 0 || !!assessing || panel === 'assess'}
-            onClick={() => openPanel('assess')}
-          >
-            Assess
-          </button>
-          <button
-            type="button"
-            className="btn"
-            disabled={picked.length === 0 || picked.every((r) => r.reviewed)}
+            className="btn wood"
+            disabled={picked.every((r) => r.reviewed)}
             onClick={markReviewed}
           >
             Mark reviewed
           </button>
           <button
             type="button"
-            className="link-btn"
-            disabled={picked.length === 0}
-            onClick={() => void copy()}
+            className="btn primary"
+            disabled={!!assessing}
+            onClick={() => openPanel('assess')}
           >
-            Copy JSON
+            Assess
           </button>
+          <Menu
+            up
+            label="More for the picked repos"
+            items={[
+              { text: 'Select all shown', onClick: () => pick(rows) },
+              { text: 'Copy JSON', onClick: () => void copy() },
+            ]}
+          />
         </div>
-        <NoticeLine notice={notice} />
+      )}
+    </div>
+  );
+
+  if (all.length === 0)
+    return (
+      <>
+        {top}
+        <AssessmentLine onOpen={() => openPanel('assessment')}>
+          {null}
+        </AssessmentLine>
+        <p className="empty">
+          Nothing saved yet. Swipe right on a card to save it, or add a repo by
+          its URL.
+        </p>
+        {dock}
+      </>
+    );
+
+  return (
+    <>
+      {top}
+      <div className="saved-search">
+        <SearchIcon />
+        <input
+          type="text"
+          role="searchbox"
+          aria-label="Search saved repos"
+          placeholder="Search name, description or note"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="search"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setSearch('');
+            if (e.key === 'Enter') e.currentTarget.blur(); // puts the phone's keyboard away
+          }}
+        />
+        {search && (
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label="Clear search"
+            onClick={() => setSearch('')}
+          >
+            <SkipIcon />
+          </button>
+        )}
       </div>
-      {rows.length === 0 && filter && (
+      <div className="status-filter" role="group" aria-label="Filter by status">
+        {[null, ...STATUSES].map((s) => {
+          const n = s
+            ? found.filter((r) => r.entry.status.value === s).length
+            : found.length;
+          return (
+            <button
+              key={s ?? 'all'}
+              type="button"
+              className="filter-ribbon"
+              aria-pressed={filter === s}
+              onClick={() => setFilter(s)}
+            >
+              {s ? STATUS_LABELS[s] : 'All'}{' '}
+              <span className="filter-count">{n}</span>
+            </button>
+          );
+        })}
+      </div>
+      <AssessmentLine onOpen={() => openPanel('assessment')}>
+        <div className="saved-line">
+          {toReview.length > 0 ? (
+            <>
+              <span>{toReview.length} unreviewed</span>
+              <button
+                type="button"
+                className="link-btn"
+                onClick={() => pick(toReview)}
+              >
+                Select unreviewed
+              </button>
+            </>
+          ) : (
+            rows.length > 0 && <span>All reviewed</span>
+          )}
+        </div>
+      </AssessmentLine>
+      {rows.length === 0 && (
         <p className="empty filtered">
-          No repos are marked {STATUS_LABELS[filter].toLowerCase()}.
+          {search.trim()
+            ? `No saved repo matches "${search.trim()}"${filter ? ` in ${STATUS_LABELS[filter]}` : ''}.`
+            : `No repos are marked ${filter ? STATUS_LABELS[filter].toLowerCase() : ''}.`}
         </p>
       )}
       <ul className="saved-list">
-        {rows.map(({ entry, trend, reviewed, unavailable }) => (
-          <SavedItem
-            key={entry.repo.id}
-            entry={entry}
-            trend={trend}
-            reviewed={reviewed}
-            unavailable={unavailable}
-            selected={selected.has(entry.repo.id)}
-            onToggleSelect={() => toggle(entry.repo.id)}
-            onRemove={() => remove(entry)}
-          />
-        ))}
+        {rows.map(({ entry, trend, reviewed, unavailable }) => {
+          const { id, nameWithOwner } = entry.repo;
+          const run = lastRunOf(assessments, nameWithOwner);
+          return (
+            <SavedItem
+              key={entry.repo.id}
+              entry={entry}
+              trend={trend}
+              reviewed={reviewed}
+              unavailable={unavailable}
+              selected={selected.has(entry.repo.id)}
+              onToggleSelect={() => toggle(entry.repo.id)}
+              open={openId === id}
+              reportUrl={
+                run && dataRepoUrl(repoReportPath(run.id, nameWithOwner))
+              }
+              onToggleOpen={() => setOpenId(openId === id ? null : id)}
+              onRemove={() => remove(entry)}
+            />
+          );
+        })}
       </ul>
+      {dock}
     </>
   );
 }

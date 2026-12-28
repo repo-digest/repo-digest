@@ -4,13 +4,10 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.onRoot
-import androidx.compose.ui.unit.Density
 import app.repodigest.data.TopicHit
 import app.repodigest.domain.AssessedRepo
 import app.repodigest.domain.AssessmentRun
@@ -57,13 +54,15 @@ import app.repodigest.ui.TodayScreen
 import app.repodigest.ui.TokenStep
 import app.repodigest.ui.Topics
 import app.repodigest.ui.woodWall
+import com.github.takahirom.roborazzi.ExperimentalRoborazziApi
 import com.github.takahirom.roborazzi.RoborazziOptions
-import com.github.takahirom.roborazzi.captureRoboImage
+import com.github.takahirom.roborazzi.captureScreenRoboImage
 import kotlinx.serialization.json.JsonPrimitive
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
@@ -110,13 +109,16 @@ class ScreenshotTest {
         )
 
     private val savedRows = listOf(
-        saved(1, "facebook/react", 230_000, 120, note = "Verdict: Adopt - the default choice", status = Status.Using),
+        saved(1, "facebook/react", 230_000, 120, note = "Verdict: Adopt - the default choice", status = Status.Using).copy(assessed = true),
         saved(2, "acme/a-rather-long-repository-name-that-wraps", 5_400, -3, archived = true),
         saved(3, "acme/old", 90, null, reviewed = true, status = Status.Dropped),
     )
 
     private val noActions = object : SavedActions {
         override fun filter(status: Status?) = Unit
+        override fun toggleOpen(id: Long) = Unit
+        override fun clearPicks() = Unit
+        override fun openReport(row: SavedRowUi) = Unit
         override fun toggle(id: Long) = Unit
         override fun pick(ids: List<Long>) = Unit
         override fun copy() = Unit
@@ -132,14 +134,12 @@ class ScreenshotTest {
         override fun remove(row: SavedRowUi) = Unit
     }
 
+    @OptIn(ExperimentalRoborazziApi::class)
     private fun snap(name: String, fontScale: Float = 1f, content: @Composable () -> Unit) {
-        compose.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale)) {
-                GuildTheme { Box(Modifier.fillMaxSize().woodWall()) { content() } }
-            }
-        }
-        compose.onRoot().captureRoboImage("src/test/screenshots/$name.png", roborazziOptions = OPTIONS)
+        RuntimeEnvironment.setFontScale(fontScale) // the system's own setting, so that it reaches the sheets too
+        compose.setContent { GuildTheme { Box(Modifier.fillMaxSize().woodWall()) { content() } } }
+        // The whole screen, because a sheet is a window of its own.
+        captureScreenRoboImage("src/test/screenshots/$name.png", roborazziOptions = OPTIONS)
     }
 
     @Composable
@@ -159,12 +159,17 @@ class ScreenshotTest {
 
     @Test
     fun saved() = snap("saved") {
-        SavedScreen(SavedUi(savedRows, null, setOf(2L), Notice("Removed acme/thing.") {}, panel = null), noActions, PaddingValues()) {}
+        SavedScreen(SavedUi(savedRows, null, emptySet(), Notice("Removed acme/thing.") {}, panel = null, openId = 1L), noActions, PaddingValues()) {}
+    }
+
+    @Test
+    fun savedSearchAndPicks() = snap("saved_search") {
+        SavedScreen(SavedUi(savedRows, null, setOf(1L, 2L), null, panel = null, searchField = TextFieldState("long")), noActions, PaddingValues()) {}
     }
 
     @Test
     fun savedLargestText() = snap("saved_font200", fontScale = 2f) {
-        SavedScreen(SavedUi(savedRows, null, emptySet(), null, panel = null), noActions, PaddingValues()) {}
+        SavedScreen(SavedUi(savedRows, null, setOf(2L), null, panel = null, openId = 1L), noActions, PaddingValues()) {}
     }
 
     @Test
@@ -177,7 +182,7 @@ class ScreenshotTest {
 
     private fun assessment(name: String, status: AssessmentStatus, panel: SavedPanel?, fontScale: Float = 1f, content: @Composable () -> Unit = {}) =
         snap(name, fontScale) {
-            SavedScreen(SavedUi(savedRows, null, setOf(1L, 2L), null, panel, status) { java.time.Instant.parse("2026-12-15T01:01:00Z") }, noActions, PaddingValues()) { content() }
+            SavedScreen(SavedUi(savedRows, null, setOf(1L, 2L), null, panel, status, hasAssessment = true) { java.time.Instant.parse("2026-12-15T01:01:00Z") }, noActions, PaddingValues()) { content() }
         }
 
     private val run = AssessmentRun(

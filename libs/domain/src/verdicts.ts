@@ -14,7 +14,7 @@ export interface ParsedVerdict {
 }
 
 const NAME = /(?:github\.com\/)?([\w.-]+\/[\w.-]+)/i;
-const VERDICT_LINE = /^verdict:\s*(adopt|trial|watch|skip)\b/i;
+export const VERDICT_LINE = /^verdict:\s*(adopt|trial|watch|skip)\b/i;
 
 /** Strip the inline Markdown a chat tends to put in table cells. */
 function plain(cell: string): string {

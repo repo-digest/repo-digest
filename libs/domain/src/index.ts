@@ -11,6 +11,7 @@ export * from './resurface.js';
 export * from './saved-add.js';
 export * from './saved-edit.js';
 export * from './saved-remove.js';
+export * from './saved-view.js';
 export * from './score.js';
 export * from './star-gain.js';
 export * from './star-trend.js';

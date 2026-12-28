@@ -195,6 +195,13 @@ Each match can be saved like a digest card.
 - **FR-021i**: While an assessment runs, the app MUST show a progress bar with the stage that GitHub reports and, once it has started, an estimate of the time left.
   When it ends while the user is not looking at the app, the app MUST show a notification with the verdicts, or that it failed.
   The Android app also shows the progress as a notification. The web app can notify only while the browser keeps its page, because there is no push server.
+- **FR-021j**: Users MUST be able to search the saved list by name, description and note, on the device and as they type.
+  A repository matches when it contains every word of the search. The search and the status filter (FR-021) apply together, and the count on each filter follows the search.
+  Selected repositories MUST stay selected when the search or the filter hides them, and the app MUST say how many of them it does not show.
+- **FR-021k**: The saved list MUST show an action only when the user can use it.
+  A closed card shows the name, stars, trend, one line of the description, the verdict, the status and the reviewed mark. Opening it shows the full note and the actions on that repository.
+  The actions on selected repositories appear when at least one is selected.
+  For each repository that one of the 20 kept assessments judged, the card and the verdict preview MUST link to that repository's part of the report.
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
 
 **Personalisation**

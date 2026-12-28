@@ -179,7 +179,10 @@ export interface RepoStatusFile {
 export interface AssessmentsFile {
   version: 1;
   runs: {
-    /** The GitHub Actions run id. The full report is assessments/<id>.md. */
+    /**
+     * The GitHub Actions run id. The full report is assessments/<id>.md.
+     * It has a `### owner/name` heading per repo, which the apps link to (FR-021k). Older reports have none.
+     */
     id: string;
     finishedAt: Iso;
     rules: 'work' | 'personal';

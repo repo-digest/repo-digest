@@ -15,8 +15,14 @@ data class ParsedVerdict(
 )
 
 private val NAME = Regex("""(?:github\.com/)?([\w.-]+/[\w.-]+)""", RegexOption.IGNORE_CASE)
-private val VERDICT_LINE = Regex("""^verdict:\s*(adopt|trial|watch|skip)\b""", RegexOption.IGNORE_CASE)
-private val VERDICT_WORD = Regex("""\b(adopt|trial|watch|skip)\b""", RegexOption.IGNORE_CASE)
+
+// What \s and \b mean in JavaScript. On Android and on the JVM they cover other characters, so the apps would disagree.
+internal const val JS_SPACE = """[\t-\r\p{Z}\uFEFF]"""
+private const val WORD_START = "(?<![A-Za-z0-9_])"
+private const val WORD_END = "(?![A-Za-z0-9_])"
+
+internal val VERDICT_LINE = Regex("^$JS_SPACE*verdict:$JS_SPACE*(adopt|trial|watch|skip)$WORD_END", RegexOption.IGNORE_CASE)
+private val VERDICT_WORD = Regex("$WORD_START(adopt|trial|watch|skip)$WORD_END", RegexOption.IGNORE_CASE)
 private val RULE_CELL = Regex("^:?-{2,}:?$")
 
 /** Strip the inline Markdown a chat tends to put in table cells. */

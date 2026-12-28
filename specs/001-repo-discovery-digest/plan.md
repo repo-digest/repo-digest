@@ -107,6 +107,7 @@ libs/
         ├── verdicts.ts          # FR-021d
         ├── saved-add.ts         # FR-021e
         ├── assessment.ts        # FR-021f
+        ├── saved-view.ts        # FR-021j, FR-021k
         ├── resurface.ts         # FR-007 (R12)
         ├── summary.ts           # About → README sentence → "No description"
         └── merge.ts             # LWW per field + tombstones (R13)

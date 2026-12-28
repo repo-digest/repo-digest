@@ -5,13 +5,17 @@ import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import {
   addSaved,
+  lastRunOf,
+  matchesSearch,
   matchTags,
   parseRepoUrl,
   parseVerdicts,
   planVerdicts,
+  repoReportPath,
   stableStringify,
   starGain,
   starTrend,
+  verdictOf,
   waitingRun,
   assessmentProgress,
   assessmentStage,
@@ -110,6 +114,24 @@ const RULES: Record<string, (input: never) => unknown> = {
   }) => {
     const stage = input.jobs && assessmentStage(input.jobs);
     return { stage, ...assessmentProgress(stage, input.repos, input.now) };
+  },
+  'saved-view': (input: {
+    name: string;
+    description: string | null;
+    note: string;
+    search: string;
+    runs: AssessmentRun[];
+  }) => {
+    const entry = savedOf([input.name]).saved['1'];
+    if (!entry) throw new Error('no entry');
+    entry.repo.description = input.description;
+    entry.note.value = input.note;
+    const run = lastRunOf({ version: 1, runs: input.runs }, input.name);
+    return {
+      matches: matchesSearch(entry, input.search),
+      verdict: verdictOf(input.note),
+      report: run && repoReportPath(run.id, input.name),
+    };
   },
   'pick-line': (input: { day: string; id: number; texts: string[] }) =>
     pickVariant(input.texts.length, input.day, input.id, input.texts[0] ?? ''),

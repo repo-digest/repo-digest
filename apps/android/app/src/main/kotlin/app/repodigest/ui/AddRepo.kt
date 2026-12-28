@@ -1,11 +1,8 @@
 // FR-021e: add a repo to the saved list by pasting its GitHub URL.
 package app.repodigest.ui
 
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
@@ -43,7 +40,10 @@ fun AddRepo(busy: Boolean, error: String?, readClipboard: () -> String?, onEdit:
             onAdd(name)
         }
     }
-    Parchment(Modifier.fillMaxWidth().semantics { contentDescription = "Add a repo" }) {
+    GuildSheet("Add a repo", onCancel, {
+        GuildButton("Cancel", onCancel, Modifier.weight(1f).fillMaxHeight())
+        GuildButton(if (busy) "Looking…" else "Add to saved", submit, Modifier.weight(1.4f).fillMaxHeight(), Tone.Gold, enabled = name != null && !busy)
+    }) {
         Text("Paste a link to any public GitHub repo.", style = MaterialTheme.typography.bodyMedium, color = Guild.ink)
         LinkButton("Paste from clipboard", { readClipboard()?.let { edit(it.trim()) } }, enabled = !busy)
         OutlinedTextField(
@@ -61,11 +61,6 @@ fun AddRepo(busy: Boolean, error: String?, readClipboard: () -> String?, onEdit:
                 style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold,
                 color = if (error != null) Guild.crimson600 else Guild.inkSoft,
             )
-        }
-        Spacer(Modifier.height(10.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            GuildButton("Cancel", onCancel, Modifier.weight(1f))
-            GuildButton(if (busy) "Looking…" else "Add to saved", submit, Modifier.weight(1.4f), Tone.Gold, enabled = name != null && !busy)
         }
     }
 }

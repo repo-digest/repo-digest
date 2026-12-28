@@ -28,6 +28,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.text.input.clearText
+import androidx.compose.foundation.text.input.rememberTextFieldState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -45,6 +47,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalAccessibilityManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.liveRegion
@@ -67,16 +70,23 @@ import app.repodigest.domain.board
 import app.repodigest.domain.evaluationExport
 import app.repodigest.domain.evaluationExportJson
 import app.repodigest.domain.SavedRow
+import app.repodigest.domain.lastRunOf
 import app.repodigest.domain.plan
+import app.repodigest.domain.repoReportPath
 import app.repodigest.domain.sgDate
 import app.repodigest.domain.starTrend
 import app.repodigest.domain.waitingRun
 import app.repodigest.receptionist.ReceptionistDock
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import androidx.core.net.toUri
+
+/** How long a message stays. One with Undo stays longer. */
+private const val NOTICE_MS = 5_000L
+private const val UNDO_MS = 12_000L
 
 enum class Tab(val label: String) { Today("Today"), Saved("Saved"), Tags("Tags") }
 
@@ -178,12 +188,13 @@ private fun ColumnScope.MainScreens(app: RepoDigestApp, state: AppState, topics:
             else -> Unit
         }
     }
+    var picking by remember { mutableStateOf(false) }
     Header(state.syncStatus)
     Box(Modifier.weight(1f).fillMaxWidth()) {
         val pad = PaddingValues(bottom = 8.dp)
         when (tab) {
             Tab.Today -> TodayTab(app, state, pad) { open(context, it) }
-            Tab.Saved -> SavedTab(app, state, pad) { open(context, it) }
+            Tab.Saved -> SavedTab(app, state, pad, { picking = it }) { open(context, it) }
             Tab.Tags -> {
                 val avatar by app.avatar.status.collectAsStateWithLifecycle()
                 LaunchedEffect(Unit) { app.receptionist.say(Lines.tags(state.data.profile.activeTags.size)) }
@@ -193,7 +204,8 @@ private fun ColumnScope.MainScreens(app: RepoDigestApp, state: AppState, topics:
             }
         }
     }
-    Dock(app, animate)
+    // On the Saved tab, the bar for the picked repos takes her place.
+    if (tab != Tab.Saved || !picking) Dock(app, animate)
     NavigationBar(containerColor = Guild.wood950, windowInsets = WindowInsets.navigationBars) {
         Tab.entries.forEach { t ->
             NavigationBarItem(
@@ -276,7 +288,7 @@ private fun TodayTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
 }
 
 @Composable
-private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, open: (String) -> Unit) {
+private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, onPicking: (Boolean) -> Unit, open: (String) -> Unit) {
     val context = LocalContext.current
     val d = state.data
     val all = d.saved.saved.values.filter { !it.removed.value }.map { entry ->
@@ -288,8 +300,11 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
             trend = starTrend(d.stars?.repos?.get(key)?.history, entry.repo.stars),
             reviewed = entry.isReviewed,
             unavailable = status?.unavailable ?: false,
+            assessed = lastRunOf(d.assessments, entry.repo.nameWithOwner) != null,
         )
     }.sortedWith(compareBy<SavedRowUi> { it.reviewed }.thenByDescending { it.trend.stars }.thenBy { it.entry.repo.nameWithOwner })
+    val search = rememberTextFieldState()
+    var openId by rememberSaveable { mutableStateOf<Long?>(null) }
     var filterName by rememberSaveable { mutableStateOf<String?>(null) }
     var selected by rememberSaveable { mutableStateOf(listOf<Long>()) }
     var notice by remember { mutableStateOf<Notice?>(null) }
@@ -339,19 +354,38 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
     val filter = filterName?.let(Status::valueOf)
     // Again when the list stops or starts being empty, so she never calls a filled ledger empty.
     LaunchedEffect(all.isEmpty()) { app.receptionist.say(Lines.saved(all.size, all.count { !it.reviewed })) }
-    val ui = SavedUi(all, filter, selected.toSet(), notice, openPanel, assessment, app.clock::now)
+    val ui = SavedUi(all, filter, selected.toSet(), notice, openPanel, assessment, run != null, search, openId, app.clock::now)
+    LaunchedEffect(ui.picked.isNotEmpty()) { onPicking(ui.picked.isNotEmpty()) }
+    val accessibility = LocalAccessibilityManager.current
+    LaunchedEffect(notice) {
+        val undo = (notice ?: return@LaunchedEffect).undo != null
+        val shown = if (undo) UNDO_MS else NOTICE_MS
+        // Longer for a user who asked Android for more time to read or to act.
+        delay(accessibility?.calculateRecommendedTimeoutMillis(shown, containsText = true, containsControls = undo) ?: shown)
+        notice = null
+    }
     val pickedJson = { evaluationExportJson(evaluationExport(ui.picked.map { SavedRow(it.entry, it.trend) }, d.profile.activeTags, app.clock.nowIso())) }
     SavedScreen(
         ui,
         object : SavedActions {
             override fun filter(status: Status?) {
-                filterName = status?.name; selected = emptyList(); notice = null
+                filterName = status?.name; notice = null
             }
             override fun toggle(id: Long) {
                 selected = if (id in selected) selected - id else selected + id; notice = null
             }
             override fun pick(ids: List<Long>) {
-                selected = ids; notice = null
+                selected = (selected + ids).distinct(); notice = null
+            }
+            override fun clearPicks() {
+                selected = emptyList()
+            }
+            override fun toggleOpen(id: Long) {
+                openId = id.takeIf { it != openId }
+            }
+            override fun openReport(row: SavedRowUi) {
+                val name = row.entry.repo.nameWithOwner
+                lastRunOf(d.assessments, name)?.let { open(dataRepoUrl(repoReportPath(it.id, name))) }
             }
             override fun copy() {
                 context.getSystemService(ClipboardManager::class.java).setPrimaryClip(ClipData.newPlainText("Saved repos", pickedJson()))
@@ -423,7 +457,7 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
                 }
                 AssessedVerdicts(
                     shown, plan, isWaiting,
-                    onReport = { open("https://github.com/${BuildConfig.DATA_REPO}/blob/main/${Paths.report(shown.id)}") },
+                    onReport = { name -> open(dataRepoUrl(if (name == null) Paths.report(shown.id) else repoReportPath(shown.id, name))) },
                     onShareHandoff = { share(context, "Verification prompt", shown.handoff) },
                     onApply = {
                         app.store.editSavedRepos(plan.edits)
@@ -442,8 +476,8 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
                     lookup = null
                     if (result.added) {
                         openPanel = null
-                        filterName = null // so the new repo is in view whatever the filter was
-                        selected = emptyList()
+                        filterName = null // so the new repo is in view whatever the filter and the search were
+                        search.clearText()
                         notice = Notice(result.message)
                     } else addError = result.message
                 }
@@ -457,6 +491,9 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, op
         }
     }
 }
+
+/** A file in the data repo, as GitHub shows it. */
+private fun dataRepoUrl(path: String) = "https://github.com/${BuildConfig.DATA_REPO}/blob/main/$path"
 
 private class AddResult(val added: Boolean, val message: String)
 

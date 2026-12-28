@@ -109,3 +109,22 @@ export const CoinIcon = () => (
     <path d="M12 7.5l1.3 3 3.2.3-2.4 2.1.7 3.1L12 14.4 9.2 16l.7-3.1-2.4-2.1 3.2-.3z" />
   </Icon>
 );
+
+export const MoreIcon = () => (
+  <Icon strokeWidth={3}>
+    <path d="M12 5v.01M12 12v.01M12 19v.01" />
+  </Icon>
+);
+
+export const SearchIcon = () => (
+  <Icon>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="M15.5 15.5 21 21" />
+  </Icon>
+);
+
+export const ChevronIcon = () => (
+  <Icon>
+    <path d="m6 9 6 6 6-6" />
+  </Icon>
+);

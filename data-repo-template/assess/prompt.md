@@ -20,5 +20,5 @@ Rules for this run:
 Return three fields:
 
 - `verdicts`: one entry per repo, in the order of the grade table, following the skill's verdict row rules. Keep each reason under 300 characters. Use the exact `name` from `request.json`.
-- `report`: the rest of the triage reply as Markdown, items 1 to 6. Leave out the verdict rows, the handoff prompt and the closing offer.
+- `report`: the rest of the triage reply as Markdown, items 1 to 6. Leave out the verdict rows, the handoff prompt and the closing offer. Give every repo its own part under the heading `### owner/name`, with the exact `name` from `request.json` and nothing else in that heading, also when there is only one repo. The app links to that heading.
 - `handoff`: the text of the skill's item 8, the prompt for `/tool-adoption-verification`, without the code fence. Empty if no repo is Trial or Watch.

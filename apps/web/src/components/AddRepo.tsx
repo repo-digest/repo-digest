@@ -8,6 +8,7 @@ import {
   GitHubError,
 } from '../data/github-client';
 import { useAppState } from '../data/store';
+import { Sheet } from './Sheet';
 
 function lookupError(error: unknown, name: string): string {
   if (error instanceof AccessError) return `GitHub refused to look up ${name}.`;
@@ -64,7 +65,7 @@ export function AddRepo({
   };
 
   return (
-    <section className="verdicts" aria-label="Add a repo">
+    <Sheet title="Add a repo" onClose={cancel}>
       <form onSubmit={(e) => void add(e)}>
         <label className="verdicts-label">
           Paste a link to any public GitHub repo.
@@ -81,9 +82,6 @@ export function AddRepo({
             onChange={(e) => {
               setText(e.target.value);
               setError(null);
-            }}
-            onKeyDown={(e) => {
-              if (e.key === 'Escape') cancel();
             }}
           />
         </label>
@@ -106,6 +104,6 @@ export function AddRepo({
           </button>
         </div>
       </form>
-    </section>
+    </Sheet>
   );
 }

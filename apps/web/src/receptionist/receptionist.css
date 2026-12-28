@@ -1,6 +1,6 @@
 /* Mira stands behind the counter: the tab bar on app screens, a plank of her own on setup. */
 :root {
-  --tabs-h: calc(4rem + 2px + env(safe-area-inset-bottom));
+  --tabs-h: calc(4.3rem + 2px + env(safe-area-inset-bottom));
   /* Her width: as big as the screen allows while leaving her bubble room (and, on a short screen such
      as a phone held sideways, leaving room for the content), up to 13rem on a tablet. */
   --mira-w: clamp(7.5rem, min(36vw, 28dvh), 13rem);

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { parseVerdicts, planVerdicts } from '@repo-digest/domain';
 import { editSavedRepos } from '../data/actions';
 import { useAppState } from '../data/store';
+import { Sheet } from './Sheet';
 import { applyLabel, VerdictRows } from './VerdictRows';
 
 export function PasteVerdicts({
@@ -17,7 +18,7 @@ export function PasteVerdicts({
   const count = plan.matched.length;
 
   return (
-    <section className="verdicts" aria-label="Paste verdicts">
+    <Sheet title="Paste verdicts" onClose={() => onClose(null)}>
       <label className="verdicts-label">
         Paste the chat&apos;s reply. Its verdict table (name, verdict, reason)
         fills in each repo&apos;s note, marks it reviewed, and drops the ones to
@@ -28,9 +29,6 @@ export function PasteVerdicts({
           autoFocus
           placeholder="| name | verdict | reason |"
           onChange={(e) => setText(e.target.value)}
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') onClose(null);
-          }}
         />
       </label>
       {text.trim() !== '' && count === 0 && plan.unknown.length === 0 && (
@@ -56,6 +54,6 @@ export function PasteVerdicts({
           {applyLabel(count)}
         </button>
       </div>
-    </section>
+    </Sheet>
   );
 }

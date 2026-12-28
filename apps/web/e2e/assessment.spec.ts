@@ -138,6 +138,22 @@ const two = {
 const button = (page: Page, name: string | RegExp) =>
   page.getByRole('button', { name, exact: true });
 
+const openCard = (page: Page, name: string) =>
+  page
+    .locator('.saved-item')
+    .filter({ hasText: name })
+    .locator('.saved-summary')
+    .click();
+const ready = (page: Page, text: string) =>
+  expect(page.locator('.assessment-line')).toContainText(text);
+const look = (page: Page) => button(page, 'Look at them').click();
+const verdicts = (page: Page, title = /verdicts? ready/) =>
+  page.getByRole('dialog', { name: title });
+async function lastAssessment(page: Page) {
+  await button(page, 'More actions').click();
+  await button(page, 'Last assessment').click();
+}
+
 async function start(page: Page) {
   await button(page, 'Select unreviewed').click();
   await button(page, 'Assess').click();
@@ -158,6 +174,7 @@ test('assess picked repos, then apply the verdicts (FR-021f)', async ({
 }) => {
   const gh = await open(page, two);
   // An edit that has not synced yet must reach the data repo before the workflow reads it.
+  await openCard(page, 'acme/rocket');
   await button(page, 'Add note on acme/rocket').click();
   await page
     .getByRole('textbox', { name: 'Note for acme/rocket' })
@@ -173,7 +190,7 @@ test('assess picked repos, then apply the verdicts (FR-021f)', async ({
     { repos: 'acme/rocket acme/drill', rules: 'personal' },
   ]);
   expect(gh.saved(1)?.note.value).toBe('mine');
-  await button(page, 'Select unreviewed').click();
+  await page.getByRole('checkbox', { name: 'Select acme/rocket' }).check();
   await expect(button(page, 'Assess')).toBeDisabled();
 
   gh.write(RUNS, {
@@ -187,19 +204,28 @@ test('assess picked repos, then apply the verdicts (FR-021f)', async ({
   });
   gh.conclusions.set(7001, 'success');
   await page.clock.runFor(21_000); // the app's own check finds it
-  await button(page, '2 verdicts ready').click();
-  const panel = page.getByRole('region', { name: 'Assessment verdicts' });
-  await expect(panel).toContainText('Judged by personal rules.');
+  await ready(page, '2 verdicts ready');
+  await look(page);
+  const panel = verdicts(page);
+  await expect(panel).toContainText(
+    'Assessed 15 Dec 2026 by your personal rules.',
+  );
+  await expect(panel).toContainText('Solid');
   await expect(
-    panel.getByRole('link', { name: 'Full report' }),
+    panel.getByRole('link', { name: 'Full assessment of acme/drill' }),
+  ).toHaveAttribute('href', /\/blob\/main\/assessments\/7001\.md#acmedrill$/);
+  await expect(
+    panel.getByRole('link', { name: 'Whole report' }),
   ).toHaveAttribute('href', /\/blob\/main\/assessments\/7001\.md$/);
   await page.screenshot({ path: 'test-results/assess-verdicts.png' });
   await noOverflow(page);
   await button(page, 'Later').click();
-  await button(page, '2 verdicts ready').click();
+  await look(page);
+  await page.keyboard.press('Escape');
+  await expect(panel).toHaveCount(0);
+  await look(page);
   await button(page, 'Apply 2 verdicts').click();
   await expect(page.locator('.saved-notice')).toHaveText('Applied 2 verdicts.');
-  await expect(button(page, 'Last assessment')).toBeVisible();
   await page.clock.runFor(6000);
   await expect
     .poll(() => gh.saved(1)?.note.value)
@@ -208,7 +234,12 @@ test('assess picked repos, then apply the verdicts (FR-021f)', async ({
 
   // Kept over a reload: the run is handled, and the rules are remembered.
   await page.reload();
-  await button(page, 'Last assessment').click();
+  await openCard(page, 'acme/rocket');
+  await expect(
+    page.getByRole('link', { name: 'Full assessment of acme/rocket' }),
+  ).toHaveAttribute('href', /7001\.md#acmerocket$/);
+  await lastAssessment(page);
+  await expect(verdicts(page, /Last assessment/)).toBeVisible();
   await expect(button(page, 'Discard')).toHaveCount(0);
   await button(page, 'Close').click();
   await page.getByRole('checkbox', { name: 'Select acme/rocket' }).check();
@@ -334,7 +365,7 @@ test('a new assessment is offered before older ones that still wait', async ({
   );
   gh.write(RUNS, { version: 1, runs: [older] });
   await page.reload();
-  await expect(button(page, '1 verdict ready')).toBeVisible();
+  await ready(page, '1 verdict ready');
 
   await page.getByRole('checkbox', { name: 'Select acme/rocket' }).check();
   await button(page, 'Assess').click();
@@ -348,20 +379,22 @@ test('a new assessment is offered before older ones that still wait', async ({
   gh.conclusions.set(7001, 'success');
   await page.clock.runFor(21_000);
 
-  const panel = page.getByRole('region', { name: 'Assessment verdicts' });
-  await button(page, '1 verdict ready').click();
+  const panel = verdicts(page);
+  await ready(page, '1 verdict ready');
+  await look(page);
   await expect(panel).toContainText('New request');
   await expect(panel).not.toContainText('Old request');
   await button(page, 'Apply 1 verdict').click();
 
   // Handling the new run does not lose the older one, also not over a reload.
   await page.reload();
-  await button(page, '1 verdict ready').click();
+  await ready(page, '1 verdict ready');
+  await look(page);
   await expect(panel).toContainText('Old request');
   await button(page, 'Discard').click();
-  await expect(button(page, 'Last assessment')).toBeVisible();
+  await expect(button(page, 'Look at them')).toHaveCount(0);
   await page.reload();
-  await expect(button(page, 'Last assessment')).toBeVisible();
+  await expect(button(page, 'Look at them')).toHaveCount(0);
 });
 
 test('a run that finishes meanwhile does not replace the open verdicts', async ({
@@ -376,8 +409,9 @@ test('a run that finishes meanwhile does not replace the open verdicts', async (
   const newer = run('2', [['acme/rocket', 'Skip', 'Not seen yet']]);
   gh.write(RUNS, { version: 1, runs: [older] });
   await page.reload();
-  const panel = page.getByRole('region', { name: 'Assessment verdicts' });
-  await button(page, '1 verdict ready').click();
+  const panel = verdicts(page);
+  await ready(page, '1 verdict ready');
+  await look(page);
   await expect(panel).toContainText('Being read');
 
   gh.write(RUNS, { version: 1, runs: [older, newer] });
@@ -391,7 +425,8 @@ test('a run that finishes meanwhile does not replace the open verdicts', async (
     .poll(() => gh.saved(2)?.note.value)
     .toBe('Verdict: Trial - Being read');
   expect(gh.saved(1)?.status.value).toBe('to-try');
-  await button(page, '1 verdict ready').click();
+  await ready(page, '1 verdict ready');
+  await look(page);
   await expect(panel).toContainText('Not seen yet');
 });
 
@@ -399,6 +434,7 @@ test('an edit just before Assess does not look like a failed sync', async ({
   page,
 }) => {
   const gh = await open(page, two);
+  await openCard(page, 'acme/rocket');
   await button(page, 'Add note on acme/rocket').click();
   await page
     .getByRole('textbox', { name: 'Note for acme/rocket' })
@@ -426,9 +462,11 @@ test('at most 10 repos can be assessed at once', async ({ page }) => {
     page.getByText('Select 10 repos at most. You have 11.'),
   ).toBeVisible();
   await expect(button(page, 'Assess 11 repos')).toBeDisabled();
+  await button(page, 'Cancel').click();
   await page
     .getByRole('checkbox', { name: 'Select acme/repo-1', exact: true })
     .uncheck();
+  await button(page, 'Assess').click();
   await expect(button(page, 'Assess 10 repos')).toBeEnabled();
 });
 
@@ -467,7 +505,7 @@ test('add a repo by its URL, also to an empty list (FR-021e)', async ({
   await input.fill('https://github.com/acme/anvil/issues/3');
   await button(page, 'Add to saved').click();
   await expect(page.locator('.saved-notice')).toHaveText('Added acme/Anvil.');
-  await expect(page.locator('.saved-item .saved-head a')).toHaveText([
+  await expect(page.locator('.saved-item .saved-name')).toHaveText([
     'acme/Anvil',
   ]);
   await page.clock.runFor(6000);

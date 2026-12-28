@@ -122,6 +122,19 @@ class SharedFixturesTest {
                 put("text", JsonPrimitive(progress.text))
             }
         },
+        "saved-view" to { input ->
+            val name = input.str("name")
+            val entry = savedOf(listOf(name)).saved.getValue("1").let { e ->
+                val description = (input.jsonObject.getValue("description") as? JsonPrimitive)?.takeIf { it.isString }?.content
+                e.copy(repo = e.repo.copy(description = description), note = e.note.copy(value = input.str("note")))
+            }
+            val runs = DataJson.decodeFromJsonElement(ListSerializer(AssessmentRun.serializer()), input.jsonObject.getValue("runs"))
+            buildJsonObject {
+                put("matches", matchesSearch(entry, input.str("search")))
+                put("verdict", verdictOf(input.str("note"))?.name)
+                put("report", lastRunOf(AssessmentsFile(runs = runs), name)?.let { repoReportPath(it.id, name) })
+            }
+        },
         "pick-line" to { input ->
             val texts = input.strings("texts")
             val lines = texts.map { Line(it, Mood.Smile) }

@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const t0 = '2026-12-01T00:00:00.000Z';
 
@@ -111,6 +111,39 @@ async function setUp(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Done' }).click();
 }
 
+const card = (page: Page, name: string) =>
+  page.locator('.saved-item').filter({
+    has: page.locator('.saved-name').getByText(name, { exact: true }),
+  });
+
+/** Open a card, if it is not open yet. Only one is open at a time. */
+async function openCard(page: Page, name: string) {
+  const summary = card(page, name).locator('.saved-summary');
+  if ((await summary.getAttribute('aria-expanded')) === 'false')
+    await summary.click();
+}
+
+const menu = async (page: Page, label: string, item: string) => {
+  await page.getByRole('button', { name: label }).click();
+  await page.getByRole('button', { name: item, exact: true }).click();
+};
+const paste = (page: Page) => menu(page, 'More actions', 'Paste verdicts');
+const copyJson = (page: Page) =>
+  menu(page, 'More for the picked repos', 'Copy JSON');
+
+const box = async (locator: Locator) => {
+  const found = await locator.boundingBox();
+  if (!found) throw new Error(`not laid out: ${String(locator)}`);
+  return found;
+};
+
+const noOverflow = async (page: Page) =>
+  expect(
+    await page.evaluate(
+      () => document.documentElement.scrollWidth - window.innerWidth,
+    ),
+  ).toBeLessThanOrEqual(0);
+
 test('saved repos sort by stars, show their trend, and export picked ones for evaluation', async ({
   page,
   context,
@@ -122,7 +155,7 @@ test('saved repos sort by stars, show their trend, and export picked ones for ev
   await page.getByRole('link', { name: 'Saved' }).click();
 
   const items = page.locator('.saved-item');
-  const names = items.locator('.saved-head a');
+  const names = items.locator('.saved-name');
   // Latest snapshot wins over the count at save time; no snapshot falls back to it.
   // Reviewed repos (acme/rising) sink below the unreviewed ones.
   await expect(names).toHaveText([
@@ -150,38 +183,25 @@ test('saved repos sort by stars, show their trend, and export picked ones for ev
   ).toHaveCount(0);
 
   // Reviewed state comes from the synced file.
-  const reviewedBtn = (name: string) =>
-    page.getByRole('button', { name: `Reviewed ${name}` });
-  await expect(reviewedBtn('acme/rising')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(reviewedBtn('acme/small')).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  const stamp = (name: string) => card(page, name).locator('.stamp');
+  await expect(stamp('acme/rising')).toHaveText('Reviewed');
+  await expect(stamp('acme/small')).toHaveCount(0);
 
-  const copy = page.getByRole('button', { name: 'Copy JSON' });
-  const markReviewed = page.getByRole('button', {
-    name: 'Mark reviewed',
-    exact: true,
+  // No bulk action shows until a repo is picked.
+  const bar = page.getByRole('region', {
+    name: 'Actions for the picked repos',
   });
-  await expect(copy).toBeDisabled();
-  await expect(markReviewed).toBeDisabled();
-
+  const picked = bar.locator('.pick-count');
+  await expect(bar).toHaveCount(0);
   await page.getByRole('button', { name: 'Select unreviewed' }).click();
-  await expect(page.locator('.select-all')).toHaveText('3 selected');
-  await expect(page.locator('.select-all input')).toHaveJSProperty(
-    'indeterminate',
-    true,
-  );
+  await expect(picked).toHaveText('3 picked');
   await page
     .getByRole('checkbox', { name: 'Select acme/no-snapshot' })
     .uncheck();
-  await expect(page.locator('.select-all')).toHaveText('2 selected');
+  await expect(picked).toHaveText('2 picked');
   await page.screenshot({ path: 'test-results/saved-selected.png' });
 
-  await copy.click();
+  await copyJson(page);
   await expect(page.locator('.saved-notice')).toHaveText(
     'Copied 2 repos as JSON.',
   );
@@ -211,18 +231,11 @@ test('saved repos sort by stars, show their trend, and export picked ones for ev
     }),
   ]);
 
-  // Mark the exported ones reviewed; the selection clears.
-  await markReviewed.click();
-  await expect(page.locator('.select-all')).toHaveText('Select all');
-  await expect(reviewedBtn('acme/falling')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(reviewedBtn('acme/small')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
-  await expect(falling).toHaveClass(/reviewed/);
+  // Mark the exported ones reviewed; the selection clears, and the bar goes.
+  await bar.getByRole('button', { name: 'Mark reviewed' }).click();
+  await expect(bar).toHaveCount(0);
+  await expect(stamp('acme/falling')).toHaveText('Reviewed');
+  await expect(stamp('acme/small')).toHaveText('Reviewed');
   // They move down into the reviewed group, which is also by stars.
   await expect(names).toHaveText([
     'acme/no-snapshot',
@@ -231,12 +244,10 @@ test('saved repos sort by stars, show their trend, and export picked ones for ev
     'acme/small',
   ]);
 
-  // Per-item toggle undoes it.
-  await reviewedBtn('acme/small').click();
-  await expect(reviewedBtn('acme/small')).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  );
+  // The opened card undoes it.
+  await openCard(page, 'acme/small');
+  await page.getByRole('checkbox', { name: 'Reviewed acme/small' }).uncheck();
+  await expect(stamp('acme/small')).toHaveCount(0);
   await page.screenshot({ path: 'test-results/saved-reviewed.png' });
 
   // The marks sync to the data repo.
@@ -256,10 +267,7 @@ test('saved repos sort by stars, show their trend, and export picked ones for ev
 
   // And survive a reload.
   await page.reload();
-  await expect(reviewedBtn('acme/falling')).toHaveAttribute(
-    'aria-pressed',
-    'true',
-  );
+  await expect(stamp('acme/falling')).toHaveText('Reviewed');
   await expect(names).toHaveText([
     'acme/no-snapshot',
     'acme/small',
@@ -268,7 +276,7 @@ test('saved repos sort by stars, show their trend, and export picked ones for ev
   ]);
 });
 
-test('saved list toolbar and rows are laid out cleanly on mobile', async ({
+test('the list starts high, and a short card opens for its actions (FR-021k)', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -278,24 +286,126 @@ test('saved list toolbar and rows are laid out cleanly on mobile', async ({
 
   const first = page.locator('.saved-item').first();
   await expect(first).toBeVisible();
-  // The select-all box lines up with the row boxes below it.
-  const all = await page.locator('.select-all input').boundingBox();
-  const row = await first.locator('.saved-check').boundingBox();
-  if (!all || !row) throw new Error('checkboxes not laid out');
-  expect(Math.abs(all.x - row.x)).toBeLessThanOrEqual(1);
-  // Stars sit on the name's row, right-aligned inside the card.
-  const card = await first.boundingBox();
-  const stars = await first.locator('.saved-stars').boundingBox();
-  const name = await first.locator('.saved-head a').boundingBox();
-  if (!card || !stars || !name) throw new Error('row not laid out');
-  expect(card.x + card.width - (stars.x + stars.width)).toBeLessThanOrEqual(18);
+  const closed = await box(first);
+  expect(closed.y).toBeLessThan(844 * 0.4);
+  expect(closed.height).toBeLessThan(844 * 0.16);
+  // Name and stars share a line, with the stars on the right.
+  const name = await box(first.locator('.saved-name'));
+  const stars = await box(first.locator('.saved-stars'));
   expect(Math.abs(stars.y - name.y)).toBeLessThanOrEqual(4);
-  // Nothing overflows horizontally.
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
+  expect(closed.x + closed.width - (stars.x + stars.width)).toBeLessThanOrEqual(
+    18,
   );
-  expect(overflow).toBeLessThanOrEqual(0);
+  // The checkbox is easy to hit, and hitting it does not open the card.
+  const tick = await box(first.locator('.saved-check'));
+  expect(Math.min(tick.width, tick.height)).toBeGreaterThanOrEqual(44);
+  await first.locator('.saved-check').click();
+  await expect(first.getByRole('checkbox')).toBeChecked();
+  await expect(page.locator('.saved-details')).toHaveCount(0);
+
+  await openCard(page, 'acme/falling');
+  await expect(
+    first.getByRole('link', { name: 'Open on GitHub' }),
+  ).toHaveAttribute('href', 'https://github.com/acme/falling');
+  // Not assessed, so there is no assessment to read.
+  await expect(first.getByRole('link', { name: /assessment/ })).toHaveCount(0);
+  // Opening another one closes it.
+  await openCard(page, 'acme/small');
+  await expect(page.locator('.saved-details')).toHaveCount(1);
+  await page.screenshot({ path: 'test-results/saved-open.png' });
+  await noOverflow(page);
 });
+
+test('the search narrows the list, and picks outlive it (FR-021j)', async ({
+  page,
+  context,
+}) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await mockDataRepo(page);
+  await setUp(page);
+  await page.getByRole('link', { name: 'Saved' }).click();
+  const names = page.locator('.saved-item .saved-name');
+  const search = page.getByRole('searchbox', { name: 'Search saved repos' });
+  const filters = page.getByRole('group', { name: 'Filter by status' });
+  await expect(names).toHaveCount(4);
+
+  await search.fill('SMALL about');
+  await expect(names).toHaveText(['acme/small']);
+  await expect(filters.getByRole('button', { name: /^All/ })).toHaveText(
+    'All 1',
+  );
+  await page.getByRole('checkbox', { name: 'Select acme/small' }).check();
+  await search.fill('rising');
+  await page.getByRole('checkbox', { name: 'Select acme/rising' }).check();
+  const picked = page.locator('.pick-count');
+  await expect(picked).toHaveText('2 picked 1 not shown');
+  await page.screenshot({ path: 'test-results/saved-search.png' });
+  await copyJson(page);
+  const exported = JSON.parse(
+    await page.evaluate(() => navigator.clipboard.readText()),
+  ) as { repos: { name: string }[] };
+  expect(exported.repos.map((r) => r.name)).toEqual([
+    'acme/small',
+    'acme/rising',
+  ]);
+
+  await search.fill('nothing like it');
+  await expect(page.locator('.empty.filtered')).toHaveText(
+    'No saved repo matches "nothing like it".',
+  );
+  await page.getByRole('button', { name: 'Clear search' }).click();
+  await expect(names).toHaveCount(4);
+  await expect(picked).toHaveText('2 picked');
+  await search.fill('x');
+  await search.press('Escape');
+  await expect(search).toHaveValue('');
+  await page.getByRole('button', { name: 'Clear selection' }).click();
+  await expect(picked).toHaveCount(0);
+});
+
+for (const width of [320, 390, 1280])
+  test(`the bar for picked repos fits at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 844 });
+    await mockDataRepo(page);
+    await setUp(page);
+    await page.getByRole('link', { name: 'Saved' }).click();
+    await page.getByRole('button', { name: 'Select unreviewed' }).click();
+    const bar = page.locator('.pick-bar');
+    const outer = await box(bar);
+    const tabs = await box(page.locator('.tabs'));
+    expect(outer.y + outer.height).toBeLessThanOrEqual(tabs.y + 1);
+    const parts = await Promise.all(
+      (await bar.locator('button:visible, .pick-count').all()).map(box),
+    );
+    expect(parts).toHaveLength(5);
+    for (const [i, a] of parts.entries()) {
+      expect(a.x).toBeGreaterThanOrEqual(outer.x);
+      expect(a.x + a.width).toBeLessThanOrEqual(outer.x + outer.width);
+      for (const b of parts.slice(i + 1))
+        expect(
+          a.x + a.width <= b.x ||
+            b.x + b.width <= a.x ||
+            a.y + a.height <= b.y ||
+            b.y + b.height <= a.y,
+        ).toBe(true);
+    }
+    // The menu opens above its button, inside the screen.
+    const more = page.getByRole('button', {
+      name: 'More for the picked repos',
+    });
+    await more.click();
+    const open = await box(page.locator('.menu:popover-open'));
+    expect(open.y + open.height).toBeLessThanOrEqual((await box(more)).y);
+    expect(open.x).toBeGreaterThanOrEqual(0);
+    await page.screenshot({ path: `test-results/saved-bar-${width}.png` });
+    await page.keyboard.press('Escape');
+    // The last card can be scrolled clear of the bar.
+    await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
+    const last = await box(page.locator('.saved-item').last());
+    expect(last.y + last.height).toBeLessThanOrEqual(outer.y);
+    await noOverflow(page);
+  });
 
 test('status and note edit inline on each row and sync as separate fields', async ({
   page,
@@ -305,7 +415,8 @@ test('status and note edit inline on each row and sync as separate fields', asyn
   await setUp(page);
   await page.getByRole('link', { name: 'Saved' }).click();
 
-  const small = page.locator('.saved-item').filter({ hasText: 'acme/small' });
+  const small = card(page, 'acme/small');
+  await openCard(page, 'acme/small');
   const status = page.getByRole('combobox', { name: 'Status of acme/small' });
   await expect(status).toHaveValue('to-try');
   await expect(status.locator('option')).toHaveText([
@@ -382,6 +493,8 @@ test('status and note edit inline on each row and sync as separate fields', asyn
 
   // And survive a reload.
   await page.reload();
+  await expect(small.locator('.seal')).toHaveText('Trial');
+  await openCard(page, 'acme/small');
   await expect(status).toHaveValue('using');
   await expect(small.locator('.saved-note')).toHaveText(
     'Verdict: Trial - solid CLI, thin docs',
@@ -397,41 +510,20 @@ test('a row with a note and the note editor lay out cleanly on mobile', async ({
   await page.getByRole('link', { name: 'Saved' }).click();
 
   const first = page.locator('.saved-item').first();
-  const foot = first.locator('.saved-foot');
-  // Trend on the left; status and reviewed together on the right, on one line.
-  const trend = await foot.locator('.trend').boundingBox();
-  const select = await foot.locator('.status-select').boundingBox();
-  const toggle = await foot.locator('.reviewed-toggle').boundingBox();
-  const card = await first.boundingBox();
-  if (!trend || !select || !toggle || !card)
-    throw new Error('foot not laid out');
-  expect(
-    Math.abs(select.y + select.height / 2 - (toggle.y + toggle.height / 2)),
-  ).toBeLessThanOrEqual(2);
-  expect(Math.abs(select.height - toggle.height)).toBeLessThanOrEqual(1);
-  expect(select.x).toBeGreaterThan(trend.x + trend.width);
-  expect(toggle.x).toBeGreaterThan(select.x + select.width);
-  expect(card.x + card.width - (toggle.x + toggle.width)).toBeLessThanOrEqual(
-    18,
+  await openCard(page, 'acme/falling');
+  // The status and the reviewed box share a line.
+  const select = await box(first.locator('.status-select'));
+  const reviewed = await box(
+    first.getByRole('checkbox', { name: /^Reviewed / }),
   );
-
-  // Add note on the left, Remove on the right, on one line.
-  const addNote = await first
-    .getByRole('button', { name: /^Add note on/ })
-    .boundingBox();
-  const remove = await first
-    .getByRole('button', { name: /^Remove / })
-    .boundingBox();
-  if (!addNote || !remove) throw new Error('actions not laid out');
-  expect(Math.abs(addNote.y - remove.y)).toBeLessThanOrEqual(1);
-  expect(Math.abs(addNote.x - trend.x)).toBeLessThanOrEqual(1);
   expect(
-    Math.abs(remove.x + remove.width - (toggle.x + toggle.width)),
-  ).toBeLessThanOrEqual(1);
+    Math.abs(select.y + select.height / 2 - (reviewed.y + reviewed.height / 2)),
+  ).toBeLessThanOrEqual(2);
+  expect(reviewed.x).toBeGreaterThan(select.x + select.width);
 
   await first.getByRole('button', { name: /^Add note on/ }).click();
   const textarea = first.locator('.note-editor textarea');
-  const body = await first.locator('.saved-body').boundingBox();
+  const body = await first.locator('.saved-details').boundingBox();
   const area = await textarea.boundingBox();
   if (!body || !area) throw new Error('editor not laid out');
   // The editor fills the row's text column.
@@ -479,14 +571,15 @@ test('pasted verdicts fill notes, mark reviewed, and drop skips (FR-021d)', asyn
   await page.getByRole('link', { name: 'Saved' }).click();
 
   // An existing note keeps its own lines under the verdict.
+  await openCard(page, 'acme/falling');
   await page.getByRole('button', { name: 'Add note on acme/falling' }).click();
   await page
     .getByRole('textbox', { name: 'Note for acme/falling' })
     .fill('Saw it on HN');
   await page.getByRole('button', { name: 'Save note' }).click();
 
-  await page.getByRole('button', { name: 'Paste verdicts' }).click();
-  const panel = page.getByRole('region', { name: 'Paste verdicts' });
+  await paste(page);
+  const panel = page.getByRole('dialog', { name: 'Paste verdicts' });
   const input = panel.getByRole('textbox');
   await expect(input).toBeFocused();
   const apply = panel.getByRole('button', { name: /^Apply/ });
@@ -513,23 +606,22 @@ test('pasted verdicts fill notes, mark reviewed, and drop skips (FR-021d)', asyn
   await expect(panel).toHaveCount(0);
   await expect(page.locator('.saved-notice')).toHaveText('Applied 2 verdicts.');
 
-  const row = (name: string) =>
-    page.locator('.saved-item').filter({ hasText: name });
-  await expect(row('acme/falling').locator('.saved-note')).toHaveText(
+  const status = (name: string) =>
+    page.getByRole('combobox', { name: `Status of ${name}` });
+  const note = page.locator('.saved-note');
+  await openCard(page, 'acme/falling');
+  await expect(note).toHaveText(
     'Verdict: Adopt - Mature and well tested\nSaw it on HN',
   );
-  await expect(row('acme/small').locator('.saved-note')).toHaveText(
-    'Verdict: Skip - No releases in a year',
-  );
+  await expect(card(page, 'acme/falling').locator('.seal')).toHaveText('Adopt');
   // Skip drops; Adopt leaves the status alone.
-  await expect(
-    page.getByRole('combobox', { name: 'Status of acme/small' }),
-  ).toHaveValue('dropped');
-  await expect(
-    page.getByRole('combobox', { name: 'Status of acme/falling' }),
-  ).toHaveValue('to-try');
+  await expect(status('acme/falling')).toHaveValue('to-try');
+  await openCard(page, 'acme/small');
+  await expect(note).toHaveText('Verdict: Skip - No releases in a year');
+  await expect(card(page, 'acme/small').locator('.seal')).toHaveText('Skip');
+  await expect(status('acme/small')).toHaveValue('dropped');
   // Both are reviewed now, so they sink below the unreviewed one.
-  await expect(page.locator('.saved-item .saved-head a')).toHaveText([
+  await expect(page.locator('.saved-item .saved-name')).toHaveText([
     'acme/no-snapshot',
     'acme/rising',
     'acme/falling',
@@ -538,24 +630,22 @@ test('pasted verdicts fill notes, mark reviewed, and drop skips (FR-021d)', asyn
   await page.screenshot({ path: 'test-results/saved-verdicts-applied.png' });
 
   // A second paste replaces the verdict line instead of stacking another.
-  await page.getByRole('button', { name: 'Paste verdicts' }).click();
+  await paste(page);
   await panel
     .getByRole('textbox')
     .fill('| acme/falling | Watch | Wait for 1.0 |');
   await panel.getByRole('button', { name: 'Apply 1 verdict' }).click();
   await expect(page.locator('.saved-notice')).toHaveText('Applied 1 verdict.');
-  await expect(row('acme/falling').locator('.saved-note')).toHaveText(
-    'Verdict: Watch - Wait for 1.0\nSaw it on HN',
-  );
+  await openCard(page, 'acme/falling');
+  await expect(note).toHaveText('Verdict: Watch - Wait for 1.0\nSaw it on HN');
 
   // Cancel and Escape close the panel without changes.
-  await page.getByRole('button', { name: 'Paste verdicts' }).click();
+  await paste(page);
   await panel.getByRole('textbox').fill('| acme/rising | Skip | x |');
   await panel.getByRole('textbox').press('Escape');
   await expect(panel).toHaveCount(0);
-  await expect(
-    page.getByRole('combobox', { name: 'Status of acme/rising' }),
-  ).toHaveValue('to-try');
+  await openCard(page, 'acme/rising');
+  await expect(status('acme/rising')).toHaveValue('to-try');
 
   await expect
     .poll(
@@ -584,7 +674,7 @@ test('pasted verdicts fill notes, mark reviewed, and drop skips (FR-021d)', asyn
     ]);
 });
 
-test('the paste verdicts panel lays out cleanly on mobile', async ({
+test('the paste verdicts sheet lays out cleanly on mobile', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -592,50 +682,30 @@ test('the paste verdicts panel lays out cleanly on mobile', async ({
   await setUp(page);
   await page.getByRole('link', { name: 'Saved' }).click();
 
-  // The button sits on the title's row, at the right edge of the content.
-  const title = await page
-    .getByRole('heading', { name: 'Saved' })
-    .boundingBox();
-  const open = page.getByRole('button', { name: 'Paste verdicts' });
-  const button = await open.boundingBox();
-  const list = await page.locator('.saved-list').boundingBox();
-  if (!title || !button || !list) throw new Error('header not laid out');
-  expect(
-    Math.abs(button.x + button.width - (list.x + list.width)),
-  ).toBeLessThanOrEqual(1);
-  expect(button.y).toBeLessThan(title.y + title.height);
-  expect(button.y + button.height).toBeGreaterThan(title.y);
-
-  await open.click();
-  const panel = page.getByRole('region', { name: 'Paste verdicts' });
-  await panel
-    .getByRole('textbox')
-    .fill(
-      verdictReply.replace(
-        'Mature and well tested',
-        'A much longer reason that has to wrap onto a second line on a phone',
+  await paste(page);
+  const panel = page.getByRole('dialog', { name: 'Paste verdicts' });
+  await panel.getByRole('textbox').fill(
+    [
+      verdictReply,
+      // Long enough that the sheet has to scroll.
+      ...['falling', 'small', 'rising', 'no-snapshot'].map(
+        (name) => `| acme/${name} | Watch | ${'A long reason. '.repeat(20)} |`,
       ),
-    );
-  const box = await panel.boundingBox();
-  const area = await panel.getByRole('textbox').boundingBox();
-  const apply = await panel
-    .getByRole('button', { name: /^Apply/ })
-    .boundingBox();
-  if (!box || !area || !apply) throw new Error('panel not laid out');
-  // Same width as the list, textarea fills it, Apply is right-aligned inside.
-  expect(Math.abs(box.x - list.x)).toBeLessThanOrEqual(1);
-  expect(Math.abs(box.width - list.width)).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs(box.x + box.width - (area.x + area.width) - (area.x - box.x)),
-  ).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs(box.x + box.width - (apply.x + apply.width) - (area.x - box.x)),
-  ).toBeLessThanOrEqual(1);
-  await page.screenshot({ path: 'test-results/saved-verdicts-mobile.png' });
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
+    ].join('\n'),
   );
-  expect(overflow).toBeLessThanOrEqual(0);
+  // It stands on the bottom of the screen, and Apply is in view however long the reasons are.
+  const sheet = await box(panel);
+  const apply = panel.getByRole('button', { name: /^Apply/ });
+  const button = await box(apply);
+  expect(sheet.width).toBe(390);
+  expect(sheet.y).toBeGreaterThan(0);
+  expect(Math.abs(sheet.y + sheet.height - 844)).toBeLessThanOrEqual(1);
+  expect(await panel.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(
+    true,
+  );
+  expect(button.y + button.height).toBeLessThanOrEqual(844);
+  await page.screenshot({ path: 'test-results/saved-verdicts-mobile.png' });
+  await noOverflow(page);
 });
 
 test('removing a saved repo records a skip with its star gain, and can be undone (FR-019a)', async ({
@@ -660,9 +730,10 @@ test('removing a saved repo records a skip with its star gain, and can be undone
   await setUp(page);
   await page.getByRole('link', { name: 'Saved' }).click();
 
-  const names = page.locator('.saved-item .saved-head a');
+  const names = page.locator('.saved-item .saved-name');
   const notice = page.locator('.saved-notice');
   await page.getByRole('checkbox', { name: 'Select acme/rising' }).check();
+  await openCard(page, 'acme/rising');
   await page.getByRole('button', { name: 'Remove acme/rising' }).click();
   await expect(names).toHaveText([
     'acme/falling',
@@ -671,7 +742,16 @@ test('removing a saved repo records a skip with its star gain, and can be undone
   ]);
   await expect(notice).toHaveText('Removed acme/rising. Undo');
   // A removed repo leaves the selection too.
-  await expect(page.locator('.select-all')).toHaveText('Select all');
+  await expect(page.locator('.pick-bar')).toHaveCount(0);
+  // The receptionist does not stand in front of the message.
+  const text = await box(notice.locator('span'));
+  expect(
+    await page.evaluate(
+      ([x, y]) =>
+        document.elementFromPoint(x, y)?.closest('.saved-notice') !== null,
+      [text.x + 20, text.y + text.height / 2] as const,
+    ),
+  ).toBe(true);
   await page.screenshot({ path: 'test-results/saved-removed.png' });
 
   // Undo puts it back where it was.
@@ -684,6 +764,7 @@ test('removing a saved repo records a skip with its star gain, and can be undone
     'acme/rising',
   ]);
 
+  await openCard(page, 'acme/rising');
   await page.getByRole('button', { name: 'Remove acme/rising' }).click();
   await expect(names).not.toContainText(['acme/rising']);
 
@@ -732,13 +813,14 @@ test('removing the last saved repo still offers undo', async ({ page }) => {
   await setUp(page);
   await page.getByRole('link', { name: 'Saved' }).click();
 
+  await openCard(page, 'acme/small');
   await page.getByRole('button', { name: 'Remove acme/small' }).click();
   await expect(page.locator('.empty')).toHaveText(/Nothing saved yet/);
   const notice = page.locator('.saved-notice');
   await expect(notice).toHaveText('Removed acme/small. Undo');
   await page.screenshot({ path: 'test-results/saved-removed-last.png' });
   await notice.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.locator('.saved-item .saved-head a')).toHaveText([
+  await expect(page.locator('.saved-item .saved-name')).toHaveText([
     'acme/small',
   ]);
 });
@@ -776,8 +858,7 @@ test('archived and unavailable repos are badged, and the list filters by status 
   await setUp(page);
   await page.getByRole('link', { name: 'Saved' }).click();
 
-  const row = (name: string) =>
-    page.locator('.saved-item').filter({ hasText: name });
+  const row = (name: string) => card(page, name);
   await expect(row('acme/falling').locator('.badge.archived')).toHaveText(
     'Archived',
   );
@@ -803,7 +884,7 @@ test('archived and unavailable repos are badged, and the list filters by status 
 
   // The export reports the current archived flag, not the one at save time.
   await page.getByRole('checkbox', { name: 'Select acme/falling' }).check();
-  await page.getByRole('button', { name: 'Copy JSON' }).click();
+  await copyJson(page);
   const exported = JSON.parse(
     await page.evaluate(() => navigator.clipboard.readText()),
   ) as { repos: { name: string; archived: boolean }[] };
@@ -811,13 +892,14 @@ test('archived and unavailable repos are badged, and the list filters by status 
     expect.objectContaining({ name: 'acme/falling', archived: true }),
   ]);
 
-  const names = page.locator('.saved-item .saved-head a');
+  const names = page.locator('.saved-item .saved-name');
   await filters.getByRole('button', { name: /^Tried/ }).click();
   await expect(names).toHaveText(['acme/small']);
-  // Changing the filter clears the selection, and select all only takes what is shown.
-  await expect(page.locator('.select-all')).toHaveText('Select all');
-  await page.locator('.select-all input').check();
-  await expect(page.locator('.select-all')).toHaveText('1 selected');
+  // Picks outlive the filter, and select all adds only what is shown.
+  const picked = page.locator('.pick-count');
+  await expect(picked).toHaveText('1 picked 1 not shown');
+  await menu(page, 'More for the picked repos', 'Select all shown');
+  await expect(picked).toHaveText('2 picked 1 not shown');
   expect(page.url()).toContain('status=tried');
 
   // The filter survives a reload.
@@ -833,7 +915,6 @@ test('archived and unavailable repos are badged, and the list filters by status 
   await expect(page.locator('.empty.filtered')).toHaveText(
     'No repos are marked using.',
   );
-  await expect(page.locator('.select-all input')).toBeDisabled();
   await page.screenshot({ path: 'test-results/saved-filter-empty.png' });
 
   // A status change moves the repo between filters right away.
@@ -843,6 +924,7 @@ test('archived and unavailable repos are badged, and the list filters by status 
     'acme/no-snapshot',
     'acme/rising',
   ]);
+  await openCard(page, 'acme/falling');
   await page
     .getByRole('combobox', { name: 'Status of acme/falling' })
     .selectOption('using');
@@ -861,94 +943,37 @@ test('archived and unavailable repos are badged, and the list filters by status 
   expect(page.url()).not.toContain('status=');
 });
 
-test('filter chips and badges lay out cleanly on mobile', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
+test('the filters stay on one row, and marks stay inside their cards', async ({
+  page,
+}) => {
   const files = await mockDataRepo(page);
   await withRepoStatus(files);
-  await setUp(page);
-  await page.getByRole('link', { name: 'Saved' }).click();
-
-  const chips = page.locator('.filter-chip');
-  await expect(chips).toHaveCount(5);
-  // All five chips fit on one line inside the content width, spread edge to edge. CI's Linux
-  // font is the widest we test with (350 of 358px); Windows and Android leave ~60px spare.
-  const list = await page.locator('.saved-list').boundingBox();
-  const boxes = await Promise.all(
-    (await chips.all()).map((c) => c.boundingBox()),
-  );
-  if (!list || boxes.some((b) => !b)) throw new Error('chips not laid out');
-  const [first, last] = [boxes[0], boxes.at(-1)];
-  if (!first || !last) throw new Error('chips not laid out');
-  expect(Math.abs(first.x - list.x)).toBeLessThanOrEqual(1);
-  expect(
-    Math.abs(last.x + last.width - (list.x + list.width)),
-  ).toBeLessThanOrEqual(1);
-  for (const b of boxes)
-    expect(Math.abs((b?.y ?? 0) - first.y)).toBeLessThanOrEqual(1);
-
-  // A badge sits on the name's line and the stars stay right-aligned.
-  const falling = page
-    .locator('.saved-item')
-    .filter({ hasText: 'acme/falling' });
-  const name = await falling.locator('.saved-head a').boundingBox();
-  const badge = await falling.locator('.badge.archived').boundingBox();
-  const starsBox = await falling.locator('.saved-stars').boundingBox();
-  const card = await falling.boundingBox();
-  if (!name || !badge || !starsBox || !card)
-    throw new Error('row not laid out');
-  expect(badge.x).toBeGreaterThan(name.x + name.width);
-  expect(
-    Math.abs(badge.y + badge.height / 2 - (name.y + name.height / 2)),
-  ).toBeLessThanOrEqual(3);
-  expect(badge.x + badge.width).toBeLessThan(starsBox.x);
-  expect(
-    card.x + card.width - (starsBox.x + starsBox.width),
-  ).toBeLessThanOrEqual(18);
-
-  const overflow = await page.evaluate(
-    () => document.documentElement.scrollWidth - window.innerWidth,
-  );
-  expect(overflow).toBeLessThanOrEqual(0);
-
-  // On a narrower phone the chips wrap instead of overflowing.
-  await page.setViewportSize({ width: 320, height: 700 });
-  const group = await page.locator('.status-filter').boundingBox();
-  const narrowList = await page.locator('.saved-list').boundingBox();
-  if (!group || !narrowList) throw new Error('filter not laid out');
-  expect(group.x + group.width).toBeLessThanOrEqual(
-    narrowList.x + narrowList.width + 1,
-  );
-  for (const chip of await chips.all()) {
-    const b = await chip.boundingBox();
-    expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual(
-      narrowList.x + narrowList.width + 1,
-    );
-  }
-  // Toolbar buttons stay on one line, and row controls stay inside their cards.
-  const assessBox = await page
-    .getByRole('button', { name: 'Assess' })
-    .boundingBox();
-  const markBox = await page
-    .getByRole('button', { name: 'Mark reviewed', exact: true })
-    .boundingBox();
-  expect(markBox?.height).toBe(assessBox?.height);
-  expect(markBox?.y).toBe(assessBox?.y);
-  for (const item of await page.locator('.saved-item').all()) {
-    const cardBox = await item.boundingBox();
-    for (const control of await item
-      .locator('.trend, .status-select, .reviewed-toggle')
-      .all()) {
-      const b = await control.boundingBox();
-      expect((b?.x ?? 0) + (b?.width ?? 0)).toBeLessThanOrEqual(
-        (cardBox?.x ?? 0) + (cardBox?.width ?? 0),
-      );
-      expect(b?.height).toBeLessThanOrEqual(30); // not wrapped onto two lines
+  for (const width of [390, 320]) {
+    await page.setViewportSize({ width, height: 844 });
+    if (width === 390) {
+      await setUp(page);
+      await page.getByRole('link', { name: 'Saved' }).click();
     }
+    const ribbons = page.locator('.filter-ribbon');
+    await expect(ribbons).toHaveCount(5);
+    const boxes = await Promise.all((await ribbons.all()).map(box));
+    expect(new Set(boxes.map((b) => Math.round(b.y))).size).toBe(1);
+    // A narrow phone scrolls the row to the last one.
+    const last = ribbons.last();
+    await last.scrollIntoViewIfNeeded();
+    const end = await box(last);
+    expect(end.x + end.width).toBeLessThanOrEqual(width);
+    for (const item of await page.locator('.saved-item').all()) {
+      const outer = await box(item);
+      for (const mark of await item
+        .locator('.trend, .badge, .stamp, .saved-stars')
+        .all()) {
+        const b = await box(mark);
+        expect(b.x + b.width).toBeLessThanOrEqual(outer.x + outer.width);
+        expect(b.height).toBeLessThanOrEqual(32); // not wrapped onto two lines
+      }
+    }
+    await page.screenshot({ path: `test-results/saved-filter-${width}.png` });
+    await noOverflow(page);
   }
-  await page.screenshot({ path: 'test-results/saved-filter-320.png' });
-  expect(
-    await page.evaluate(
-      () => document.documentElement.scrollWidth - window.innerWidth,
-    ),
-  ).toBeLessThanOrEqual(0);
 });

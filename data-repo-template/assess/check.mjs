@@ -30,6 +30,10 @@ for (const v of verdicts) {
 for (const name of expected.keys())
   if (!seen.has(name)) fail(`no verdict for ${name}`);
 if (!report.trim()) fail('the report is empty');
+// Not worth losing the run for: the app's link then opens the top of the report.
+for (const name of expected.keys())
+  if (!report.split(/\r?\n/).includes(`### ${name}`))
+    console.warn(`the report has no heading for ${name}`);
 const needsHandoff = verdicts.some(
   (v) => v.verdict === 'Trial' || v.verdict === 'Watch',
 );

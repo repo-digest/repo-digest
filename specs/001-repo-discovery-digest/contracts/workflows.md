@@ -54,6 +54,7 @@ Runs no pipeline code. Copy it with the `assess/` folder from `data-repo-templat
 
 The `assess` job reads untrusted repos. Claude has only tools that read files and search the web there, and the job cannot write to the data repo.
 The `save` job checks the result before it commits.
+A report without a `### owner/name` heading for each repo only gives a warning, because the link then opens the top of the report.
 
 The owner of a data repo keeps two parts of `assess/` to themselves: `skill/` (how to judge, with the work rules in `references/org-constraints.md`) and `user.md`.
 `scripts/check-data-repo.mjs`, which `npm run verify` runs, warns when the other files differ from the template or when `skill/` differs from the synced plugin.

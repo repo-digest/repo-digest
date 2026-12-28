@@ -154,13 +154,26 @@ def saved_seed(gh):
     })
 
 
+def open_card(name: str) -> None:
+    """Open a repo's card, whose actions are hidden until then. Only one is open at a time."""
+    d.scroll_to_top()
+    d.scroll_to(f"^{name}$")
+    d.tap(f"^{name}$")
+    d.scroll_to(f"^Open {name} on GitHub$")
+
+
+def menu(label: str, item: str) -> None:
+    d.tap(f"^{label}$")
+    d.tap(f"^{item}$")
+
+
 def test_saved_list_order_trend_badges_and_filter(gh):
     saved_seed(gh)
     set_up(gh)
     d.tap("^Saved$")
     names = [n.text for n in d.nodes() if n.text in ("acme/rocket", "acme/drill", "acme/old")]
     assert names[:2] == ["acme/drill", "acme/rocket"], names  # by stars, reviewed last
-    d.find("^ARCHIVED$")
+    d.find("^Archived$")
     d.find("Down 10 stars per day")
     d.shot("saved")
     d.scroll_to("Up 100 stars per day")
@@ -168,9 +181,9 @@ def test_saved_list_order_trend_badges_and_filter(gh):
     d.scroll_to_top()
     d.tap("^To try$")
     d.find("^acme/rocket$")
-    d.scroll_to("Status of acme/rocket")
+    open_card("acme/rocket")
     d.tap("Status of acme/rocket")
-    d.tap("^Using$")
+    d.tap_at(*d.matches("^Using$")[-1].center)  # the picker's, not the filter behind it
     d.absent("^acme/rocket$")
     d.scroll_to_top()
     d.tap("^Using$")
@@ -183,21 +196,21 @@ def test_note_reviewed_remove_and_undo(gh):
     saved_seed(gh)
     set_up(gh)
     d.tap("^Saved$")
-    d.scroll_to("Add note on acme/rocket")
+    open_card("acme/rocket")
     d.tap("Add note on acme/rocket")
     d.type_text("great for launches")
     d.hide_keyboard()
     d.tap("^Save note$")
     d.find("Note on acme/rocket: great for launches")
     d.tap("Reviewed acme/rocket")
-    d.scroll_to_top()
+    open_card("acme/drill")
     d.tap("Remove acme/drill")
     d.find("Removed acme/drill.")
     d.absent("^acme/drill$")
     d.tap("^Undo$")
     d.find("Restored acme/drill.")
     d.find("^acme/drill$")
-    d.tap("Remove acme/drill")
+    d.tap("Remove acme/drill")  # its card is still open
     sync(gh)
     s = gh.json("state/saved.json")["saved"]
     assert s["101"]["note"]["value"] == "great for launches"
@@ -211,14 +224,48 @@ def test_select_unreviewed_copy_json_and_mark_reviewed(gh):
     set_up(gh)
     d.tap("^Saved$")
     d.tap("^Select unreviewed$")
-    d.find("^2 selected$")
-    d.tap("^Copy JSON$")
+    d.find("^2 picked$")
+    d.absent("(?i)guild receptionist|Talk to the receptionist")  # the bar takes her place
+    menu("More for the picked repos", "Copy JSON")
     d.find("Copied 2 repos as JSON.")
+    # Android shows what was copied for about 5 s, over the bottom left of the screen.
+    d.wait_for(lambda: "ClipboardOverlay" not in d.adb("shell", "dumpsys", "window", "windows"), timeout=20, what="Android's clipboard preview to go")
     d.tap("^Mark reviewed$")
     d.find("Marked 2 repos as reviewed.")
-    assert not d.find("^Select unreviewed$").enabled
+    d.find("^All reviewed$")
+    d.absent("^Assess$")
+    d.find("Talk to the receptionist")
     sync(gh)
     assert all(v.get("reviewed", {}).get("value") for v in saved_ids(gh).values())
+
+
+def test_search_narrows_the_list_and_picks_outlive_it(gh):
+    saved_seed(gh)
+    set_up(gh)
+    d.tap("^Saved$")
+    d.tap("^Search saved repos$")
+    d.type_text("ROCKET")
+    d.find("^acme/rocket$")
+    d.absent("^acme/drill$")
+    d.hide_keyboard()
+    d.tap("^Select acme/rocket$")
+    d.tap("^Clear search$")
+    d.tap("^Search saved repos$")
+    d.type_text("drill")
+    d.absent("^acme/rocket$")
+    d.hide_keyboard()
+    d.find("^1 picked, 1 not shown$")
+    menu("More for the picked repos", "Select all shown")
+    d.find("^2 picked$|^2 picked, 1 not shown$")
+    d.shot("saved-search")
+    d.tap("^Clear search$")
+    d.find("^2 picked$")
+    d.tap("^Search saved repos$")
+    d.type_text("nothing")
+    d.find('^No saved repo matches "nothing".$')
+    d.hide_keyboard()
+    d.tap("^Clear selection$")
+    d.absent("picked")
 
 
 def test_paste_verdicts_from_clipboard(gh):
@@ -227,14 +274,15 @@ def test_paste_verdicts_from_clipboard(gh):
     d.tap("^Saved$")
     reply = "Summary first.\n\n| name | verdict | reason |\n|---|---|---|\n| acme/rocket | **Adopt** | Solid |\n| acme/drill | Skip | Stale |\n| nobody/else | Watch | Not saved |\n"
     d.debug(clip=base64.b64encode(reply.encode()).decode())
-    d.tap("^Paste verdicts$")
+    menu("More actions", "Paste verdicts")
     d.tap("^Paste from clipboard$")
     d.hide_keyboard()
     d.find("Not in your saved list: nobody/else")
     d.shot("paste-verdicts")
     d.tap("^Apply 2 verdicts$")
     d.find("Applied 2 verdicts.")
-    d.scroll_to("Note on acme/rocket: Verdict: Adopt - Solid")
+    open_card("acme/rocket")
+    d.find("Note on acme/rocket: Verdict: Adopt - Solid")
     sync(gh)
     s = saved_ids(gh)
     assert s["102"]["status"]["value"] == "dropped" and s["102"]["reviewed"]["value"] is True
@@ -246,7 +294,9 @@ RUNS = "assessments/runs.json"
 
 def start_assessment(gh) -> str:
     """Pick the two unreviewed repos and assess them by personal rules. Returns the run id."""
-    d.tap("^Select unreviewed$")
+    # By hand, because "Select unreviewed" gives its line to the verdicts that wait.
+    d.tap("^Select acme/drill$")
+    d.tap("^Select acme/rocket$")
     d.tap("^Assess$")
     d.tap("^Personal rules$")
     d.tap("^Assess 2 repos$")
@@ -259,7 +309,7 @@ def test_assess_then_apply_the_verdicts(gh):
     set_up(gh)
     d.tap("^Saved$")
     # An edit that has not synced yet must reach the data repo before the workflow reads it.
-    d.scroll_to("Add note on acme/rocket")
+    open_card("acme/rocket")
     d.tap("Add note on acme/rocket")
     d.type_text("mine")
     d.hide_keyboard()
@@ -271,7 +321,7 @@ def test_assess_then_apply_the_verdicts(gh):
     assert set(gh.inputs[0]["repos"].split(" ")) == {"acme/rocket", "acme/drill"}
     assert saved_ids(gh)["101"]["note"]["value"] == "mine"
     d.shot("assess-running")
-    d.tap("^Select unreviewed$")
+    d.tap("^Select acme/drill$")
     assert not d.find("^Assess$").enabled
     sync(gh)
     d.find("^Assessing 2 repos")
@@ -279,12 +329,14 @@ def test_assess_then_apply_the_verdicts(gh):
     gh.write(RUNS, data.assessments(data.assessment(run, [("acme/rocket", "Trial", "Solid"), ("acme/drill", "Skip", "Stale")], rules="personal")))
     gh.conclusions[run] = "success"
     # Found by the app's own check, with no sync from outside.
-    d.tap("^2 verdicts ready$", timeout=40)
-    d.find("^Judged by personal rules")
+    d.find("^2 verdicts ready$", timeout=40)
+    d.tap("^Look at them$")
+    d.find("^Assessed 15 Dec 2026 by your personal rules")
+    d.find("^Full assessment of acme/drill$")
     d.find("^Stale$")
     d.shot("assess-verdicts")
     d.tap("^Later$")
-    d.tap("^2 verdicts ready$")
+    d.tap("^Look at them$")
     d.tap("^Apply 2 verdicts$")
     d.find("Applied 2 verdicts.")
     d.absent("verdicts ready$")
@@ -294,14 +346,16 @@ def test_assess_then_apply_the_verdicts(gh):
     assert s["102"]["status"]["value"] == "dropped" and s["102"]["reviewed"]["value"] is True
 
     # The report and the prompt stay available, and the rules are remembered.
-    d.tap("^Last assessment$")
-    d.find("^Full report$")
+    menu("More actions", "Last assessment")
+    d.find("^Whole report$")
     d.absent("^Discard$")
     d.tap("^Verification prompt$")
     d.wait_for(lambda: "ChooserActivity" in d.top_activity(), what="the share sheet")
     d.back()
     d.tap("^Close$")
-    d.tap("^Assess$")  # the two repos picked during the run are still selected
+    open_card("acme/drill")
+    d.find("^Full assessment of acme/drill$")
+    d.tap("^Assess$")  # the repo picked during the run is still selected
     d.find("^Your work rules are left out.$")
 
 
@@ -333,7 +387,7 @@ def test_progress_and_a_notification_when_the_app_is_left(gh):
     assert "/actions/runs/7001" in "".join(gh.log[asked:])
     assert "Assessing" not in d.notifications()
     d.open_notification("^2 verdicts ready$")
-    d.find("^Judged by work rules")
+    d.find("^Assessed 15 Dec 2026 by your work rules")
     d.find("^Solid$")
     d.wait_for(lambda: not d.notifications(), what="the notification to go")
 
@@ -344,7 +398,8 @@ def test_a_failed_assessment_notifies_and_one_on_screen_does_not(gh):
     gh.write(RUNS, data.assessments(older))
     set_up(gh)
     d.tap("^Saved$")
-    d.tap("^1 verdict ready$")
+    d.find("^1 verdict ready$")
+    d.tap("^Look at them$")
     d.find("^Old request$")
     d.tap("^Later$")
     run = start_assessment(gh)
@@ -392,7 +447,8 @@ def test_a_failed_assessment_says_so(gh):
     d.tap("^Dismiss$")
 
     gh.workflows.remove("assess.yml")
-    d.tap("^Select unreviewed$")
+    d.tap("^Select acme/drill$")
+    d.tap("^Select acme/rocket$")
     d.tap("^Assess$")
     d.tap("^Assess 2 repos$")
     d.find("^The data repo has no assess.yml workflow yet.$")
@@ -405,13 +461,15 @@ def test_a_run_that_finishes_meanwhile_does_not_replace_the_open_verdicts(gh):
     gh.write(RUNS, data.assessments(older))
     set_up(gh)
     d.tap("^Saved$")
-    d.tap("^1 verdict ready$")
+    d.find("^1 verdict ready$")
+    d.tap("^Look at them$")
     d.find("^Being read$")
     gh.write(RUNS, data.assessments(older, data.assessment("2", [("acme/rocket", "Skip", "Not seen yet")])))
     sync(gh)
     d.absent("^Not seen yet$")
     d.tap("^Apply 1 verdict$")
-    d.tap("^1 verdict ready$")  # only now the newer run
+    d.find("^1 verdict ready$")
+    d.tap("^Look at them$")  # only now the newer run
     d.find("^Not seen yet$")
     sync(gh)
     s = saved_ids(gh)
@@ -426,16 +484,17 @@ def test_discarded_verdicts_change_nothing(gh):
     ))
     set_up(gh)
     d.tap("^Saved$")
-    d.tap("^1 verdict ready$")
+    d.find("^1 verdict ready$")
+    d.tap("^Look at them$")
     d.find("^New view$")  # the newest run comes first
     d.absent("^Stale$")
     d.tap("^Discard$")
     d.find("Discarded 1 verdict.")
-    d.tap("^1 verdict ready$")  # the older run still waits
+    d.tap("^Look at them$")  # the older run still waits
     d.find("^Stale$")
     d.absent("^Old view$")  # the later run judged that repo again
     d.tap("^Discard$")
-    d.find("^Last assessment$")
+    d.absent("verdicts? ready$")
     sync(gh)
     assert saved_ids(gh)["101"]["note"]["value"] == "" and saved_ids(gh)["101"]["status"]["value"] == "to-try"
 
@@ -445,7 +504,7 @@ def test_share_to_and_from_the_chat(gh):
     set_up(gh)
     d.tap("^Saved$")
     d.tap("^Select unreviewed$")
-    d.tap("^Share JSON$")
+    menu("More for the picked repos", "Share JSON")
     d.wait_for(lambda: "ChooserActivity" in d.top_activity(), what="the share sheet")
     d.absent("^Apply verdicts$")  # the app does not offer itself
     d.shot("share-json")
@@ -586,9 +645,9 @@ def test_edits_from_two_devices_merge_per_field(gh):
     saved_seed(gh)
     set_up(gh)
     d.tap("^Saved$")
-    d.scroll_to("Status of acme/rocket")
+    open_card("acme/rocket")
     d.tap("Status of acme/rocket")
-    d.tap("^Tried$")
+    d.tap_at(*d.matches("^Tried$")[-1].center)  # the picker's, not the filter behind it
     # Meanwhile another device writes a newer note on the same repo.
     other = gh.json("state/saved.json")
     other["saved"]["101"]["note"] = {"value": "from laptop", "updatedAt": "2026-12-16T00:00:00.000Z"}
@@ -596,7 +655,7 @@ def test_edits_from_two_devices_merge_per_field(gh):
     sync(gh)
     s = saved_ids(gh)["101"]
     assert s["status"]["value"] == "tried" and s["note"]["value"] == "from laptop"
-    d.scroll_to("Note on acme/rocket: from laptop")
+    d.find("Note on acme/rocket: from laptop")
 
 
 def test_revoked_token_returns_to_setup_and_keeps_changes(gh):

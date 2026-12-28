@@ -1,10 +1,11 @@
 // FR-021f: start an assessment of the picked repos, follow it, and look at its verdicts before applying them.
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import {
   assessmentProgress,
   MAX_ASSESSED_REPOS,
   PATHS,
   planRun,
+  repoReportPath,
   waitingRun,
   type AssessmentRun,
   type VerdictPlan,
@@ -20,7 +21,12 @@ import { askToNotify } from '../data/notify';
 import { nowIso, useAppState } from '../data/store';
 import { startAssessment } from '../data/sync';
 import { plural } from '../plural';
+import { Sheet } from './Sheet';
 import { applyLabel, VerdictRows } from './VerdictRows';
+
+/** A file in the data repo, as GitHub shows it. */
+export const dataRepoUrl = (path: string) =>
+  `https://github.com/${DATA_REPO}/blob/main/${path}`;
 
 const RULES = [
   {
@@ -70,8 +76,15 @@ function Progress({ repos }: { repos: number }) {
   );
 }
 
-/** Where the latest assessment stands, above the list. */
-export function AssessmentLine({ onOpen }: { onOpen: () => void }) {
+/** The one line above the list: where the latest assessment stands, or else what there is left to review. */
+export function AssessmentLine({
+  onOpen,
+  children,
+}: {
+  onOpen: () => void;
+  /** Shown when no assessment needs the line. */
+  children: ReactNode;
+}) {
   const assessing = useAppState((s) => s.assessing);
   const failed = useAppState((s) => s.assessmentFailed);
   const latest = useAssessment();
@@ -101,14 +114,15 @@ export function AssessmentLine({ onOpen }: { onOpen: () => void }) {
           </div>
         </>
       ) : latest?.waiting ? (
-        <button type="button" className="btn primary" onClick={onOpen}>
-          {plural(latest.plan.matched.length, 'verdict')} ready
-        </button>
-      ) : latest ? (
-        <button type="button" className="link-btn" onClick={onOpen}>
-          Last assessment
-        </button>
-      ) : null}
+        <div className="saved-line">
+          <span>{plural(latest.plan.matched.length, 'verdict')} ready</span>
+          <button type="button" className="link-btn" onClick={onOpen}>
+            Look at them
+          </button>
+        </div>
+      ) : (
+        children
+      )}
     </div>
   );
 }
@@ -130,7 +144,7 @@ export function StartAssessment({
   const n = repos.length;
   const blocked =
     n === 0
-      ? 'Select the repos to assess in the list below.'
+      ? 'Close this and select the repos to assess.'
       : n > MAX_ASSESSED_REPOS
         ? `Select ${MAX_ASSESSED_REPOS} repos at most. You have ${n}.`
         : gone.length > 0
@@ -148,7 +162,7 @@ export function StartAssessment({
   };
 
   return (
-    <section className="verdicts" aria-label="Assess repos">
+    <Sheet title="Assess repos" onClose={() => onClose(false)}>
       <p className="verdicts-label">
         Claude reads each repo&apos;s code, issues and releases, and gives a
         verdict. Each run uses your Claude subscription.
@@ -195,7 +209,7 @@ export function StartAssessment({
               : `Assess ${plural(n, 'repo')}`}
         </button>
       </div>
-    </section>
+    </Sheet>
   );
 }
 
@@ -224,21 +238,33 @@ export function AssessedVerdicts({
   };
 
   return (
-    <section className="verdicts" aria-label="Assessment verdicts">
+    <Sheet
+      title={waiting ? `${count} ready` : 'Last assessment'}
+      onClose={() => onClose(null)}
+    >
       <p className="verdicts-label">
-        Judged by {run.rules} rules.
+        Assessed{' '}
+        {new Date(run.finishedAt).toLocaleDateString('en-GB', {
+          day: 'numeric',
+          month: 'short',
+          year: 'numeric',
+        })}{' '}
+        by your {run.rules} rules.
         {waiting &&
           " Applying writes each verdict in the repo's note, marks it reviewed, and drops the ones to skip."}
       </p>
-      <VerdictRows plan={plan} />
+      <VerdictRows
+        plan={plan}
+        reportUrl={(name) => dataRepoUrl(repoReportPath(run.id, name))}
+      />
       <div className="verdicts-links">
         <a
           className="link-btn"
-          href={`https://github.com/${DATA_REPO}/blob/main/${PATHS.report(run.id)}`}
+          href={dataRepoUrl(PATHS.report(run.id))}
           target="_blank"
           rel="noreferrer"
         >
-          Full report
+          Whole report
         </a>
         {run.handoff && (
           <button
@@ -283,6 +309,6 @@ export function AssessedVerdicts({
           </button>
         )}
       </div>
-    </section>
+    </Sheet>
   );
 }

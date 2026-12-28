@@ -1,5 +1,5 @@
-// Guild-themed line icons, the same drawings as the retired web app's. Decorative: they always sit next to
-// a text label, so they carry no content description.
+// Guild-themed line icons, the same drawings as the retired web app's. They carry no content
+// description of their own: most sit next to a text label, and an icon button brings its label.
 package app.repodigest.ui
 
 import androidx.compose.ui.graphics.Color
@@ -54,5 +54,7 @@ object GuildIcons {
     )
     val Coin = icon("coin", "M12 3a9 9 0 1 0 0 18a9 9 0 1 0 0-18z", "M12 7.5l1.3 3 3.2.3-2.4 2.1.7 3.1L12 14.4 9.2 16l.7-3.1-2.4-2.1 3.2-.3z")
     val Chevron = icon("chevron", "M6 9l6 6 6-6")
+    val More = icon("more", "M12 5v.01M12 12v.01M12 19v.01", stroke = 3f)
+    val Search = icon("search", "M10.5 4a6.5 6.5 0 1 0 0 13a6.5 6.5 0 1 0 0-13z", "M15.5 15.5 21 21")
     val Close = icon("close", "M17 7 7 17M7 7l10 10", stroke = 2f)
 }
