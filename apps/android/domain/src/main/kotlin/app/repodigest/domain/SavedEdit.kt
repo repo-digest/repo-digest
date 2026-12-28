@@ -5,7 +5,7 @@ package app.repodigest.domain
 data class SavedEdit(val note: String? = null, val status: Status? = null, val reviewed: Boolean? = null)
 
 /** Notes are stored trimmed, so stray whitespace never counts as an edit. */
-fun normaliseNote(note: String): String = note.trim()
+fun normaliseNote(note: String): String = note.jsTrim()
 
 /** Apply edits keyed by repo id. Returns null when nothing changed, so a no-op never marks the outbox dirty. */
 fun editSaved(file: SavedFile, edits: Map<String, SavedEdit>, now: Iso): SavedFile? {

@@ -11,7 +11,7 @@ private val GIT_SUFFIX = Regex("""\.git$""", RegexOption.IGNORE_CASE)
  * Null when the text is something else, including a link to another site.
  */
 fun parseRepoUrl(text: String): String? {
-    val trimmed = text.trim { it.isWhitespace() || it == '\uFEFF' } // as JavaScript's trim() does
+    val trimmed = text.jsTrim()
     val (owner, rawName) = (REPO_URL.matchEntire(trimmed) ?: SHORTHAND.matchEntire(trimmed))?.destructured ?: return null
     val name = rawName.replace(GIT_SUFFIX, "")
     if (name.isEmpty() || name == "." || name == "..") return null

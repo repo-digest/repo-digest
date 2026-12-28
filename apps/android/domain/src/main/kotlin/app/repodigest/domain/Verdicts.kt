@@ -14,15 +14,10 @@ data class ParsedVerdict(
     val reason: String,
 )
 
-private val NAME = Regex("""(?:github\.com/)?([\w.-]+/[\w.-]+)""", RegexOption.IGNORE_CASE)
-
-// What \s and \b mean in JavaScript. On Android and on the JVM they cover other characters, so the apps would disagree.
-internal const val JS_SPACE = """[\t-\r\p{Z}\uFEFF]"""
-private const val WORD_START = "(?<![A-Za-z0-9_])"
-private const val WORD_END = "(?![A-Za-z0-9_])"
-
-internal val VERDICT_LINE = Regex("^$JS_SPACE*verdict:$JS_SPACE*(adopt|trial|watch|skip)$WORD_END", RegexOption.IGNORE_CASE)
-private val VERDICT_WORD = Regex("$WORD_START(adopt|trial|watch|skip)$WORD_END", RegexOption.IGNORE_CASE)
+// Only the words ignore case: on Android, that option also adds two non-ASCII letters to a class such as [A-Za-z].
+private val NAME = Regex("""(?i:github\.com/)?([A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+)""")
+internal val VERDICT_LINE = Regex("^$JS_SPACE*(?i:verdict):$JS_SPACE*((?i:adopt|trial|watch|skip))$WORD_END")
+private val VERDICT_WORD = Regex("$WORD_START((?i:adopt|trial|watch|skip))$WORD_END")
 private val RULE_CELL = Regex("^:?-{2,}:?$")
 
 /** Strip the inline Markdown a chat tends to put in table cells. */
@@ -30,18 +25,18 @@ private fun plain(cell: String): String = cell
     .replace(Regex("""\[([^\]]*)\]\([^)]*\)"""), "$1")
     .replace(Regex("[*_`~]"), "")
     .replace("\\|", "|")
-    .replace(Regex("<br\\s*/?>", RegexOption.IGNORE_CASE), " ")
-    .replace(Regex("\\s+"), " ")
-    .trim()
+    .replace(Regex("<br$JS_SPACE*/?>", RegexOption.IGNORE_CASE), " ")
+    .replace(Regex("$JS_SPACE+"), " ")
+    .jsTrim()
 
 /** Split a Markdown table row on unescaped pipes. Null for lines that are not table rows. */
 private fun cells(line: String): List<String>? {
-    val trimmed = line.trim()
+    val trimmed = line.jsTrim()
     if ('|' !in trimmed) return null
     val parts = trimmed.split(Regex("""(?<!\\)\|""")).toMutableList()
     if (trimmed.startsWith("|")) parts.removeAt(0)
     if (trimmed.endsWith("|") && !trimmed.endsWith("\\|")) parts.removeAt(parts.size - 1)
-    return parts.map { it.trim() }
+    return parts.map { it.jsTrim() }
 }
 
 private fun toVerdict(cell: String): Verdict? =
@@ -67,12 +62,12 @@ fun parseVerdicts(text: String): List<ParsedVerdict> {
         }
         if (row.size < 2 || row.all { RULE_CELL.matches(it) }) continue
         val headers = row.map { plain(it).lowercase() }
-        val verdictCol = headers.indexOfFirst { Regex("^verdict\\b").containsMatchIn(it) }
+        val verdictCol = headers.indexOfFirst { Regex("^verdict$WORD_END").containsMatchIn(it) }
         if (verdictCol >= 0) {
             columns = Columns(
-                name = headers.indexOfFirst { Regex("^(name|repo|repository|project)\\b").containsMatchIn(it) },
+                name = headers.indexOfFirst { Regex("^(name|repo|repository|project)$WORD_END").containsMatchIn(it) },
                 verdict = verdictCol,
-                reason = headers.indexOfFirst { Regex("^(reason|why|rationale|summary)\\b").containsMatchIn(it) },
+                reason = headers.indexOfFirst { Regex("^(reason|why|rationale|summary)$WORD_END").containsMatchIn(it) },
             )
             continue
         }
@@ -96,7 +91,7 @@ fun parseVerdicts(text: String): List<ParsedVerdict> {
 /** The note's verdict line, replacing an earlier one and keeping the rest of the note. */
 fun withVerdictNote(note: String, verdict: Verdict, reason: String): String {
     val line = if (reason.isNotEmpty()) "Verdict: ${verdict.name} - $reason" else "Verdict: ${verdict.name}"
-    val rest = note.split("\n").filterNot { VERDICT_LINE.containsMatchIn(it.trim()) }.joinToString("\n").trim()
+    val rest = note.split("\n").filterNot { VERDICT_LINE.containsMatchIn(it.jsTrim()) }.joinToString("\n").jsTrim()
     return if (rest.isNotEmpty()) "$line\n$rest" else line
 }
 

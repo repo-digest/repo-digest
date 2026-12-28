@@ -82,7 +82,7 @@ object JsJson {
         }
     }
 
-    private val INTEGER = Regex("-?\\d+")
+    private val INTEGER = Regex("-?[0-9]+")
 
     private fun quote(s: String, out: StringBuilder) {
         out.append('"')

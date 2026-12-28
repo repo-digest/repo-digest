@@ -174,9 +174,8 @@ description: 'Task list for Personal Repo Discovery Digest'
 
 ## Review follow-ups
 
+- [ ] The Android app module trims a pasted token and a topic search with Kotlin's `trim()`, which keeps an invisible U+FEFF that the web app drops (`GitHubClient.kt`, `TagEditor.kt`, `SetupScreen.kt`). `jsTrim` does it right, but is internal to the domain module.
 - [ ] The report link of a repo whose name holds paired underscores (`acme/__init__`) opens the top of the report, because Markdown reads them as bold (`repoReportPath`, `assess/prompt.md`).
-- [ ] `parseVerdicts` on Android reads a non-ASCII letter directly against a repo name as part of the name, and the web app does not (`\w` and `\b` in `Verdicts.kt`).
-- [ ] When a verdict is applied, Android keeps an invisible U+FEFF at the start of a note, and the web app drops it (`trim` in `Verdicts.kt`).
 - [ ] A server fault with no path, or with a deeper path, still marks a live saved repo `unavailable` (`github.ts`, `faults`).
 - [ ] Of two incomplete runs on one day, keep the digest with more cards, extra cards included (`digest.ts`, `incomplete`).
 - [ ] Set `timeout-minutes` in `digest.yml`, in the template and in the data repo.

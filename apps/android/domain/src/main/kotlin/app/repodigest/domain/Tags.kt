@@ -2,7 +2,7 @@
 package app.repodigest.domain
 
 /** Lowercase; runs of whitespace or underscores become "-". */
-fun normalise(text: String): String = text.trim().lowercase().replace(Regex("[\\s_]+"), "-")
+fun normalise(text: String): String = text.jsTrim().lowercase().replace(Regex("(?:$JS_SPACE|_)+"), "-")
 
 /** A tag containing `*` is a wildcard pattern, e.g. `nest*` or `*-agent`. */
 fun isWildcard(tag: String): Boolean = '*' in tag

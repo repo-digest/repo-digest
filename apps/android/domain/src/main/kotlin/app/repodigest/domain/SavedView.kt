@@ -9,7 +9,7 @@ fun matchesSearch(entry: SavedEntry, search: String): Boolean {
 
 /** The verdict on the note's verdict line, if it has one. */
 fun verdictOf(note: String): Verdict? = note.split("\n").firstNotNullOfOrNull { line ->
-    VERDICT_LINE.find(line.trim())?.groupValues?.get(1)?.let { word -> Verdict.entries.first { it.name.equals(word, ignoreCase = true) } }
+    VERDICT_LINE.find(line.jsTrim())?.groupValues?.get(1)?.let { word -> Verdict.entries.first { it.name.equals(word, ignoreCase = true) } }
 }
 
 /** The newest assessment that judged this repo. */

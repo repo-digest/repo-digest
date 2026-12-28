@@ -76,6 +76,23 @@
         "a*b",
         "c+*"
       ]
+    },
+    {
+      "input": {
+        "repo": {
+          "topics": [
+            "﻿AI _Agent"
+          ],
+          "primaryLanguage": null,
+          "dependencies": []
+        },
+        "tags": [
+          "ai-agent"
+        ]
+      },
+      "expected": [
+        "ai-agent"
+      ]
     }
   ]
 }

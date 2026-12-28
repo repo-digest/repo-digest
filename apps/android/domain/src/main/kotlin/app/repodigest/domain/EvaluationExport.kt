@@ -61,7 +61,7 @@ fun evaluationExport(items: List<SavedRow>, interests: List<String>, exportedAt:
             archived = repo.isArchived,
             savedAt = entry.savedAt,
             status = entry.status.value,
-            note = entry.note.value.trim().ifEmpty { null },
+            note = entry.note.value.jsTrim().ifEmpty { null },
         )
     },
 )

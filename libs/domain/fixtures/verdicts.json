@@ -164,6 +164,68 @@
           }
         }
       }
+    },
+    {
+      "input": {
+        "text": "| Repo | Verdict | Reason |\n|---|---|---|\n| acme/rocket是 | Adopt | good |\n| 推荐acme/drill | Skip | ﻿stale  now |",
+        "saved": [
+          "acme/rocket",
+          "acme/drill"
+        ]
+      },
+      "expected": {
+        "matched": [
+          {
+            "name": "acme/rocket",
+            "verdict": "Adopt",
+            "reason": "good",
+            "repoId": 1
+          },
+          {
+            "name": "acme/drill",
+            "verdict": "Skip",
+            "reason": "stale now",
+            "repoId": 2
+          }
+        ],
+        "unknown": [],
+        "edits": {
+          "1": {
+            "note": "Verdict: Adopt - good",
+            "reviewed": true
+          },
+          "2": {
+            "note": "Verdict: Skip - stale now",
+            "reviewed": true,
+            "status": "dropped"
+          }
+        }
+      }
+    },
+    {
+      "input": {
+        "text": "| 名称 | Verdict是 | Reasoné |\n|---|---|---|\n| acme/rocket | Trial | later |",
+        "saved": [
+          "acme/rocket"
+        ]
+      },
+      "expected": {
+        "matched": [
+          {
+            "name": "acme/rocket",
+            "verdict": "Trial",
+            "reason": "later",
+            "repoId": 1
+          }
+        ],
+        "unknown": [],
+        "edits": {
+          "1": {
+            "note": "Verdict: Trial - later",
+            "reviewed": true
+          }
+        }
+      }
     }
   ]
 }

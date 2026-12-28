@@ -23,6 +23,30 @@
         "reason": "y"
       },
       "expected": "Verdict: Watch - y\nkeep me"
+    },
+    {
+      "input": {
+        "note": "﻿Ask the owner ",
+        "verdict": "Adopt",
+        "reason": "solid"
+      },
+      "expected": "Verdict: Adopt - solid\nAsk the owner"
+    },
+    {
+      "input": {
+        "note": "﻿Verdict: Skip - old\nmine",
+        "verdict": "Trial",
+        "reason": ""
+      },
+      "expected": "Verdict: Trial\nmine"
+    },
+    {
+      "input": {
+        "note": "Ask the owner ",
+        "verdict": "Watch",
+        "reason": ""
+      },
+      "expected": "Verdict: Watch\nAsk the owner "
     }
   ]
 }
