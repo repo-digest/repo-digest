@@ -17,6 +17,8 @@
   Check `gh run list -R repo-digest/repo-digest-data` too: a failed daily run there has no other alarm.
 
 - The data repo's `assess.yml` and `assess/` are copies of `data-repo-template/`: change both together. `assess/skill/` and `assess/user.md` differ on purpose.
+  Before you push a change to `assess/`, copy it to the data repo clone and run `sh scripts/try-assessment.sh <owner/name of a saved repo>`.
+  It writes only to a temporary folder, and uses the Claude subscription (about 2 min).
   The user's own skill holds their work rules and this repo is public: never copy it into the template.
 
 ## Shared logic
