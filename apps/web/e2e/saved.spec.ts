@@ -962,7 +962,8 @@ test('the filters stay on one row, and marks stay inside their cards', async ({
     const last = ribbons.last();
     await last.scrollIntoViewIfNeeded();
     const end = await box(last);
-    expect(end.x + end.width).toBeLessThanOrEqual(width);
+    // The browser rounds the scroll position, so allow a part of a pixel.
+    expect(end.x + end.width).toBeLessThan(width + 1);
     for (const item of await page.locator('.saved-item').all()) {
       const outer = await box(item);
       for (const mark of await item
