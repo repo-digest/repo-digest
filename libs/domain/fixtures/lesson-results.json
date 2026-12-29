@@ -89,30 +89,37 @@
               ]
             }
           ]
-        }
+        },
+        "known": [],
+        "typed": null
       },
       "expected": {
+        "project": null,
         "matched": [
           {
             "id": "L1",
+            "project": null,
             "result": "proven",
             "reason": "Cost fell 12%, see trial.md",
             "text": "Judge a token saver by total cost."
           },
           {
             "id": "L2",
+            "project": null,
             "result": "not-proven",
             "reason": "A habit, proven only over weeks",
             "text": "Report \"nothing found\" apart from \"broken\"."
           },
           {
             "id": "L9",
+            "project": null,
             "result": "already",
             "reason": ".claude/skills/review/SKILL.md",
             "text": "Give each review round a fresh reviewer."
           },
           {
             "id": "L10",
+            "project": null,
             "result": "rejected",
             "reason": "The source does not support it",
             "text": "Tie test results to a hash."
@@ -120,7 +127,8 @@
         ],
         "unknown": [
           "L77"
-        ]
+        ],
+        "asks": true
       }
     },
     {
@@ -212,24 +220,30 @@
               ]
             }
           ]
-        }
+        },
+        "known": [],
+        "typed": null
       },
       "expected": {
+        "project": null,
         "matched": [
           {
             "id": "L1",
+            "project": null,
             "result": "proven",
             "reason": "Works",
             "text": "Judge a token saver by total cost."
           },
           {
             "id": "L2",
+            "project": null,
             "result": "already",
             "reason": "",
             "text": "Report \"nothing found\" apart from \"broken\"."
           }
         ],
-        "unknown": []
+        "unknown": [],
+        "asks": true
       }
     },
     {
@@ -321,18 +335,23 @@
               ]
             }
           ]
-        }
+        },
+        "known": [],
+        "typed": null
       },
       "expected": {
+        "project": null,
         "matched": [
           {
             "id": "L1",
+            "project": null,
             "result": "proven",
             "reason": "Again",
             "text": "Judge a token saver by total cost."
           }
         ],
-        "unknown": []
+        "unknown": [],
+        "asks": true
       }
     },
     {
@@ -424,11 +443,15 @@
               ]
             }
           ]
-        }
+        },
+        "known": [],
+        "typed": null
       },
       "expected": {
+        "project": null,
         "matched": [],
-        "unknown": []
+        "unknown": [],
+        "asks": false
       }
     },
     {
@@ -520,11 +543,15 @@
               ]
             }
           ]
-        }
+        },
+        "known": [],
+        "typed": null
       },
       "expected": {
+        "project": null,
         "matched": [],
-        "unknown": []
+        "unknown": [],
+        "asks": false
       }
     },
     {
@@ -616,18 +643,23 @@
               ]
             }
           ]
-        }
+        },
+        "known": [],
+        "typed": null
       },
       "expected": {
+        "project": null,
         "matched": [
           {
             "id": "L10",
+            "project": null,
             "result": "rejected",
             "reason": "",
             "text": "Tie test results to a hash."
           }
         ],
-        "unknown": []
+        "unknown": [],
+        "asks": true
       }
     },
     {
@@ -719,24 +751,30 @@
               ]
             }
           ]
-        }
+        },
+        "known": [],
+        "typed": null
       },
       "expected": {
+        "project": null,
         "matched": [
           {
             "id": "L1",
+            "project": null,
             "result": "proven",
             "reason": "Result: 3 of 3 runs passed",
             "text": "Judge a token saver by total cost."
           },
           {
             "id": "L2",
+            "project": null,
             "result": "not-proven",
             "reason": "No source",
             "text": "Report \"nothing found\" apart from \"broken\"."
           }
         ],
-        "unknown": []
+        "unknown": [],
+        "asks": true
       }
     },
     {
@@ -828,24 +866,2130 @@
               ]
             }
           ]
-        }
+        },
+        "known": [],
+        "typed": null
       },
       "expected": {
+        "project": null,
         "matched": [
           {
             "id": "L1",
+            "project": null,
             "result": "already",
             "reason": "~/.claude/hooks/pre_commit.sh and __init__.py",
             "text": "Judge a token saver by total cost."
           },
           {
             "id": "L2",
+            "project": null,
             "result": "rejected",
             "reason": "See src/*.ts, not ~/.claude/my_hook.sh or __main__.py, old 2 * 3 * 4",
             "text": "Report \"nothing found\" apart from \"broken\"."
           }
         ],
-        "unknown": []
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | ACME/Rocket | Proven | Faster |\n| L2 | **Everywhere** | Already do this | `~/.claude/x.sh` |\n| L9 | | Rejected | No fit |\n| L77 | acme/rocket | Proven | x |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [
+          "acme/rocket"
+        ],
+        "typed": null
+      },
+      "expected": {
+        "project": "acme/rocket",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "acme/rocket",
+            "result": "proven",
+            "reason": "Faster",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L2",
+            "project": "*",
+            "result": "already",
+            "reason": "~/.claude/x.sh",
+            "text": "Report \"nothing found\" apart from \"broken\"."
+          },
+          {
+            "id": "L9",
+            "project": "acme/rocket",
+            "result": "rejected",
+            "reason": "No fit",
+            "text": "Give each review round a fresh reviewer."
+          }
+        ],
+        "unknown": [
+          "L77"
+        ],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | ACME/Rocket | Proven | Faster |\n| L2 | **Everywhere** | Already do this | `~/.claude/x.sh` |\n| L9 | | Rejected | No fit |\n| L77 | acme/rocket | Proven | x |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": null
+      },
+      "expected": {
+        "project": "ACME/Rocket",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "ACME/Rocket",
+            "result": "proven",
+            "reason": "Faster",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L2",
+            "project": "*",
+            "result": "already",
+            "reason": "~/.claude/x.sh",
+            "text": "Report \"nothing found\" apart from \"broken\"."
+          },
+          {
+            "id": "L9",
+            "project": "ACME/Rocket",
+            "result": "rejected",
+            "reason": "No fit",
+            "text": "Give each review round a fresh reviewer."
+          }
+        ],
+        "unknown": [
+          "L77"
+        ],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | ACME/Rocket | Proven | Faster |\n| L2 | **Everywhere** | Already do this | `~/.claude/x.sh` |\n| L9 | | Rejected | No fit |\n| L77 | acme/rocket | Proven | x |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [
+          "acme/rocket"
+        ],
+        "typed": "my  app"
+      },
+      "expected": {
+        "project": "my app",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "my app",
+            "result": "proven",
+            "reason": "Faster",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L2",
+            "project": "*",
+            "result": "already",
+            "reason": "~/.claude/x.sh",
+            "text": "Report \"nothing found\" apart from \"broken\"."
+          },
+          {
+            "id": "L9",
+            "project": "my app",
+            "result": "rejected",
+            "reason": "No fit",
+            "text": "Give each review round a fresh reviewer."
+          }
+        ],
+        "unknown": [
+          "L77"
+        ],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | ACME/Rocket | Proven | Faster |\n| L2 | **Everywhere** | Already do this | `~/.claude/x.sh` |\n| L9 | | Rejected | No fit |\n| L77 | acme/rocket | Proven | x |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": " "
+      },
+      "expected": {
+        "project": null,
+        "matched": [
+          {
+            "id": "L1",
+            "project": null,
+            "result": "proven",
+            "reason": "Faster",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L2",
+            "project": "*",
+            "result": "already",
+            "reason": "~/.claude/x.sh",
+            "text": "Report \"nothing found\" apart from \"broken\"."
+          },
+          {
+            "id": "L9",
+            "project": null,
+            "result": "rejected",
+            "reason": "No fit",
+            "text": "Give each review round a fresh reviewer."
+          }
+        ],
+        "unknown": [
+          "L77"
+        ],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | ACME/Rocket | Proven | Faster |\n| L2 | **Everywhere** | Already do this | `~/.claude/x.sh` |\n| L9 | | Rejected | No fit |\n| L77 | acme/rocket | Proven | x |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": "everywhere"
+      },
+      "expected": {
+        "project": null,
+        "matched": [
+          {
+            "id": "L1",
+            "project": null,
+            "result": "proven",
+            "reason": "Faster",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L2",
+            "project": "*",
+            "result": "already",
+            "reason": "~/.claude/x.sh",
+            "text": "Report \"nothing found\" apart from \"broken\"."
+          },
+          {
+            "id": "L9",
+            "project": null,
+            "result": "rejected",
+            "reason": "No fit",
+            "text": "Give each review round a fresh reviewer."
+          }
+        ],
+        "unknown": [
+          "L77"
+        ],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | acme/rocket | Proven | a |\n| L1 | drill | Rejected | b |\n| L1 | Acme/Rocket | Not proven | c |\n| L9 | | Proven | e |\n| L77 | drill | Proven | x |\n| L77 | * | Proven | x |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [
+          "Drill"
+        ],
+        "typed": null
+      },
+      "expected": {
+        "project": null,
+        "matched": [
+          {
+            "id": "L1",
+            "project": "Drill",
+            "result": "rejected",
+            "reason": "b",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L1",
+            "project": "Acme/Rocket",
+            "result": "not-proven",
+            "reason": "c",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L9",
+            "project": null,
+            "result": "proven",
+            "reason": "e",
+            "text": "Give each review round a fresh reviewer."
+          }
+        ],
+        "unknown": [
+          "L77"
+        ],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | acme/rocket | Proven | a |\n| L1 | drill | Rejected | b |\n| L1 | Acme/Rocket | Not proven | c |\n| L9 | | Proven | e |\n| L77 | drill | Proven | x |\n| L77 | * | Proven | x |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": "third"
+      },
+      "expected": {
+        "project": "third",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "drill",
+            "result": "rejected",
+            "reason": "b",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L1",
+            "project": "Acme/Rocket",
+            "result": "not-proven",
+            "reason": "c",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L9",
+            "project": "third",
+            "result": "proven",
+            "reason": "e",
+            "text": "Give each review round a fresh reviewer."
+          }
+        ],
+        "unknown": [
+          "L77"
+        ],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | result | reason |\n| L1 | Proven | a |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [
+          "Mine"
+        ],
+        "typed": "mine"
+      },
+      "expected": {
+        "project": "Mine",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "Mine",
+            "result": "proven",
+            "reason": "a",
+            "text": "Judge a token saver by total cost."
+          }
+        ],
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | https://github.com/acme/rocket.git | Proven | a |\n| L2 | * | Proven | b |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": null
+      },
+      "expected": {
+        "project": "acme/rocket",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "acme/rocket",
+            "result": "proven",
+            "reason": "a",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L2",
+            "project": "*",
+            "result": "proven",
+            "reason": "b",
+            "text": "Report \"nothing found\" apart from \"broken\"."
+          }
+        ],
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n|---|---|---|---|\n| L1 | * | Proven | b |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [
+          "Mine"
+        ],
+        "typed": null
+      },
+      "expected": {
+        "project": null,
+        "matched": [
+          {
+            "id": "L1",
+            "project": "*",
+            "result": "proven",
+            "reason": "b",
+            "text": "Judge a token saver by total cost."
+          }
+        ],
+        "unknown": [],
+        "asks": false
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n| L1 | acme/app | Proven | a |\n| L2 | https://github.com/Acme/app | Proven | b |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": null
+      },
+      "expected": {
+        "project": "acme/app",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "acme/app",
+            "result": "proven",
+            "reason": "a",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L2",
+            "project": "acme/app",
+            "result": "proven",
+            "reason": "b",
+            "text": "Report \"nothing found\" apart from \"broken\"."
+          }
+        ],
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n| L1 | acme/app | Proven | a |\n| L1 | beta/app | Rejected | b |\n| L2 | BETA/app | Proven | c |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": null
+      },
+      "expected": {
+        "project": null,
+        "matched": [
+          {
+            "id": "L1",
+            "project": "acme/app",
+            "result": "proven",
+            "reason": "a",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L1",
+            "project": "beta/app",
+            "result": "rejected",
+            "reason": "b",
+            "text": "Judge a token saver by total cost."
+          },
+          {
+            "id": "L2",
+            "project": "beta/app",
+            "result": "proven",
+            "reason": "c",
+            "text": "Report \"nothing found\" apart from \"broken\"."
+          }
+        ],
+        "unknown": [],
+        "asks": false
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result |\n| L1 | acme/rocket | Proven |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": null
+      },
+      "expected": {
+        "project": "acme/rocket",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "acme/rocket",
+            "result": "proven",
+            "reason": "",
+            "text": "Judge a token saver by total cost."
+          }
+        ],
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | note |\n| L1 | acme/rocket | Proven | 3 of 3 |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": null
+      },
+      "expected": {
+        "project": "acme/rocket",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "acme/rocket",
+            "result": "proven",
+            "reason": "3 of 3",
+            "text": "Judge a token saver by total cost."
+          }
+        ],
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n| L1 | __proto__ | Proven | a |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": "__proto__"
+      },
+      "expected": {
+        "project": null,
+        "matched": [
+          {
+            "id": "L1",
+            "project": null,
+            "result": "proven",
+            "reason": "a",
+            "text": "Judge a token saver by total cost."
+          }
+        ],
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| lesson | project | result | reason |\n| L1 | x | Proven | a |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [],
+        "typed": "long long long long long long long long long long long long long long long long long long long long long long long long long long long long long long "
+      },
+      "expected": {
+        "project": "long long long long long long long long long long long long long long long long long long long long",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "long long long long long long long long long long long long long long long long long long long long",
+            "result": "proven",
+            "reason": "a",
+            "text": "Judge a token saver by total cost."
+          }
+        ],
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| L1 | Proven | a |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [
+          "Acme/App",
+          "acme/app"
+        ],
+        "typed": "acme/app"
+      },
+      "expected": {
+        "project": "acme/app",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "acme/app",
+            "result": "proven",
+            "reason": "a",
+            "text": "Judge a token saver by total cost."
+          }
+        ],
+        "unknown": [],
+        "asks": true
+      }
+    },
+    {
+      "input": {
+        "text": "| L1 | Proven | a |",
+        "file": {
+          "version": 1,
+          "nextId": 11,
+          "lessons": [
+            {
+              "id": "L1",
+              "text": "Judge a token saver by total cost.",
+              "use": "Any tool trial",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "claimed",
+                  "detail": "README.md"
+                },
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "measured",
+                  "detail": "bench/RESULTS.md: 15% higher cost"
+                }
+              ]
+            },
+            {
+              "id": "L2",
+              "text": "Report \"nothing found\" apart from \"broken\".",
+              "use": "Search scripts",
+              "effort": "low",
+              "sources": [
+                {
+                  "runId": "1",
+                  "repo": "acme/rocket",
+                  "commit": "c1",
+                  "evidence": "observed",
+                  "detail": "search.py:12"
+                }
+              ]
+            },
+            {
+              "id": "L9",
+              "text": "Give each review round a fresh reviewer.",
+              "use": "The review skill",
+              "effort": "medium",
+              "sources": [
+                {
+                  "runId": "2",
+                  "repo": "acme/drill",
+                  "commit": "c2",
+                  "evidence": "observed",
+                  "detail": "SKILL.md"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "SKILL.md:4"
+                }
+              ]
+            },
+            {
+              "id": "L10",
+              "text": "Tie test results to a hash.",
+              "use": "A release check",
+              "effort": "high",
+              "sources": [
+                {
+                  "runId": "3",
+                  "repo": "acme/drill",
+                  "commit": "c3",
+                  "evidence": "observed",
+                  "detail": "check.py"
+                },
+                {
+                  "runId": "3",
+                  "repo": "acme/anvil",
+                  "commit": "c3",
+                  "evidence": "claimed",
+                  "detail": "issue #4"
+                }
+              ]
+            }
+          ]
+        },
+        "known": [
+          "Acme/App",
+          "acme/app"
+        ],
+        "typed": "ACME/app"
+      },
+      "expected": {
+        "project": "Acme/App",
+        "matched": [
+          {
+            "id": "L1",
+            "project": "Acme/App",
+            "result": "proven",
+            "reason": "a",
+            "text": "Judge a token saver by total cost."
+          }
+        ],
+        "unknown": [],
+        "asks": true
       }
     }
   ]

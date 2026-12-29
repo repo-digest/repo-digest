@@ -147,7 +147,9 @@ What a device applied or discarded is device-local, because the applied notes ar
 One idea from the assessments (FR-021l), in `assessments/lessons.json`. Its shape is in [contracts/data-repo-files.md](./contracts/data-repo-files.md). Only `assess.yml` writes it.
 
 Unlike the runs, lessons are never dropped for their age.
-What a verification showed is in `state/lessons.json`, which only the apps write, by lesson id. It merges with LWW per lesson, and null clears it.
+What a verification showed is in `state/lesson-results.json`, which only the apps write, by lesson id and then by project. It merges with LWW per lesson and project, and null clears it.
+A project is its GitHub `owner/name`, or a folder name. The project `*` is a result that holds in every project (FR-021o).
+The list of projects is every project that has a result, and every one that the user added (`projects` in the same file, LWW per name, false after a removal).
 A result can stay without its lesson when the user repeats a run on GitHub and the lesson is gone. The apps ignore it.
 
 ### ProjectBrief

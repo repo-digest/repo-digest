@@ -979,6 +979,62 @@ main {
   align-items: center;
   min-height: 2.75rem;
 }
+/* One line per project, with the results under each other. */
+.lesson-results {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 1rem;
+  margin-top: 0.3rem;
+  overflow-wrap: anywhere;
+}
+.lesson-results > span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+.lesson-outcomes {
+  margin: 0 0 0.6rem;
+  padding: 0;
+  list-style: none;
+}
+.lesson-outcomes label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  min-height: 2.75rem;
+  font-weight: 700;
+}
+.lesson-outcomes label > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.lesson-outcomes select {
+  flex: none;
+  width: 11.5rem;
+}
+.project-switch {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.6rem;
+  color: var(--on-wood-soft);
+}
+.project-switch select {
+  flex: 1;
+  min-width: 0;
+  height: 2.85rem;
+  padding: 0 0.6rem;
+  border: 1px solid var(--gold-700);
+  border-radius: 0.4rem;
+  background: var(--wood-700);
+  color: var(--on-wood);
+  font: inherit;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
 .empty.filtered {
   margin: 1.5rem 0;
 }
@@ -1487,6 +1543,15 @@ p.verdicts-label {
   font-size: 1.1rem;
   font-weight: 700;
   overflow-wrap: anywhere;
+}
+.verdicts-where {
+  flex-basis: 100%;
+  color: var(--ink-soft);
+}
+.verdicts-project {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
 }
 .verdicts-reason {
   flex-basis: 100%;

@@ -1,9 +1,11 @@
-// FR-021l: one lesson. The short card shows the lesson, its evidence and its result. Opened, it shows where the lesson
-// comes from and lets the user set the result by hand.
+// FR-021l: one lesson. The short card shows the lesson, its evidence and its result in the chosen project, or in each
+// project. Opened, it lists every result, which the user can set by hand, and shows where the lesson comes from.
 import { useId } from 'react';
 import {
+  EVERYWHERE,
   LESSON_RESULT_LABELS,
   LESSON_RESULTS,
+  projectLabel,
   repoReportPath,
   type LessonResult,
   type LessonRow,
@@ -21,18 +23,23 @@ export const ResultSeal = ({ result }: { result: LessonResult }) => (
 
 export function LessonItem({
   row,
+  project,
+  projects,
   selected,
   open,
   onToggleSelect,
   onToggleOpen,
 }: {
   row: LessonRow;
+  /** The chosen one, or null for all of them. */
+  project: string | null;
+  projects: readonly string[];
   selected: boolean;
   open: boolean;
   onToggleSelect: () => void;
   onToggleOpen: () => void;
 }) {
-  const { lesson, outcome, evidence, repos } = row;
+  const { lesson, results, shown, evidence, repos } = row;
   const detailsId = useId();
   return (
     <li
@@ -54,9 +61,20 @@ export function LessonItem({
         onClick={onToggleOpen}
       >
         <span className="lesson-text">{lesson.text}</span>
-        <span className="saved-desc">{repos.join(', ')}</span>
+        <span className="saved-desc">From {repos.join(', ')}</span>
+        {project === null && results.length > 0 && (
+          <span className="lesson-results">
+            {results.map((r) => (
+              <span key={r.project}>
+                {projectLabel(r.project, projects)}{' '}
+                <ResultSeal result={r.outcome.result} />
+              </span>
+            ))}
+          </span>
+        )}
         <span className="saved-marks">
-          {outcome && <ResultSeal result={outcome.result} />}
+          {shown && <ResultSeal result={shown.outcome.result} />}
+          {shown?.project === EVERYWHERE && <span>Everywhere</span>}
           <span className="saved-status">{capital(evidence)}</span>
           <span>{capital(lesson.effort)} effort</span>
           <span className="lesson-id">{lesson.id}</span>
@@ -65,7 +83,7 @@ export function LessonItem({
       </button>
       {open && (
         <div id={detailsId} className="saved-details">
-          {outcome?.reason && <p className="saved-note">{outcome.reason}</p>}
+          <Results row={row} project={project} projects={projects} />
           <p className="lesson-use">
             <b>Possible use:</b> {lesson.use}
           </p>
@@ -96,23 +114,58 @@ export function LessonItem({
               </li>
             ))}
           </ul>
-          <div className="saved-controls">
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** The chosen project, then every other one with a result, then all of them together. */
+function Results({
+  row: { lesson, results },
+  project,
+  projects,
+}: {
+  row: LessonRow;
+  project: string | null;
+  projects: readonly string[];
+}) {
+  const names = new Set([
+    ...(project === null ? [] : [project]),
+    ...results.map((r) => r.project),
+  ]);
+  names.delete(EVERYWHERE);
+  const shared = results.some((r) => r.project === EVERYWHERE);
+  return (
+    <ul className="lesson-outcomes" aria-label={`Results of ${lesson.id}`}>
+      {[...names, EVERYWHERE].map((name) => {
+        const outcome = results.find((r) => r.project === name)?.outcome;
+        return (
+          <li key={name}>
             <label>
-              Result
+              <span>{projectLabel(name, projects)}</span>
               <select
-                aria-label={`Result of ${lesson.id}`}
+                aria-label={`Result of ${lesson.id} ${name === EVERYWHERE ? 'everywhere' : `in ${name}`}`}
                 className="status-select"
                 value={outcome?.result ?? ''}
                 onChange={(e) => {
                   const result = LESSON_RESULTS.find(
                     (r) => r === e.target.value,
                   );
-                  editLessonOutcomes({
-                    [lesson.id]: result ? { result, reason: '' } : null,
-                  });
+                  editLessonOutcomes([
+                    {
+                      id: lesson.id,
+                      project: name,
+                      outcome: result ? { result, reason: '' } : null,
+                    },
+                  ]);
                 }}
               >
-                <option value="">Not verified</option>
+                <option value="">
+                  {shared && name !== EVERYWHERE
+                    ? 'Same as everywhere'
+                    : 'Not verified'}
+                </option>
                 {LESSON_RESULTS.map((r) => (
                   <option key={r} value={r}>
                     {LESSON_RESULT_LABELS[r]}
@@ -120,9 +173,10 @@ export function LessonItem({
                 ))}
               </select>
             </label>
-          </div>
-        </div>
-      )}
-    </li>
+            {outcome?.reason && <p className="saved-note">{outcome.reason}</p>}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

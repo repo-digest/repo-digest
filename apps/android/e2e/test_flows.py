@@ -536,6 +536,25 @@ def test_verify_lessons_and_paste_the_results(gh):
     set_up(gh)
     d.tap("^Lessons$")
     d.find("^Judge a tool by its total cost$")
+    for name in ("acme/web", "acme/app"):
+        d.tap("^Project$")
+        d.tap("^Add a project")
+        d.tap("^Project name$")
+        d.type_text(name)
+        d.hide_keyboard()
+        d.tap("^Add project$")
+        d.find("^To verify$")
+    d.tap("^Project$")
+    d.find("^acme/web$")  # the second project does not replace the first
+    d.shot("lessons-projects-menu")
+    d.tap("^acme/web$")
+    d.tap("^Project$")
+    d.tap("^Remove acme/web$")
+    d.find("^Not tried$")
+    d.tap("^Project$")
+    d.absent("acme/web")
+    d.tap("^acme/app$")
+    d.find("^To verify$")
     d.tap("^Select them$")
     d.tap("^Select L1$")
     d.find("^2 picked$")
@@ -544,27 +563,39 @@ def test_verify_lessons_and_paste_the_results(gh):
     d.wait_for(lambda: "ChooserActivity" in d.top_activity(), what="the share sheet")
     d.back()
     d.tap("^Copy prompt$")
-    d.find("Copied a prompt for 2 lessons.")
+    d.find("Copied a prompt for 2 lessons. Paste it into Claude Code in app.")
 
     # The reply comes back through the share sheet, and opens on this tab from any other.
     d.tap("^Saved$")
-    d.share_text("Done.\n\n| lesson | result | reason |\n|---|---|---|\n| L2 | Proven | Cost fell 12% |\n| L3 | Already do this | `~/.claude/hooks/pre_commit.sh` |\n| L9 | Proven | Other |")
+    d.share_text(
+        "Done.\n\n| lesson | project | result | reason |\n|---|---|---|---|\n| L2 | acme/app | Proven | Cost fell 12% |\n"
+        "| L3 | Everywhere | Already do this | `~/.claude/hooks/pre_commit.sh` |\n| L9 | acme/app | Proven | Other |",
+    )
     d.find("Not in your lessons: L9")
     d.shot("lessons-results")
     d.tap("^Apply 2 results$")
     d.find("Applied 2 results.")
     d.tap("^Judge a tool by its total cost$")
     d.find("^Cost fell 12%$")
-    d.scroll_to("^Result of L2$")
-    d.tap("^Result of L2$")
+    own = "^Result of L2 in acme/app$"
+    d.scroll_to(own)
+    d.tap(own)
     d.tap_at(*d.matches("^Proven$")[-1].center)  # the open menu comes last; the same result again keeps its reason
     d.find("^Cost fell 12%$")
-    d.tap("^Result of L2$")
-    d.tap("^Rejected$")
+    d.tap(own)
+    d.tap_at(*d.matches("^Rejected$")[-1].center)
+    # The other projects see only the result that holds everywhere.
+    d.scroll_to_top()
+    d.tap("^Project$")
+    d.tap("^All projects$")
+    d.find("^Mixed results$")
+    d.shot("lessons-all-projects")
     sync(gh)
-    outcomes = gh.json("state/lessons.json")["outcomes"]
-    assert outcomes["L2"]["value"] == {"result": "rejected", "reason": ""}
-    assert outcomes["L3"]["value"] == {"result": "already", "reason": "~/.claude/hooks/pre_commit.sh"}
+    results = gh.json("state/lesson-results.json")
+    assert {name: p["value"] for name, p in results["projects"].items()} == {"acme/app": True, "acme/web": False}
+    outcomes = results["outcomes"]
+    assert outcomes["L2"]["acme/app"]["value"] == {"result": "rejected", "reason": ""}
+    assert outcomes["L3"]["*"]["value"] == {"result": "already", "reason": "~/.claude/hooks/pre_commit.sh"}
     assert "L1" not in outcomes
 
 

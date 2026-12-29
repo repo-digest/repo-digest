@@ -13,7 +13,7 @@ repo-digest-data/                    writer
 ├── state/
 │   ├── swipes.json                  PWA
 │   ├── saved.json                   PWA
-│   └── lessons.json                 PWA
+│   └── lesson-results.json          PWA
 ├── briefs/
 │   ├── briefs.json                  PWA
 │   └── results/<briefId>.json       pipeline
@@ -240,10 +240,15 @@ export interface LessonOutcome {
   reason: string;
 }
 
-/** state/lessons.json: what verifying each lesson showed, by lesson id (FR-021n). Null = cleared. */
+/**
+ * state/lesson-results.json: what verifying each lesson showed, by lesson id and then by project (FR-021o). The project "*" is
+ * a result that holds in every project. Null = cleared.
+ */
 export interface LessonOutcomesFile {
   version: 1;
-  outcomes: Record<string, Lww<LessonOutcome | null>>;
+  outcomes: Record<string, Record<string, Lww<LessonOutcome | null>>>;
+  /** The projects that the user added, by name. False = removed. One with a result is in the list without this. */
+  projects?: Record<string, Lww<boolean>>;
 }
 ```
 

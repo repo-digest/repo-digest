@@ -62,6 +62,7 @@ import app.repodigest.data.AppState
 import app.repodigest.data.GitHubError
 import app.repodigest.data.SyncStatus
 import app.repodigest.data.TopicHit
+import app.repodigest.domain.LessonEdit
 import app.repodigest.domain.LessonOutcome
 import app.repodigest.domain.LessonResult
 import app.repodigest.domain.LessonSource
@@ -74,9 +75,13 @@ import app.repodigest.domain.evaluationExport
 import app.repodigest.domain.evaluationExportJson
 import app.repodigest.domain.SavedRow
 import app.repodigest.domain.lastRunOf
+import app.repodigest.domain.lessonProjects
 import app.repodigest.domain.lessonPrompt
 import app.repodigest.domain.lessonRows
 import app.repodigest.domain.parseLessonResults
+import app.repodigest.domain.projectLabel
+import app.repodigest.domain.toProject
+import app.repodigest.domain.triedProjects
 import app.repodigest.domain.plan
 import app.repodigest.domain.repoReportPath
 import app.repodigest.domain.sgDate
@@ -499,15 +504,19 @@ private fun SavedTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, on
 private fun LessonsTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, onPicking: (Boolean) -> Unit, open: (String) -> Unit) {
     val context = LocalContext.current
     val d = state.data
-    val all = lessonRows(d.lessons, d.lessonOutcomes)
+    val listed = lessonProjects(d.lessonResults)
+    // Another device can have spelled it differently.
+    val project = d.lessonProject?.let { toProject(it, listed) }
+    val all = lessonRows(d.lessons, d.lessonResults, project)
+    // Another device can have removed it.
+    val projects = listed.let { if (project == null || project in it) it else listOf(project) + it }
     val search = rememberTextFieldState()
     var openId by rememberSaveable { mutableStateOf<String?>(null) }
-    // The place in this list, because a saved state cannot tell "no filter" from "without a result" by its result alone.
-    val filters = listOf(null, LessonFilter(null)) + LessonResult.entries.map(::LessonFilter)
-    var filterAt by rememberSaveable { mutableIntStateOf(0) }
+    var chosenFilter by rememberSaveable { mutableStateOf<LessonFilter?>(null) }
     var selected by rememberSaveable { mutableStateOf(listOf<String>()) }
     var notice by remember { mutableStateOf<Notice?>(null) }
     var pasting by rememberSaveable { mutableStateOf(false) }
+    var adding by rememberSaveable { mutableStateOf(false) }
     var sharedReply by rememberSaveable { mutableStateOf<String?>(null) }
     val incoming by app.sharedText.collectAsStateWithLifecycle()
     LaunchedEffect(incoming) {
@@ -517,15 +526,24 @@ private fun LessonsTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, 
         pasting = true
         notice = null
     }
-    LaunchedEffect(all.isEmpty()) { app.receptionist.say(Lines.lessons(all.size, all.count { it.outcome == null })) }
-    val ui = LessonsUi(all, filters[filterAt], selected.toSet(), notice, search, openId)
+    LaunchedEffect(all.isEmpty()) { app.receptionist.say(Lines.lessons(all.size, all.count { !it.tried })) }
+    val ui = LessonsUi(all, project, projects, project != null && project !in triedProjects(d.lessonResults), chosenFilter, selected.toSet(), notice, search, openId)
     LaunchedEffect(ui.picked.isNotEmpty()) { onPicking(ui.picked.isNotEmpty()) }
     NoticeTimer(notice) { notice = null }
     LessonsScreen(
         ui,
         object : LessonsActions {
+            override fun project(project: String?) {
+                app.store.setLessonProject(project); notice = null
+            }
+            override fun removeProject() {
+                project?.let { app.store.editLessonProject(it, false) }; notice = null
+            }
+            override fun addProject() {
+                adding = true; notice = null
+            }
             override fun filter(filter: LessonFilter?) {
-                filterAt = filters.indexOf(filter); notice = null
+                chosenFilter = filter; notice = null
             }
             override fun toggleOpen(id: String) {
                 openId = id.takeIf { it != openId }
@@ -539,10 +557,10 @@ private fun LessonsTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, 
             override fun clearPicks() {
                 selected = emptyList()
             }
-            override fun sharePrompt() = share(context, "Verification prompt", lessonPrompt(ui.picked))
+            override fun sharePrompt() = share(context, "Verification prompt", lessonPrompt(ui.picked, project))
             override fun copyPrompt() {
-                copy(context, "Verification prompt", lessonPrompt(ui.picked))
-                notice = Notice("Copied a prompt for ${plural(ui.picked.size, "lesson")}. Paste it into Claude Code in your project.")
+                copy(context, "Verification prompt", lessonPrompt(ui.picked, project))
+                notice = Notice("Copied a prompt for ${plural(ui.picked.size, "lesson")}. Paste it into Claude Code in ${project?.let { projectLabel(it, projects) } ?: "your project"}.")
                 selected = emptyList()
             }
             override fun paste() {
@@ -550,17 +568,21 @@ private fun LessonsTab(app: RepoDigestApp, state: AppState, pad: PaddingValues, 
             }
             override fun openCode(source: LessonSource) = open("https://github.com/${source.repo}/tree/${source.commit}")
             override fun openReport(source: LessonSource) = open(dataRepoUrl(repoReportPath(source.runId, source.repo)))
-            override fun result(id: String, result: LessonResult?) = app.store.editLessonOutcomes(mapOf(id to result?.let { LessonOutcome(it, "") }))
+            override fun result(id: String, project: String, result: LessonResult?) =
+                app.store.editLessonOutcomes(listOf(LessonEdit(id, project, result?.let { LessonOutcome(it, "") })))
         },
         pad,
     )
     if (pasting) {
-        PasteLessonResults(d.lessons, sharedReply, { readClipboard(context) }, { outcomes ->
-            app.store.editLessonOutcomes(outcomes)
+        PasteLessonResults(d.lessons, project, projects, sharedReply, { readClipboard(context) }, { edits, confirmed ->
+            app.store.editLessonOutcomes(edits)
+            // From one project to the other, so that the new results are on the screen.
+            if (project != null && confirmed != null) app.store.setLessonProject(confirmed)
             pasting = false
-            notice = Notice("Applied ${plural(outcomes.size, "result")}.")
+            notice = Notice("Applied ${plural(edits.size, "result")}.")
         }) { pasting = false }
     }
+    if (adding) AddProject(projects, { app.store.editLessonProject(it, true); adding = false }) { adding = false }
 }
 
 /** Takes a message away after a while. */

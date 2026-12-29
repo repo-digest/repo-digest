@@ -6,7 +6,7 @@ import app.repodigest.domain.BATCH_SIZE
 import app.repodigest.domain.Card
 import app.repodigest.domain.DEFAULT_WEIGHT
 import app.repodigest.domain.DataJson
-import app.repodigest.domain.LessonOutcome
+import app.repodigest.domain.LessonEdit
 import app.repodigest.domain.Lww
 import app.repodigest.domain.Origin
 import app.repodigest.domain.RepoId
@@ -30,6 +30,7 @@ import app.repodigest.domain.key
 import app.repodigest.domain.normalise
 import app.repodigest.domain.removeSaved
 import app.repodigest.domain.restoreSaved
+import app.repodigest.domain.listLessonProject
 import app.repodigest.domain.setLessonOutcomes
 import app.repodigest.domain.sgDate
 import kotlinx.coroutines.CoroutineScope
@@ -193,10 +194,10 @@ class AppStore(
     fun setReviewed(repoIds: Collection<RepoId>, reviewed: Boolean) =
         editSavedRepos(repoIds.associate { it.toString() to SavedEdit(reviewed = reviewed) })
 
-    /** FR-021n: set or clear (null) the result of lessons, by lesson id. No-ops write nothing. */
-    fun editLessonOutcomes(edits: Map<String, LessonOutcome?>) {
+    /** FR-021n: set or clear (null) results of lessons, each in one project. No-ops write nothing. */
+    fun editLessonOutcomes(edits: List<LessonEdit>) {
         val now = clock.nowIso()
-        commitLocal { data -> setLessonOutcomes(data.lessonOutcomes, edits, now)?.let { data.copy(lessonOutcomes = it) } }
+        commitLocal { data -> setLessonOutcomes(data.lessonResults, edits, now)?.let { data.copy(lessonResults = it) } }
     }
 
     /** FR-021f: the user applied or discarded this run. Device-local: the applied notes are what syncs. */
@@ -204,6 +205,15 @@ class AppStore(
         // Only the runs that the file still lists, so this does not grow forever.
         val listed = it.data.assessments?.runs.orEmpty().map { r -> r.key }.toSet()
         it.copy(data = it.data.copy(assessmentsHandled = it.data.assessmentsHandled.filter(listed::contains) + run.key))
+    }
+
+    fun setLessonProject(project: String?) = update { it.copy(data = it.data.copy(lessonProject = project)) }
+
+    /** FR-021o: add a project to the list and show it, or remove it and show all of them. */
+    fun editLessonProject(project: String, listed: Boolean) {
+        setLessonProject(project.takeIf { listed })
+        val now = clock.nowIso()
+        commitLocal { data -> listLessonProject(data.lessonResults, project, listed, now)?.let { data.copy(lessonResults = it) } }
     }
 
     fun setAssessmentRules(rules: Rules) = update { it.copy(data = it.data.copy(assessmentRules = rules)) }

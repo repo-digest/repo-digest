@@ -141,8 +141,8 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
         start.saved,
         parseFile(PATHS.saved, savedText, emptySaved),
       ),
-      lessonOutcomes: mergeLessonOutcomes(
-        start.lessonOutcomes,
+      lessonResults: mergeLessonOutcomes(
+        start.lessonResults,
         parseFile(PATHS.lessonOutcomes, outcomesText, emptyLessonOutcomes),
       ),
     };
@@ -178,8 +178,9 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
     queue(
       PATHS.lessonOutcomes,
       outcomesText,
-      merged.lessonOutcomes,
-      Object.keys(merged.lessonOutcomes.outcomes).length === 0,
+      merged.lessonResults,
+      Object.keys(merged.lessonResults.outcomes).length === 0 &&
+        Object.keys(merged.lessonResults.projects ?? {}).length === 0,
     );
     try {
       await client.commitFiles(
@@ -203,9 +204,9 @@ async function pushLocalChanges(client: DataRepoClient): Promise<void> {
       saved: changedMeanwhile
         ? mergeSaved(current.saved, merged.saved)
         : merged.saved,
-      lessonOutcomes: changedMeanwhile
-        ? mergeLessonOutcomes(current.lessonOutcomes, merged.lessonOutcomes)
-        : merged.lessonOutcomes,
+      lessonResults: changedMeanwhile
+        ? mergeLessonOutcomes(current.lessonResults, merged.lessonResults)
+        : merged.lessonResults,
       dirty: changedMeanwhile,
     });
     if (changedMeanwhile) rerun = true;

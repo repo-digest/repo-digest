@@ -65,6 +65,7 @@ They add a personal note and set a status: to try, tried, using, or dropped.
 7. **Given** selected saved repositories, **When** the user assesses them and the run ends, **Then** the app shows that the verdicts are ready, and applying them has the same effect as pasting them.
 8. **Given** an assessment that fails, **When** the app learns of it, **Then** it says so with a link to the run, and no saved repository changes.
 9. **Given** lessons from several assessments, **When** the user verifies some in Claude Code and pastes the results table, **Then** each named lesson shows its result and reason on all of the user's devices.
+10. **Given** a lesson that is proven in one project and rejected in another, **When** the user switches between the two projects, **Then** each project shows its own result, and its tabs count only its own results.
 
 ---
 
@@ -203,16 +204,23 @@ Each match can be saved like a digest card.
   A closed card shows the name, stars, trend, one line of the description, the verdict, the status and the reviewed mark. Opening it shows the full note and the actions on that repository.
   The actions on selected repositories appear when at least one is selected.
   For each repository that one of the 20 kept assessments judged, the card and the verdict preview MUST link to that repository's part of the report.
-- **FR-021l**: The app MUST show the lessons of all assessments in one list, and the user MUST be able to search it and filter it by result.
+- **FR-021l**: The app MUST show the lessons of all assessments in one list, and the user MUST be able to search it and filter it by result (FR-021o).
   A lesson is one idea to copy or mistake to avoid. It shows where the user could apply it, its effort, and each source with its evidence: measured, observed or claimed.
   When a later assessment finds a lesson that is already in the list, that lesson MUST get another source instead of a second entry.
-  Lessons without a result come first, and within them those with the strongest evidence.
+  Lessons without a result in the chosen project come first, and within them those with the strongest evidence.
 - **FR-021m**: Users MUST be able to select lessons and take one prompt that verifies them to a local Claude Code session.
   The prompt MUST ask for a check of each source, a look for what the user already does, and then a trial with a pass line that is set before the trial.
   It MUST ask for the user's yes before the trials and before each change to a real setup.
+  It MUST name the chosen project, and give the results of other projects as hints only.
 - **FR-021n**: Users MUST be able to paste the results table of a verification and look at what it matched before they apply it.
   A result is Proven, Not proven, Already do this or Rejected, with a reason. The user can also set or clear a result by hand.
+  The table names the project of each result. The preview MUST show that name, and the user MUST be able to correct it.
   A result syncs like a note or status (FR-017a). In the Android app, results that another app shares MUST open in this preview.
+- **FR-021o**: A lesson MUST keep one result for each project, and the user MUST be able to choose the project that the list shows.
+  A result can also hold everywhere. It then counts in every project that has no result of its own for that lesson.
+  For one project, the tabs are To verify and the four results. For all projects, they are Not tried, Tried and Mixed results, and each card shows the result of each project.
+  A project is in the list when the user added it, or when it has a result. The list syncs, and the user can remove a project that has no result.
+  Which project is chosen stays on the device.
 - **FR-022**: Saved data MUST appear on all of the user's set-up devices.
 
 **Personalisation**

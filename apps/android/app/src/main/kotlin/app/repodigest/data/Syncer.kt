@@ -113,13 +113,13 @@ class Syncer(
             val swipes = mergeSwipes(start.data.swipes, parseFile(Paths.SWIPES, swipesText, SwipesFile.serializer(), ::SwipesFile))
             val saved = mergeSaved(start.data.saved, parseFile(Paths.SAVED, savedText, SavedFile.serializer(), ::SavedFile))
             val outcomes = mergeLessonOutcomes(
-                start.data.lessonOutcomes, parseFile(Paths.LESSON_OUTCOMES, outcomesText, LessonOutcomesFile.serializer(), ::LessonOutcomesFile),
+                start.data.lessonResults, parseFile(Paths.LESSON_OUTCOMES, outcomesText, LessonOutcomesFile.serializer(), ::LessonOutcomesFile),
             )
             val writes = buildList {
                 queue(Paths.PROFILE, profileText, ProfileFile.serializer(), profile, profile.tags.isEmpty())
                 queue(Paths.SWIPES, swipesText, SwipesFile.serializer(), swipes, swipes.swipes.isEmpty())
                 queue(Paths.SAVED, savedText, SavedFile.serializer(), saved, saved.saved.isEmpty())
-                queue(Paths.LESSON_OUTCOMES, outcomesText, LessonOutcomesFile.serializer(), outcomes, outcomes.outcomes.isEmpty())
+                queue(Paths.LESSON_OUTCOMES, outcomesText, LessonOutcomesFile.serializer(), outcomes, outcomes.outcomes.isEmpty() && outcomes.projects.isEmpty())
             }
             try {
                 github.commitFiles(writes, "sync: ${writes.joinToString(", ") { it.path }}")
@@ -136,7 +136,7 @@ class Syncer(
                     profile = if (changedMeanwhile) mergeProfile(d.profile, profile) else profile,
                     swipes = if (changedMeanwhile) mergeSwipes(d.swipes, swipes) else swipes,
                     saved = if (changedMeanwhile) mergeSaved(d.saved, saved) else saved,
-                    lessonOutcomes = if (changedMeanwhile) mergeLessonOutcomes(d.lessonOutcomes, outcomes) else outcomes,
+                    lessonResults = if (changedMeanwhile) mergeLessonOutcomes(d.lessonResults, outcomes) else outcomes,
                     dirty = changedMeanwhile,
                 ))
             }

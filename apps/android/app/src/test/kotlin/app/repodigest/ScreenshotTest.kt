@@ -50,6 +50,7 @@ import app.repodigest.domain.plan
 import app.repodigest.receptionist.AvatarStatus
 import app.repodigest.receptionist.ReceptionistDock
 import app.repodigest.receptionist.SpokenLine
+import app.repodigest.ui.AddProject
 import app.repodigest.ui.AddRepo
 import app.repodigest.ui.AssessedVerdicts
 import app.repodigest.ui.AssessmentStatus
@@ -256,9 +257,25 @@ class ScreenshotTest {
             Lesson("L3", "Name a stop condition.", "Skills", Effort.High, listOf(LessonSource("77", "facebook/react", "c1", Evidence.Observed, "SKILL.md"))),
         ),
     )
-    private val lessonRows = lessonRows(lessons, LessonOutcomesFile(outcomes = mapOf("L1" to Lww(LessonOutcome(LessonResult.Already, "The trial skill compares total cost"), at))))
+    private val longProject = "acme/a-rather-long-project-name-that-wraps"
+    private val lessonProjects = listOf(longProject, "acme/rocket")
+    private val lessonOutcomes = LessonOutcomesFile(
+        outcomes = mapOf(
+            "L1" to mapOf(
+                "acme/rocket" to Lww(LessonOutcome(LessonResult.Already, "The trial skill compares total cost"), at),
+                longProject to Lww(LessonOutcome(LessonResult.NotProven, ""), at),
+            ),
+            "L2" to mapOf("*" to Lww(LessonOutcome(LessonResult.Rejected, "The source does not support it"), at)),
+        ),
+    )
+
+    private fun lessonsUi(project: String?, openId: String? = "L1") =
+        LessonsUi(lessonRows(lessons, lessonOutcomes, project), project, lessonProjects, selected = setOf("L3"), openId = openId)
 
     private val noLessonActions = object : LessonsActions {
+        override fun project(project: String?) = Unit
+        override fun addProject() = Unit
+        override fun removeProject() = Unit
         override fun filter(filter: LessonFilter?) = Unit
         override fun toggleOpen(id: String) = Unit
         override fun toggle(id: String) = Unit
@@ -269,23 +286,34 @@ class ScreenshotTest {
         override fun paste() = Unit
         override fun openCode(source: LessonSource) = Unit
         override fun openReport(source: LessonSource) = Unit
-        override fun result(id: String, result: LessonResult?) = Unit
+        override fun result(id: String, project: String, result: LessonResult?) = Unit
     }
 
     @Test
-    fun lessons() = snap("lessons") { LessonsScreen(LessonsUi(lessonRows, selected = setOf("L3"), openId = "L1"), noLessonActions, PaddingValues()) }
+    fun lessons() = snap("lessons") { LessonsScreen(lessonsUi("acme/rocket"), noLessonActions, PaddingValues()) }
+
+    @Test
+    fun lessonsOfAllProjects() = snap("lessons_all_projects") { LessonsScreen(lessonsUi(null, openId = null), noLessonActions, PaddingValues()) }
+
+    @Test
+    fun addProject() = snap("add_project") {
+        LessonsScreen(lessonsUi(null, openId = null), noLessonActions, PaddingValues())
+        AddProject(lessonProjects, {}) {}
+    }
 
     @Test
     fun lessonsLargestText() =
-        snap("lessons_font200", fontScale = 2f) { LessonsScreen(LessonsUi(lessonRows, selected = setOf("L3"), openId = "L1"), noLessonActions, PaddingValues()) }
+        snap("lessons_font200", fontScale = 2f) { LessonsScreen(lessonsUi("acme/rocket"), noLessonActions, PaddingValues()) }
 
     @Test
     fun noLessons() = snap("lessons_empty") { LessonsScreen(LessonsUi(emptyList()), noLessonActions, PaddingValues()) }
 
     @Test
     fun pasteLessonResults() = snap("paste_results") {
-        LessonsScreen(LessonsUi(lessonRows), noLessonActions, PaddingValues())
-        PasteLessonResults(lessons, "| L1 | Already do this | The trial skill compares total cost |\n| L2 | Not proven | Needs a month of releases |\n| L9 | Proven | - |", { null }, {}) {}
+        val reply = "| lesson | project | result | reason |\n| L1 | acme/drill | Already do this | The trial skill compares total cost |\n" +
+            "| L2 | Everywhere | Not proven | Needs a month of releases |\n| L9 | acme/drill | Proven | - |"
+        LessonsScreen(lessonsUi(null, openId = null), noLessonActions, PaddingValues())
+        PasteLessonResults(lessons, null, lessonProjects, reply, { null }, { _, _ -> }) {}
     }
 
     @Test

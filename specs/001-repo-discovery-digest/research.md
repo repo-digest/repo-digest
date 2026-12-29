@@ -163,9 +163,11 @@ Facts checked on 2026-12-13. Re-check anything marked **Verify** during implemen
 - **Alternatives**: Calling Claude from the app puts a token on every device and stops when the app closes. Rejected. Sharing to the Claude app stays as the second way, for a discussion of the verdicts (FR-021g).
 - **Risk**: A repo can try to steer its own verdict. Claude has no tool that writes, runs commands or opens pages there, and the user sees each verdict before it applies.
 
-## R21. Verifying lessons (FR-021l to FR-021n)
+## R21. Verifying lessons (FR-021l to FR-021o)
 
 - **Decision**: Each assessment returns its lessons as data and says which ones repeat a known lesson. The app builds the verification prompt itself, from fixed instructions and the picked lessons. The user runs it in Claude Code in one of their projects and pastes the results back.
 - **Rationale**: Whether a lesson helps depends on the user's own setup, which the workflow cannot see. A prompt that the app builds needs no installed skill, and is the same in both apps through the shared fixtures.
 - **Alternatives**: A check of the sources on GitHub needs no work from the user, but cannot say whether a lesson helps. Rejected. Reading the lesson tables of the reports was not reliable, because their columns differ from run to run.
+- **Projects**: A lesson has one result per project, because each project has its own setup (FR-021o). One shared result was wrong as soon as the user verified in a second project. The session names the project, so the user can start without a list. A project that the user adds is stored, because one that was only chosen was lost when the user chose another. A result that depends only on `~/.claude` or on the source counts everywhere, so the user does not verify it again in each project.
+- **File name**: The results are in `state/lesson-results.json`, not in the earlier `state/lessons.json`, which held one result per lesson and was never written to the data repo. An older app that is still installed cannot read the new shape, and a failed read stops its whole sync. With a new name, it does not see the file.
 - **Risk**: The text of a lesson comes from an untrusted repo and reaches a session with full tools. The prompt says that lessons are data, and it asks before each trial and each change.

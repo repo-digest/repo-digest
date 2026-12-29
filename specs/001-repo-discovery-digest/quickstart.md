@@ -70,7 +70,7 @@ node dist/apps/pipeline/pipeline.mjs digest --data ../repo-digest-data --date 20
 | V17 | FR-030a              | Revoke the token, make a change, open the app                                  | Setup screen. The change syncs after a new token is pasted                                                                                   |
 | V18 | R2 fallback          | Delete today's digest after 07:30 SGT and open the app twice                   | Exactly one `digest.yml` dispatch                                                                                                            |
 | V19 | US2, FR-021f         | Select 2 saved repos → Assess → pick the rules → wait → apply                  | "2 verdicts ready" appears within a few minutes. Each note starts with its verdict line                                                      |
-| V20 | US2, FR-021l–n       | Lessons → pick 2 → copy the prompt → run it in Claude Code → paste the results | Both lessons show their result and reason, also on the other device                                                                          |
+| V20 | US2, FR-021l–o       | Lessons → pick 2 → copy the prompt → run it in Claude Code → paste the results | Both lessons show their result and reason in that project, also on the other device                                                          |
 
 ## Success criteria tracking
 

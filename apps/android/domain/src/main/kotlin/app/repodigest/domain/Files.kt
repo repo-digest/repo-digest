@@ -255,9 +255,17 @@ enum class LessonResult(val label: String) {
 @Serializable
 data class LessonOutcome(val result: LessonResult, val reason: String)
 
-/** FR-021n: what verifying each lesson showed, by lesson id. Null means cleared. */
+/**
+ * FR-021n: what verifying each lesson showed, by lesson id and then by project. The project "*" is a result that holds
+ * in every project. Null means cleared.
+ */
 @Serializable
-data class LessonOutcomesFile(val version: Int = FILE_VERSION, val outcomes: Map<String, Lww<LessonOutcome?>> = emptyMap())
+data class LessonOutcomesFile(
+    val version: Int = FILE_VERSION,
+    val outcomes: Map<String, Map<String, Lww<LessonOutcome?>>> = emptyMap(),
+    /** The projects that the user added, by name. False means removed. One with a result is in the list without this. */
+    val projects: Map<String, Lww<Boolean>> = emptyMap(),
+)
 
 const val FILE_VERSION = 1
 
@@ -265,7 +273,7 @@ object Paths {
     const val PROFILE = "profile.json"
     const val SWIPES = "state/swipes.json"
     const val SAVED = "state/saved.json"
-    const val LESSON_OUTCOMES = "state/lessons.json"
+    const val LESSON_OUTCOMES = "state/lesson-results.json"
     const val STARS = "snapshots/stars.json"
     const val REPO_STATUS = "meta/repo-status.json"
     const val ASSESSMENTS = "assessments/runs.json"

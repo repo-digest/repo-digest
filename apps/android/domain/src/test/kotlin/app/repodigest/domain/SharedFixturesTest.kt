@@ -7,7 +7,9 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.boolean
 import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.int
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -140,29 +142,43 @@ class SharedFixturesTest {
             }
         },
         "lessons" to { input ->
-            val rows = lessonRows(decode(LessonsFile.serializer(), input, "file"), decode(LessonOutcomesFile.serializer(), input, "outcomes"))
+            val outcomes = decode(LessonOutcomesFile.serializer(), input, "outcomes")
+            val project = input.jsonObject.getValue("project").jsonPrimitive.contentOrNull
+            val rows = lessonRows(decode(LessonsFile.serializer(), input, "file"), outcomes, project)
+            val projects = lessonProjects(outcomes)
             buildJsonObject {
+                putJsonArray("projects") { projects.forEach { add(it) } }
+                putJsonArray("labels") { (projects + "*" + "other/new").forEach { add(projectLabel(it, projects)) } }
                 putJsonArray("rows") {
                     rows.forEach { r ->
                         add(buildJsonObject {
                             put("id", r.lesson.id)
-                            put("outcome", r.outcome?.let { DataJson.encodeToJsonElement(LessonOutcome.serializer(), it) } ?: JsonNull)
+                            putJsonArray("results") { r.results.forEach { add(projectResult(it)) } }
+                            put("shown", r.shown?.let(::projectResult) ?: JsonNull)
+                            put("tried", r.tried)
+                            put("mixed", r.mixed)
                             put("evidence", r.evidence.key)
                             putJsonArray("repos") { r.repos.forEach { add(it) } }
                             put("matches", matchesLesson(r, input.str("search")))
                         })
                     }
                 }
-                put("prompt", lessonPrompt(rows))
+                put("prompt", lessonPrompt(rows, project))
             }
         },
         "lesson-results" to { input ->
-            val plan = planLessonResults(parseLessonResults(input.str("text")), decode(LessonsFile.serializer(), input, "file"))
+            val known = input.strings("known")
+            val results = parseLessonResults(input.str("text"))
+            val typed = input.jsonObject.getValue("typed").jsonPrimitive.contentOrNull
+            val project = if (typed == null) lessonResultProject(results, known) else toProject(typed, known)
+            val plan = planLessonResults(results, decode(LessonsFile.serializer(), input, "file"), known, project)
             buildJsonObject {
+                put("project", project)
+                put("asks", plan.asks)
                 putJsonArray("matched") {
                     plan.matched.forEach { m ->
                         val outcome = DataJson.encodeToJsonElement(LessonOutcome.serializer(), m.outcome).jsonObject
-                        add(JsonObject(outcome + mapOf("id" to JsonPrimitive(m.id), "text" to JsonPrimitive(m.text))))
+                        add(JsonObject(outcome + mapOf("id" to JsonPrimitive(m.id), "project" to JsonPrimitive(m.project), "text" to JsonPrimitive(m.text))))
                     }
                 }
                 putJsonArray("unknown") { plan.unknown.forEach { add(it) } }
@@ -170,12 +186,18 @@ class SharedFixturesTest {
         },
         "lesson-outcomes" to { input ->
             val file = decode(LessonOutcomesFile.serializer(), input, "file")
-            val edits = input.jsonObject.getValue("edits").jsonObject
-                .mapValues { (_, e) -> if (e is JsonNull) null else DataJson.decodeFromJsonElement(LessonOutcome.serializer(), e) }
-            val edited = setLessonOutcomes(file, edits, input.str("now"))
+            val edits = input.jsonObject.getValue("edits").jsonArray.map { e ->
+                val outcome = e.jsonObject.getValue("outcome")
+                LessonEdit(e.str("id"), e.str("project"), if (outcome is JsonNull) null else DataJson.decodeFromJsonElement(LessonOutcome.serializer(), outcome))
+            }
+            val list = input.jsonObject.getValue("list")
+            val edited = if (list is JsonNull) setLessonOutcomes(file, edits, input.str("now"))
+            else listLessonProject(file, list.str("project"), list.jsonObject.getValue("listed").jsonPrimitive.boolean, input.str("now"))
             val merged = mergeLessonOutcomes(edited ?: file, decode(LessonOutcomesFile.serializer(), input, "other"))
             buildJsonObject {
                 put("edited", edited?.let { DataJson.encodeToJsonElement(LessonOutcomesFile.serializer(), it) } ?: JsonNull)
+                put("text", stableStringify(LessonOutcomesFile.serializer(), merged))
+                putJsonArray("projects") { lessonProjects(merged).forEach { add(it) } }
                 put("merged", DataJson.encodeToJsonElement(LessonOutcomesFile.serializer(), merged))
             }
         },
@@ -185,6 +207,11 @@ class SharedFixturesTest {
             JsonPrimitive(lines.indexOf(pickLine(lines, input.str("day"), input.jsonObject.getValue("id").jsonPrimitive.int)))
         },
     )
+
+    private fun projectResult(r: ProjectResult) = buildJsonObject {
+        put("project", r.project)
+        put("outcome", DataJson.encodeToJsonElement(LessonOutcome.serializer(), r.outcome))
+    }
 
     @TestFactory
     fun fixtures(): List<DynamicTest> = rules.flatMap { (name, rule) ->

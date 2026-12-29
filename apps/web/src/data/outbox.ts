@@ -28,7 +28,7 @@ export interface PersistedState {
   swipes: SwipesFile;
   saved: SavedFile;
   /** FR-021n: what verifying the lessons showed. */
-  lessonOutcomes: LessonOutcomesFile;
+  lessonResults: LessonOutcomesFile;
   dirty: boolean;
   /** Latest fetched digest (FR-016). */
   digest: DigestFile | null;
@@ -47,6 +47,8 @@ export interface PersistedState {
   /** FR-021l: the lessons of all assessments. */
   lessons: LessonsFile | null;
   lessonsEtag: string | null;
+  /** The project that the Lessons screen shows. Null means all of them. */
+  lessonProject: string | null;
   assessing: AssessmentRequest | null;
   assessmentFailed: AssessmentRequest | null;
   /** From older app versions, which kept only a time: every run that finished up to then is handled. */

@@ -50,4 +50,9 @@ private fun mergeSavedEntry(a: SavedEntry, b: SavedEntry): SavedEntry {
 fun mergeSaved(a: SavedFile, b: SavedFile) = SavedFile(saved = mergeRecords(a.saved, b.saved, ::mergeSavedEntry))
 
 fun mergeLessonOutcomes(a: LessonOutcomesFile, b: LessonOutcomesFile) =
-    LessonOutcomesFile(outcomes = mergeRecords(a.outcomes, b.outcomes) { x, y -> mergeLww(x, y, LessonOutcome.serializer().nullable) })
+    LessonOutcomesFile(
+        outcomes = mergeRecords(a.outcomes, b.outcomes) { x, y ->
+            mergeRecords(x, y) { v, w -> mergeLww(v, w, LessonOutcome.serializer().nullable) }
+        },
+        projects = mergeRecords(a.projects, b.projects) { x, y -> mergeLww(x, y, Boolean.serializer()) },
+    )

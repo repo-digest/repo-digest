@@ -25,7 +25,7 @@ data class PersistedState(
     val swipes: SwipesFile = SwipesFile(),
     val saved: SavedFile = SavedFile(),
     /** FR-021n: what verifying the lessons showed. */
-    val lessonOutcomes: LessonOutcomesFile = LessonOutcomesFile(),
+    val lessonResults: LessonOutcomesFile = LessonOutcomesFile(),
     val dirty: Boolean = false,
     /** Latest fetched digest (FR-016), and its ETag so a digest rebuilt the same day is fetched again. */
     val digest: DigestFile? = null,
@@ -42,6 +42,8 @@ data class PersistedState(
     /** FR-021l: the lessons of all assessments. */
     val lessons: LessonsFile? = null,
     val lessonsEtag: String? = null,
+    /** The project that the Lessons screen shows. Null means all of them. */
+    val lessonProject: String? = null,
     val assessing: AssessmentRequest? = null,
     val assessmentFailed: AssessmentRequest? = null,
     /** From older app versions, which kept only a time: every run that finished up to then is handled. */

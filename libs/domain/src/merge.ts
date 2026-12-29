@@ -12,11 +12,12 @@ import type {
   SwipesFile,
   TagEntry,
 } from './files.js';
+import { stableStringify } from './files.js';
 
 /** Deterministic tie-break so every device converges on the same value. */
 function later<T>(a: T, aAt: Iso, b: T, bAt: Iso): T {
   if (aAt !== bAt) return aAt > bAt ? a : b;
-  return JSON.stringify(a) >= JSON.stringify(b) ? a : b;
+  return stableStringify(a) >= stableStringify(b) ? a : b;
 }
 
 export function mergeLww<T>(a: Lww<T>, b: Lww<T>): Lww<T> {
@@ -84,7 +85,10 @@ export function mergeLessonOutcomes(
 ): LessonOutcomesFile {
   return {
     version: 1,
-    outcomes: mergeRecords(a.outcomes, b.outcomes, mergeLww),
+    outcomes: mergeRecords(a.outcomes, b.outcomes, (x, y) =>
+      mergeRecords(x, y, mergeLww),
+    ),
+    projects: mergeRecords(a.projects ?? {}, b.projects ?? {}, mergeLww),
   };
 }
 

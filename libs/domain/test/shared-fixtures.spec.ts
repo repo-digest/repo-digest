@@ -6,7 +6,10 @@ import { describe, expect, it } from 'vitest';
 import {
   addSaved,
   lastRunOf,
+  lessonProjects,
   lessonPrompt,
+  lessonResultProject,
+  listLessonProject,
   lessonRows,
   matchesLesson,
   matchesSearch,
@@ -17,11 +20,13 @@ import {
   parseVerdicts,
   planLessonResults,
   planVerdicts,
+  projectLabel,
   repoReportPath,
   setLessonOutcomes,
   stableStringify,
   starGain,
   starTrend,
+  toProject,
   verdictOf,
   waitingRun,
   assessmentProgress,
@@ -29,7 +34,7 @@ import {
   type RunJob,
   withVerdictNote,
   type AssessmentRun,
-  type LessonOutcome,
+  type LessonEdit,
   type LessonOutcomesFile,
   type LessonsFile,
   type Repository,
@@ -146,32 +151,61 @@ const RULES: Record<string, (input: never) => unknown> = {
   lessons: (input: {
     file: LessonsFile;
     outcomes: LessonOutcomesFile;
+    project: string | null;
     search: string;
   }) => {
-    const rows = lessonRows(input.file, input.outcomes);
+    const rows = lessonRows(input.file, input.outcomes, input.project);
+    const projects = lessonProjects(input.outcomes);
     return {
+      projects,
+      labels: [...projects, '*', 'other/new'].map((p) =>
+        projectLabel(p, projects),
+      ),
       rows: rows.map((r) => ({
         id: r.lesson.id,
-        outcome: r.outcome,
+        results: r.results,
+        shown: r.shown,
+        tried: r.tried,
+        mixed: r.mixed,
         evidence: r.evidence,
         repos: r.repos,
         matches: matchesLesson(r, input.search),
       })),
-      prompt: lessonPrompt(rows),
+      prompt: lessonPrompt(rows, input.project),
     };
   },
-  'lesson-results': (input: { text: string; file: LessonsFile }) =>
-    planLessonResults(parseLessonResults(input.text), input.file),
+  'lesson-results': (input: {
+    text: string;
+    file: LessonsFile;
+    known: string[];
+    typed: string | null;
+  }) => {
+    const { text, file, known, typed } = input;
+    const results = parseLessonResults(text);
+    const project =
+      typed === null
+        ? lessonResultProject(results, known)
+        : toProject(typed, known);
+    return { project, ...planLessonResults(results, file, known, project) };
+  },
   'lesson-outcomes': (input: {
     file: LessonOutcomesFile;
-    edits: Record<string, LessonOutcome | null>;
+    edits: LessonEdit[];
     now: string;
     other: LessonOutcomesFile;
+    list: { project: string; listed: boolean } | null;
   }) => {
-    const edited = setLessonOutcomes(input.file, input.edits, input.now);
+    const { file, list, now } = input;
+    const edited = list
+      ? listLessonProject(file, list.project, list.listed, now)
+      : setLessonOutcomes(file, input.edits, now);
+    const merged = mergeLessonOutcomes(edited ?? file, input.other);
     return {
-      edited,
-      merged: mergeLessonOutcomes(edited ?? input.file, input.other),
+      // Kotlin has no missing list of projects, only an empty one. The merged file always has it.
+      edited: edited && { projects: {}, ...edited },
+      merged,
+      text: stableStringify(merged),
+      projects: lessonProjects(merged),
     };
   },
   'pick-line': (input: { day: string; id: number; texts: string[] }) =>

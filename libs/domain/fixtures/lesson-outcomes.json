@@ -6,24 +6,825 @@
           "version": 1,
           "outcomes": {
             "L1": {
-              "value": {
-                "result": "proven",
-                "reason": "a"
-              },
-              "updatedAt": "2026-12-15T00:00:00.000Z"
+              "acme/rocket": {
+                "value": {
+                  "result": "proven",
+                  "reason": "a"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
             }
           }
         },
-        "edits": {
-          "L1": {
-            "result": "proven",
-            "reason": "a"
+        "edits": [
+          {
+            "id": "L1",
+            "project": "acme/rocket",
+            "outcome": {
+              "result": "proven",
+              "reason": "a"
+            }
           }
-        },
+        ],
         "now": "2026-12-15T01:00:00.000Z",
         "other": {
           "version": 1,
           "outcomes": {}
+        },
+        "list": null
+      },
+      "expected": {
+        "edited": null,
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": {
+                  "result": "proven",
+                  "reason": "a"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {}
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"acme/rocket\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"a\",\n          \"result\": \"proven\"\n        }\n      }\n    }\n  },\n  \"projects\": {},\n  \"version\": 1\n}\n",
+        "projects": [
+          "acme/rocket"
+        ]
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": {
+                  "result": "proven",
+                  "reason": "a"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "edits": [
+          {
+            "id": "L1",
+            "project": "acme/rocket",
+            "outcome": {
+              "result": "proven",
+              "reason": "b"
+            }
+          },
+          {
+            "id": "L2",
+            "project": "acme/rocket",
+            "outcome": {
+              "result": "already",
+              "reason": ""
+            }
+          },
+          {
+            "id": "L3",
+            "project": "acme/rocket",
+            "outcome": null
+          }
+        ],
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": {
+                  "result": "rejected",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T02:00:00.000Z"
+              }
+            },
+            "L2": {
+              "acme/rocket": {
+                "value": null,
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            },
+            "L4": {
+              "acme/rocket": {
+                "value": {
+                  "result": "not-proven",
+                  "reason": "c"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "list": null
+      },
+      "expected": {
+        "edited": {
+          "projects": {},
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": {
+                  "result": "proven",
+                  "reason": "b"
+                },
+                "updatedAt": "2026-12-15T01:00:00.000Z"
+              }
+            },
+            "L2": {
+              "acme/rocket": {
+                "value": {
+                  "result": "already",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T01:00:00.000Z"
+              }
+            }
+          }
+        },
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": {
+                  "result": "rejected",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T02:00:00.000Z"
+              }
+            },
+            "L2": {
+              "acme/rocket": {
+                "value": {
+                  "result": "already",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T01:00:00.000Z"
+              }
+            },
+            "L4": {
+              "acme/rocket": {
+                "value": {
+                  "result": "not-proven",
+                  "reason": "c"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {}
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"acme/rocket\": {\n        \"updatedAt\": \"2026-12-15T02:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"\",\n          \"result\": \"rejected\"\n        }\n      }\n    },\n    \"L2\": {\n      \"acme/rocket\": {\n        \"updatedAt\": \"2026-12-15T01:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"\",\n          \"result\": \"already\"\n        }\n      }\n    },\n    \"L4\": {\n      \"acme/rocket\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"c\",\n          \"result\": \"not-proven\"\n        }\n      }\n    }\n  },\n  \"projects\": {},\n  \"version\": 1\n}\n",
+        "projects": [
+          "acme/rocket"
+        ]
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": {
+                  "result": "proven",
+                  "reason": "a"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "edits": [
+          {
+            "id": "L1",
+            "project": "acme/rocket",
+            "outcome": null
+          }
+        ],
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": {
+                  "result": "proven",
+                  "reason": "a"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "list": null
+      },
+      "expected": {
+        "edited": {
+          "projects": {},
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": null,
+                "updatedAt": "2026-12-15T01:00:00.000Z"
+              }
+            }
+          }
+        },
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": null,
+                "updatedAt": "2026-12-15T01:00:00.000Z"
+              }
+            }
+          },
+          "projects": {}
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"acme/rocket\": {\n        \"updatedAt\": \"2026-12-15T01:00:00.000Z\",\n        \"value\": null\n      }\n    }\n  },\n  \"projects\": {},\n  \"version\": 1\n}\n",
+        "projects": []
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "2048": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "acme/rocket": {
+                "value": {
+                  "result": "proven",
+                  "reason": "a"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "edits": [
+          {
+            "id": "L1",
+            "project": "*",
+            "outcome": {
+              "result": "already",
+              "reason": "b"
+            }
+          },
+          {
+            "id": "L1",
+            "project": "acme/rocket",
+            "outcome": null
+          },
+          {
+            "id": "L2",
+            "project": "drill",
+            "outcome": null
+          }
+        ],
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/rocket": {
+                "value": {
+                  "result": "rejected",
+                  "reason": "c"
+                },
+                "updatedAt": "2026-12-16T00:00:00.000Z"
+              },
+              "drill": {
+                "value": {
+                  "result": "proven",
+                  "reason": "d"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "*": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-14T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "list": null
+      },
+      "expected": {
+        "edited": {
+          "projects": {},
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "2048": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "acme/rocket": {
+                "value": null,
+                "updatedAt": "2026-12-15T01:00:00.000Z"
+              },
+              "*": {
+                "value": {
+                  "result": "already",
+                  "reason": "b"
+                },
+                "updatedAt": "2026-12-15T01:00:00.000Z"
+              }
+            }
+          }
+        },
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "2048": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              },
+              "acme/rocket": {
+                "value": {
+                  "result": "rejected",
+                  "reason": "c"
+                },
+                "updatedAt": "2026-12-16T00:00:00.000Z"
+              },
+              "*": {
+                "value": {
+                  "result": "already",
+                  "reason": "b"
+                },
+                "updatedAt": "2026-12-15T01:00:00.000Z"
+              },
+              "drill": {
+                "value": {
+                  "result": "proven",
+                  "reason": "d"
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {}
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"2048\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"\",\n          \"result\": \"proven\"\n        }\n      },\n      \"*\": {\n        \"updatedAt\": \"2026-12-15T01:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"b\",\n          \"result\": \"already\"\n        }\n      },\n      \"acme/rocket\": {\n        \"updatedAt\": \"2026-12-16T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"c\",\n          \"result\": \"rejected\"\n        }\n      },\n      \"drill\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"d\",\n          \"result\": \"proven\"\n        }\n      }\n    }\n  },\n  \"projects\": {},\n  \"version\": 1\n}\n",
+        "projects": [
+          "2048",
+          "acme/rocket",
+          "drill"
+        ]
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/app": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "edits": [],
+        "now": "2026-12-15T00:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/app": {
+                "updatedAt": "2026-12-15T00:00:00.000Z",
+                "value": {
+                  "reason": "z",
+                  "result": "already"
+                }
+              }
+            }
+          }
+        },
+        "list": null
+      },
+      "expected": {
+        "edited": null,
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/app": {
+                "updatedAt": "2026-12-15T00:00:00.000Z",
+                "value": {
+                  "reason": "z",
+                  "result": "already"
+                }
+              }
+            }
+          },
+          "projects": {}
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"acme/app\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"z\",\n          \"result\": \"already\"\n        }\n      }\n    }\n  },\n  \"projects\": {},\n  \"version\": 1\n}\n",
+        "projects": [
+          "acme/app"
+        ]
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/app": {
+                "updatedAt": "2026-12-15T00:00:00.000Z",
+                "value": {
+                  "reason": "z",
+                  "result": "already"
+                }
+              }
+            }
+          }
+        },
+        "edits": [],
+        "now": "2026-12-15T00:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/app": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "list": null
+      },
+      "expected": {
+        "edited": null,
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "acme/app": {
+                "updatedAt": "2026-12-15T00:00:00.000Z",
+                "value": {
+                  "reason": "z",
+                  "result": "already"
+                }
+              }
+            }
+          },
+          "projects": {}
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"acme/app\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"z\",\n          \"result\": \"already\"\n        }\n      }\n    }\n  },\n  \"projects\": {},\n  \"version\": 1\n}\n",
+        "projects": [
+          "acme/app"
+        ]
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {
+            "acme/web": {
+              "value": true,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "edits": [],
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {},
+          "projects": {
+            "2048": {
+              "value": true,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "list": {
+          "project": "acme/app",
+          "listed": true
+        }
+      },
+      "expected": {
+        "edited": {
+          "projects": {
+            "acme/web": {
+              "value": true,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            },
+            "acme/app": {
+              "value": true,
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            }
+          },
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {
+            "2048": {
+              "value": true,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            },
+            "acme/web": {
+              "value": true,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            },
+            "acme/app": {
+              "value": true,
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            }
+          }
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"zeta\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"\",\n          \"result\": \"proven\"\n        }\n      }\n    }\n  },\n  \"projects\": {\n    \"2048\": {\n      \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n      \"value\": true\n    },\n    \"acme/app\": {\n      \"updatedAt\": \"2026-12-15T01:00:00.000Z\",\n      \"value\": true\n    },\n    \"acme/web\": {\n      \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n      \"value\": true\n    }\n  },\n  \"version\": 1\n}\n",
+        "projects": [
+          "2048",
+          "acme/app",
+          "acme/web",
+          "zeta"
+        ]
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {
+            "acme/web": {
+              "value": true,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "edits": [],
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {},
+          "projects": {
+            "acme/web": {
+              "value": true,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "list": {
+          "project": "acme/web",
+          "listed": false
+        }
+      },
+      "expected": {
+        "edited": {
+          "projects": {
+            "acme/web": {
+              "value": false,
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            }
+          },
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {
+            "acme/web": {
+              "value": false,
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            }
+          }
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"zeta\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"\",\n          \"result\": \"proven\"\n        }\n      }\n    }\n  },\n  \"projects\": {\n    \"acme/web\": {\n      \"updatedAt\": \"2026-12-15T01:00:00.000Z\",\n      \"value\": false\n    }\n  },\n  \"version\": 1\n}\n",
+        "projects": [
+          "zeta"
+        ]
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {
+            "acme/web": {
+              "value": true,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "edits": [],
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {},
+          "projects": {
+            "acme/web": {
+              "value": true,
+              "updatedAt": "2026-12-15T02:00:00.000Z"
+            }
+          }
+        },
+        "list": {
+          "project": "acme/web",
+          "listed": false
+        }
+      },
+      "expected": {
+        "edited": {
+          "projects": {
+            "acme/web": {
+              "value": false,
+              "updatedAt": "2026-12-15T01:00:00.000Z"
+            }
+          },
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          }
+        },
+        "merged": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {
+            "acme/web": {
+              "value": true,
+              "updatedAt": "2026-12-15T02:00:00.000Z"
+            }
+          }
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"zeta\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"\",\n          \"result\": \"proven\"\n        }\n      }\n    }\n  },\n  \"projects\": {\n    \"acme/web\": {\n      \"updatedAt\": \"2026-12-15T02:00:00.000Z\",\n      \"value\": true\n    }\n  },\n  \"version\": 1\n}\n",
+        "projects": [
+          "acme/web",
+          "zeta"
+        ]
+      }
+    },
+    {
+      "input": {
+        "file": {
+          "version": 1,
+          "outcomes": {
+            "L1": {
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {
+            "acme/web": {
+              "value": false,
+              "updatedAt": "2026-12-15T00:00:00.000Z"
+            }
+          }
+        },
+        "edits": [],
+        "now": "2026-12-15T01:00:00.000Z",
+        "other": {
+          "version": 1,
+          "outcomes": {},
+          "projects": {}
+        },
+        "list": {
+          "project": "acme/web",
+          "listed": false
         }
       },
       "expected": {
@@ -32,14 +833,26 @@
           "version": 1,
           "outcomes": {
             "L1": {
-              "value": {
-                "result": "proven",
-                "reason": "a"
-              },
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
+            }
+          },
+          "projects": {
+            "acme/web": {
+              "value": false,
               "updatedAt": "2026-12-15T00:00:00.000Z"
             }
           }
-        }
+        },
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"zeta\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"\",\n          \"result\": \"proven\"\n        }\n      }\n    }\n  },\n  \"projects\": {\n    \"acme/web\": {\n      \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n      \"value\": false\n    }\n  },\n  \"version\": 1\n}\n",
+        "projects": [
+          "zeta"
+        ]
       }
     },
     {
@@ -48,148 +861,61 @@
           "version": 1,
           "outcomes": {
             "L1": {
-              "value": {
-                "result": "proven",
-                "reason": "a"
-              },
-              "updatedAt": "2026-12-15T00:00:00.000Z"
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
             }
-          }
-        },
-        "edits": {
-          "L1": {
-            "result": "proven",
-            "reason": "b"
           },
-          "L2": {
-            "result": "already",
-            "reason": ""
-          },
-          "L3": null
+          "projects": {}
         },
+        "edits": [],
         "now": "2026-12-15T01:00:00.000Z",
         "other": {
           "version": 1,
-          "outcomes": {
-            "L1": {
-              "value": {
-                "result": "rejected",
-                "reason": ""
-              },
-              "updatedAt": "2026-12-15T02:00:00.000Z"
-            },
-            "L2": {
-              "value": null,
+          "outcomes": {},
+          "projects": {
+            "Zeta": {
+              "value": true,
               "updatedAt": "2026-12-15T00:00:00.000Z"
-            },
-            "L4": {
-              "value": {
-                "result": "not-proven",
-                "reason": "c"
-              },
-              "updatedAt": "2026-12-15T00:00:00.000Z"
-            }
-          }
-        }
-      },
-      "expected": {
-        "edited": {
-          "version": 1,
-          "outcomes": {
-            "L1": {
-              "value": {
-                "result": "proven",
-                "reason": "b"
-              },
-              "updatedAt": "2026-12-15T01:00:00.000Z"
-            },
-            "L2": {
-              "value": {
-                "result": "already",
-                "reason": ""
-              },
-              "updatedAt": "2026-12-15T01:00:00.000Z"
             }
           }
         },
+        "list": {
+          "project": "zeta",
+          "listed": false
+        }
+      },
+      "expected": {
+        "edited": null,
         "merged": {
           "version": 1,
           "outcomes": {
             "L1": {
-              "value": {
-                "result": "rejected",
-                "reason": ""
-              },
-              "updatedAt": "2026-12-15T02:00:00.000Z"
-            },
-            "L2": {
-              "value": {
-                "result": "already",
-                "reason": ""
-              },
-              "updatedAt": "2026-12-15T01:00:00.000Z"
-            },
-            "L4": {
-              "value": {
-                "result": "not-proven",
-                "reason": "c"
-              },
-              "updatedAt": "2026-12-15T00:00:00.000Z"
+              "zeta": {
+                "value": {
+                  "result": "proven",
+                  "reason": ""
+                },
+                "updatedAt": "2026-12-15T00:00:00.000Z"
+              }
             }
-          }
-        }
-      }
-    },
-    {
-      "input": {
-        "file": {
-          "version": 1,
-          "outcomes": {
-            "L1": {
-              "value": {
-                "result": "proven",
-                "reason": "a"
-              },
+          },
+          "projects": {
+            "Zeta": {
+              "value": true,
               "updatedAt": "2026-12-15T00:00:00.000Z"
             }
           }
         },
-        "edits": {
-          "L1": null
-        },
-        "now": "2026-12-15T01:00:00.000Z",
-        "other": {
-          "version": 1,
-          "outcomes": {
-            "L1": {
-              "value": {
-                "result": "proven",
-                "reason": "a"
-              },
-              "updatedAt": "2026-12-15T00:00:00.000Z"
-            }
-          }
-        }
-      },
-      "expected": {
-        "edited": {
-          "version": 1,
-          "outcomes": {
-            "L1": {
-              "value": null,
-              "updatedAt": "2026-12-15T01:00:00.000Z"
-            }
-          }
-        },
-        "merged": {
-          "version": 1,
-          "outcomes": {
-            "L1": {
-              "value": null,
-              "updatedAt": "2026-12-15T01:00:00.000Z"
-            }
-          }
-        }
+        "text": "{\n  \"outcomes\": {\n    \"L1\": {\n      \"zeta\": {\n        \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n        \"value\": {\n          \"reason\": \"\",\n          \"result\": \"proven\"\n        }\n      }\n    }\n  },\n  \"projects\": {\n    \"Zeta\": {\n      \"updatedAt\": \"2026-12-15T00:00:00.000Z\",\n      \"value\": true\n    }\n  },\n  \"version\": 1\n}\n",
+        "projects": [
+          "Zeta",
+          "zeta"
+        ]
       }
     }
   ]

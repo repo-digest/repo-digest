@@ -12,11 +12,12 @@ import {
   removeSaved,
   restoreSaved,
   runKey,
+  listLessonProject,
   setLessonOutcomes,
   sgDate,
   type AssessmentRun,
   type Card,
-  type LessonOutcome,
+  type LessonEdit,
   type Repository,
   type SavedEdit,
   type SavedEntry,
@@ -193,16 +194,30 @@ export function assessmentHandled(run: AssessmentRun): void {
   });
 }
 
-/** FR-021n: set or clear (null) the result of lessons, by lesson id. No-ops write nothing. */
-export function editLessonOutcomes(
-  edits: Readonly<Record<string, LessonOutcome | null>>,
-): void {
-  const lessonOutcomes = setLessonOutcomes(
-    getState().lessonOutcomes,
+/** FR-021n: set or clear (null) results of lessons, each in one project. No-ops write nothing. */
+export function editLessonOutcomes(edits: readonly LessonEdit[]): void {
+  const lessonResults = setLessonOutcomes(
+    getState().lessonResults,
     edits,
     nowIso(),
   );
-  if (lessonOutcomes) commitLocal({ lessonOutcomes });
+  if (lessonResults) commitLocal({ lessonResults });
+}
+
+export function setLessonProject(lessonProject: string | null): void {
+  setState({ lessonProject });
+}
+
+/** FR-021o: add a project to the list and show it, or remove it and show all of them. */
+export function editLessonProject(project: string, listed: boolean): void {
+  setLessonProject(listed ? project : null);
+  const lessonResults = listLessonProject(
+    getState().lessonResults,
+    project,
+    listed,
+    nowIso(),
+  );
+  if (lessonResults) commitLocal({ lessonResults });
 }
 
 export function setAssessmentRules(rules: AssessmentRun['rules']): void {
