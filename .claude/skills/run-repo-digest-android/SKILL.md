@@ -18,8 +18,9 @@ All commands run from `apps/android`.
 
 - Use the dedicated AVD `repodigest_api36`, not the goals app's: its notifications cover the screen.
 - Start it in the background with the memory cap, or Claude Code reaps it under memory pressure mid-run:
-  `"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd repodigest_api36 -no-window -no-audio -no-snapshot-save -gpu swiftshader_indirect -memory 2048`
-- Always `export ANDROID_SERIAL=emulator-5554` before `installDebug` or E2E.
+  `"$LOCALAPPDATA/Android/Sdk/emulator/emulator.exe" -avd repodigest_api36 -port 5556 -no-window -no-audio -no-snapshot-save -gpu swiftshader_indirect -memory 2048`
+  Keep the port: 5554 is the default, and the goals app's emulator can hold it. The E2E suite stops if the emulator is not this AVD, but `installDebug` does not check.
+- Always `export ANDROID_SERIAL=emulator-5556` before `installDebug` or E2E.
   Without it, if the emulator has died and the phone is connected, `installDebug` silently installs the debug build on the phone.
   The E2E suite and `fresh_start` refuse to run unless it names an emulator, because they erase the app's data; never weaken that guard (`require_emulator` in `e2e/device.py`).
 - E2E: `./gradlew :app:installDebug`, then `PYTHONIOENCODING=utf-8 uv run --no-project --with pytest --with uiautomator2 python -m pytest e2e -q -p no:cacheprovider` (about 2.5 min, so run it in the background).

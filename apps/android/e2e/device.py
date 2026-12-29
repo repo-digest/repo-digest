@@ -17,6 +17,7 @@ ADB = os.environ.get("ADB") or (
     str(Path(os.environ["LOCALAPPDATA"]) / "Android/Sdk/platform-tools/adb.exe") if "LOCALAPPDATA" in os.environ else "adb"
 )
 PKG = "app.repodigest"
+AVD = "repodigest_api36"
 SHOTS = Path(__file__).parent / "out"
 PORT = 8787
 
@@ -267,7 +268,14 @@ def require_emulator() -> None:
     serial = os.environ.get("ANDROID_SERIAL", "")
     if not serial.startswith("emulator-"):
         raise RuntimeError(f"ANDROID_SERIAL is {serial!r}, not an emulator: this would erase the app's data on a real phone. "
-                           "Set it, for example ANDROID_SERIAL=emulator-5554.")
+                           "Set it, for example ANDROID_SERIAL=emulator-5556.")
+
+
+def require_own_avd() -> None:
+    """Another project's emulator can run on the port that ANDROID_SERIAL names."""
+    avd = adb("emu", "avd", "name").split()[0]
+    if avd != AVD:
+        raise RuntimeError(f"ANDROID_SERIAL names the emulator {avd}, not {AVD}: it belongs to another project.")
 
 
 def fresh_start(now: str = "2026-12-15T01:00:00Z", token: str | None = None, notifications: bool = True) -> None:

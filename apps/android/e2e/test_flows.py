@@ -1,6 +1,6 @@
 """End-to-end scenarios on the emulator, driven through the real UI like a user would, against a fake GitHub.
 
-Run: ANDROID_SERIAL=emulator-5554 uv run --no-project --with pytest --with uiautomator2 python -m pytest e2e -q -p no:cacheprovider
+Run: ANDROID_SERIAL=emulator-5556 uv run --no-project --with pytest --with uiautomator2 python -m pytest e2e -q -p no:cacheprovider
 """
 from __future__ import annotations
 

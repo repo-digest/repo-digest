@@ -12,6 +12,9 @@
 - Pushing `main` publishes the web app (`pages.yml`) when `apps/web`, `libs/domain/src` or the lockfile changed. The Tags screen shows the commit that a device runs.
 - The Android app is not deployed on push.
   Build, test and install steps, including on the phone, are in the `run-repo-digest-android` skill: use it before any Gradle, emulator or phone step.
+- A push updates only the web app, and the phone keeps its old app until you install a new one.
+  When a synced file changes shape, give it a new file name, because a failed read stops the old app's whole sync.
+  Install on the phone before you push.
 - A change under `apps/pipeline/` or `libs/domain/` that the pipeline uses goes live only after you tag the next `pipeline-v*` (`release-pipeline.yml` attaches `pipeline.mjs`) and point the data repo at it: `gh variable set PIPELINE_REF -R repo-digest/repo-digest-data --body pipeline-vN`.
   Before switching `PIPELINE_REF`, run the new bundle for real without writing anything: `npx nx run pipeline:bundle`, then `GITHUB_TOKEN=$(gh auth token) node dist/apps/pipeline/pipeline.mjs digest --data ../repo-digest-data --dry-run` (about 2 min, mostly waiting out GitHub's search rate limit).
   Check `gh run list -R repo-digest/repo-digest-data` too: a failed daily run there has no other alarm.
@@ -25,6 +28,8 @@
 
 - The Android app's domain logic mirrors `libs/domain`, kept in step by the shared fixtures in `libs/domain/fixtures/`: change both sides together and re-record the fixtures from TS.
 - The web app uses `libs/domain` directly. Add a user-facing feature to both apps, or note in `tasks.md` which one lacks it.
+- Store anything that the user adds by hand, and keep it until the user removes it.
+  Its test adds two and switches between them, because one item hides a replacement.
 - The data repo's JSON must stay byte-identical to what the TS `stableStringify` writes; `DataRepoRoundTripTest` checks this against a local clone.
 
 ## Web app

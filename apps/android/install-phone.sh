@@ -32,6 +32,8 @@ while [ -z "$phone" ]; do
   phone=$("$ADB" mdns services | tr -d '\r' | awk '/_adb-tls-connect/ { print $NF; exit }')
   # Discovery can miss a phone that is already connected. The check for the app below refuses any other device.
   [ -n "$phone" ] || phone=$("$ADB" devices | tr -d '\r' | awk '$2 == "device" && $1 ~ /^[0-9.]+:[0-9]+$/ { print $1; exit }')
+  # And adb can miss a phone that is there.
+  [ -n "$phone" ] || phone=$(uv run --no-project --with zeroconf python find-phone.py | tr -d '\r')
 done
 "$ADB" connect "$phone"
 "$ADB" -s "$phone" wait-for-device

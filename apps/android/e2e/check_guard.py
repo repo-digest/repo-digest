@@ -27,9 +27,15 @@ class Guard(unittest.TestCase):
 
     def test_an_emulator_is_wiped(self):
         with mock.patch.object(d, "adb") as adb, mock.patch.object(d, "launch"), mock.patch.object(d, "debug"), \
-                mock.patch.dict(os.environ, {"ANDROID_SERIAL": "emulator-5554"}):
+                mock.patch.dict(os.environ, {"ANDROID_SERIAL": "emulator-5556"}):
             d.fresh_start()
         adb.assert_any_call("shell", "pm", "clear", d.PKG)
+
+    def test_the_emulator_of_another_project_is_refused(self):
+        with mock.patch.object(d, "adb", return_value="goals_api36\r\nOK"), self.assertRaisesRegex(RuntimeError, "another project"):
+            d.require_own_avd()
+        with mock.patch.object(d, "adb", return_value=f"{d.AVD}\nOK"):
+            d.require_own_avd()
 
 
 if __name__ == "__main__":

@@ -38,6 +38,7 @@ def animations(request):
     """
     try:
         d.require_emulator()
+        d.require_own_avd()
     except RuntimeError as e:
         pytest.exit(str(e), returncode=4)
     before = {k: d.adb("shell", "settings", "get", "global", k).strip() for k in ANIMATION_SCALES}
