@@ -165,7 +165,7 @@ for (const [name, width, height] of [
       .getByRole('button', { name: 'Save', exact: true })
       .boundingBox();
     if (!mira || !save) throw new Error('not laid out');
-    expect(save.y + save.height).toBeLessThanOrEqual(mira.y);
+    expect(save.y + save.height).toBeLessThan(mira.y + 1);
 
     // A long line stands taller than she does, and the page still scrolls clear of it: after a
     // skip, her five-line remark on the wildcard doesn't cover the Undo button. (Retried: the room
@@ -181,11 +181,11 @@ for (const [name, width, height] of [
         .getByRole('button', { name: 'Undo skip' })
         .boundingBox();
       if (!bubble || !undo) throw new Error('not laid out');
-      expect(undo.y + undo.height).toBeLessThanOrEqual(bubble.y);
+      expect(undo.y + undo.height).toBeLessThan(bubble.y + 1);
     }).toPass({ timeout: 3000 });
 
     // She stays inside the viewport and never causes sideways scrolling.
-    expect(mira.x).toBeGreaterThanOrEqual(0);
+    expect(mira.x).toBeGreaterThan(-1);
     expect(
       await page.evaluate(
         () => document.documentElement.scrollWidth - window.innerWidth,

@@ -293,8 +293,8 @@ test('the list starts high, and a short card opens for its actions (FR-021k)', a
   const name = await box(first.locator('.saved-name'));
   const stars = await box(first.locator('.saved-stars'));
   expect(Math.abs(stars.y - name.y)).toBeLessThanOrEqual(4);
-  expect(closed.x + closed.width - (stars.x + stars.width)).toBeLessThanOrEqual(
-    18,
+  expect(closed.x + closed.width - (stars.x + stars.width)).toBeLessThan(
+    18 + 1,
   );
   // The checkbox is easy to hit, and hitting it does not open the card.
   const tick = await box(first.locator('.saved-check'));
@@ -374,20 +374,20 @@ for (const width of [320, 390, 1280])
     const bar = page.locator('.pick-bar');
     const outer = await box(bar);
     const tabs = await box(page.locator('.tabs'));
-    expect(outer.y + outer.height).toBeLessThanOrEqual(tabs.y + 1);
+    expect(outer.y + outer.height).toBeLessThan(tabs.y + 1);
     const parts = await Promise.all(
       (await bar.locator('button:visible, .pick-count').all()).map(box),
     );
     expect(parts).toHaveLength(5);
     for (const [i, a] of parts.entries()) {
-      expect(a.x).toBeGreaterThanOrEqual(outer.x);
-      expect(a.x + a.width).toBeLessThanOrEqual(outer.x + outer.width);
+      expect(a.x).toBeGreaterThan(outer.x - 1);
+      expect(a.x + a.width).toBeLessThan(outer.x + outer.width + 1);
       for (const b of parts.slice(i + 1))
         expect(
-          a.x + a.width <= b.x ||
-            b.x + b.width <= a.x ||
-            a.y + a.height <= b.y ||
-            b.y + b.height <= a.y,
+          a.x + a.width < b.x + 1 ||
+            b.x + b.width < a.x + 1 ||
+            a.y + a.height < b.y + 1 ||
+            b.y + b.height < a.y + 1,
         ).toBe(true);
     }
     // The menu opens above its button, inside the screen.
@@ -396,14 +396,14 @@ for (const width of [320, 390, 1280])
     });
     await more.click();
     const open = await box(page.locator('.menu:popover-open'));
-    expect(open.y + open.height).toBeLessThanOrEqual((await box(more)).y);
-    expect(open.x).toBeGreaterThanOrEqual(0);
+    expect(open.y + open.height).toBeLessThan((await box(more)).y + 1);
+    expect(open.x).toBeGreaterThan(-1);
     await page.screenshot({ path: `test-results/saved-bar-${width}.png` });
     await page.keyboard.press('Escape');
     // The last card can be scrolled clear of the bar.
     await page.evaluate(() => scrollTo(0, document.body.scrollHeight));
     const last = await box(page.locator('.saved-item').last());
-    expect(last.y + last.height).toBeLessThanOrEqual(outer.y);
+    expect(last.y + last.height).toBeLessThan(outer.y + 1);
     await noOverflow(page);
   });
 
@@ -542,9 +542,7 @@ test('a row with a note and the note editor lay out cleanly on mobile', async ({
   await textarea.press('Control+Enter');
   const noteBox = await first.locator('.saved-note').boundingBox();
   if (!noteBox) throw new Error('note not laid out');
-  expect(noteBox.x + noteBox.width).toBeLessThanOrEqual(
-    body.x + body.width + 1,
-  );
+  expect(noteBox.x + noteBox.width).toBeLessThan(body.x + body.width + 1);
   await page.screenshot({ path: 'test-results/saved-mobile-note.png' });
   const overflow = await page.evaluate(
     () => document.documentElement.scrollWidth - window.innerWidth,
@@ -703,7 +701,7 @@ test('the paste verdicts sheet lays out cleanly on mobile', async ({
   expect(await panel.evaluate((e) => e.scrollHeight > e.clientHeight)).toBe(
     true,
   );
-  expect(button.y + button.height).toBeLessThanOrEqual(844);
+  expect(button.y + button.height).toBeLessThan(844 + 1);
   await page.screenshot({ path: 'test-results/saved-verdicts-mobile.png' });
   await noOverflow(page);
 });
@@ -970,7 +968,7 @@ test('the filters stay on one row, and marks stay inside their cards', async ({
         .locator('.trend, .badge, .stamp, .saved-stars')
         .all()) {
         const b = await box(mark);
-        expect(b.x + b.width).toBeLessThanOrEqual(outer.x + outer.width);
+        expect(b.x + b.width).toBeLessThan(outer.x + outer.width + 1);
         expect(b.height).toBeLessThanOrEqual(32); // not wrapped onto two lines
       }
     }

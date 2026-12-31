@@ -40,4 +40,21 @@ export default tseslint.config(
     plugins: { 'react-hooks': reactHooks },
     rules: reactHooks.configs.recommended.rules,
   },
+  {
+    // 2026-12-31: a test failed only on GitHub, by 0.06 px, because the browser rounds positions.
+    files: ['apps/web/e2e/**/*.ts'],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        ...[
+          "CallExpression[callee.property.name=/^toBe(Less|Greater)ThanOrEqual$/]:has(CallExpression[callee.name='expect'] Identifier[name=/^(x|y|left|right|top|bottom)$/]):not(:has(Identifier[name='abs']))",
+          'BinaryExpression[operator=/^[<>]=$/]:has(Identifier[name=/^(x|y|left|right|top|bottom)$/])',
+        ].map((selector) => ({
+          selector,
+          message:
+            'Positions differ by part of a pixel between computers. Allow one: toBeLessThan(limit + 1) or toBeGreaterThan(limit - 1).',
+        })),
+      ],
+    },
+  },
 );

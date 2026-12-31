@@ -24,8 +24,8 @@ for (const [name, width, height] of [
 
     // Content never touches the viewport edges.
     for (const box of [input, button, title]) {
-      expect(box.x).toBeGreaterThanOrEqual(GUTTER);
-      expect(width - (box.x + box.width)).toBeGreaterThanOrEqual(GUTTER);
+      expect(box.x).toBeGreaterThan(GUTTER - 1);
+      expect(width - (box.x + box.width)).toBeGreaterThan(GUTTER - 1);
     }
     // Centered column, capped at 34rem (544px).
     expect(input.width).toBeLessThanOrEqual(544);
@@ -33,6 +33,6 @@ for (const [name, width, height] of [
       Math.abs(input.x - (width - (input.x + input.width))),
     ).toBeLessThanOrEqual(1);
     // Heading sits close to its intro text, not a full default margin above it.
-    expect(intro.y - (title.y + title.height)).toBeLessThanOrEqual(24);
+    expect(intro.y - (title.y + title.height)).toBeLessThan(24 + 1);
   });
 }

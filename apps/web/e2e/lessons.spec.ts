@@ -430,8 +430,8 @@ test('the four tabs fit a narrow phone', async ({ page }) => {
       const { left, right } = el.getBoundingClientRect();
       return { left, right, overflow: el.scrollWidth - el.clientWidth };
     });
-    expect(left).toBeGreaterThanOrEqual(0);
-    expect(right).toBeLessThanOrEqual(320);
+    expect(left).toBeGreaterThan(-1);
+    expect(right).toBeLessThan(320 + 1);
     expect(overflow).toBeLessThanOrEqual(0);
   }
   await page.screenshot({ path: 'test-results/lessons-narrow.png' });
